@@ -29,7 +29,7 @@ fun showBiometric(a: FragmentActivity, onSuccess: () -> Unit) {
     })
     prompt.authenticate(
         BiometricPrompt.PromptInfo.Builder()
-            .setTitle("FocusGuard")
+            .setTitle("Nazoratchi")
             .setSubtitle("Barmoq izingizni bosing")
             .setNegativeButtonText("PIN kiritish")
             .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)

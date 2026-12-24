@@ -23,11 +23,11 @@ jobs:
           ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: FocusGuard-debug
+          name: Nazoratchi-debug
           path: app/build/outputs/apk/debug/app-debug.apk
       - name: Release (telefonga to'g'ridan-to'g'ri yuklab olish uchun)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk FocusGuard.apk
-          gh release create "build-${{ github.run_number }}" FocusGuard.apk --title "FocusGuard ${{ github.run_number }}" --notes "Debug APK"
+          cp app/build/outputs/apk/debug/app-debug.apk Nazoratchi.apk
+          gh release create "build-${{ github.run_number }}" Nazoratchi.apk --title "Nazoratchi ${{ github.run_number }}" --notes "Debug APK"

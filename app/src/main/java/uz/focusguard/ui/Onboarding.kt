@@ -104,7 +104,7 @@ fun Onboarding(onDone: () -> Unit) {
                 }
             }
             Item("Barmoq izi", "Telefon sozlamalarida barmoq izi qo'shing", hasBiometric(context as FragmentActivity)) { go(Settings.ACTION_SECURITY_SETTINGS) }
-            Text("Batareya sozlamasida FocusGuard uchun \"Cheklanmagan\" rejimini tanlang, aks holda telefon xizmatni o'chirib qo'yishi mumkin.")
+            Text("Batareya sozlamasida Nazoratchi uchun \"Cheklanmagan\" rejimini tanlang, aks holda telefon xizmatni o'chirib qo'yishi mumkin.")
 
             OutlinedTextField(
                 newPin, { v -> newPin = v.filter { it.isDigit() }.take(8); saved = false }, label = { Text("Yangi PIN (ixtiyoriy)") },

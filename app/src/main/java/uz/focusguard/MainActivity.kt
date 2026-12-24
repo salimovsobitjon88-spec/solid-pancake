@@ -30,7 +30,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             FocusTheme {
                 if (!unlocked) {
-                    LockScreen("FocusGuard qulflangan") {
+                    LockScreen("Nazoratchi qulflangan") {
                         unlocked = true
                         // Bildirishnomadan kelinganda bitta tasdiq kundalikni ham ochadi.
                         if (tab == DIARY) diaryUnlocked = true

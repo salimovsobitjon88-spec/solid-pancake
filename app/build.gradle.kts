@@ -11,8 +11,8 @@ android {
         applicationId = "uz.focusguard"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     // Doimiy debug kalit: yangi APK eskisi ustidan o'rnatiladi, ma'lumot o'chmaydi.
     signingConfigs {

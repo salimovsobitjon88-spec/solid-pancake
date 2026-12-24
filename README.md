@@ -1,11 +1,11 @@
-# FocusGuard
+# Nazoratchi
 
 Shaxsiy Android ilova: ilova qulfi, Instagram/TikTok limiti, reja va budilnik, xarajatlar, kundalik daftar.
 
 ## APK olish
 1. Fayllarni GitHub repozitoriyning `main` shoxiga joylang.
 2. **Actions → Build APK** tugashini kuting.
-3. **Releases** bo'limidan `FocusGuard.apk` faylini yuklab o'rnating.
+3. **Releases** bo'limidan `Nazoratchi.apk` faylini yuklab o'rnating.
 
 ## Tuzilishi
 `data/` Room, DataStore, shifrlangan sozlamalar • `limit/` vaqt hisobi • `service/` kuzatuv va blok

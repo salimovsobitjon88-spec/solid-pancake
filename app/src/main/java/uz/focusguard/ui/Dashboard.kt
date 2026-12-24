@@ -73,7 +73,7 @@ fun Dashboard(onSettings: () -> Unit, plan: PlanViewModel = viewModel(), finance
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("FocusGuard", style = MaterialTheme.typography.headlineMedium)
+        Text("Nazoratchi", style = MaterialTheme.typography.headlineMedium)
         LimitCards()
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
