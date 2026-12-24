@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import uz.focusguard.FocusApp
+import uz.focusguard.extra.Focus
+import uz.focusguard.extra.Lessons
 import uz.focusguard.limit.LimitStore
 import uz.focusguard.limit.TrackedApp
 
@@ -16,6 +18,8 @@ class AlarmReceiver : BroadcastReceiver() {
         when (intent.action) {
             "diary" -> { Alarms.showDiary(context); Alarms.scheduleDiary(context) }
             "stop" -> Alarms.stop(context, id)
+            "focus" -> Focus.finished(context)
+            "lesson" -> Lessons.remind(context, id.toInt())
             "task" -> {
                 val result = goAsync()
                 CoroutineScope(Dispatchers.IO).launch {
@@ -37,6 +41,7 @@ class BootReceiver : BroadcastReceiver() {
         // Blok qoldig'ini darhol yangilaydi (vaqt o'zgartirilganda ham).
         TrackedApp.entries.forEach { LimitStore(context).state(it) }
         Alarms.scheduleDiary(context)
+        Lessons.scheduleAll(context)
         val result = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

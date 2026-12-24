@@ -1,5 +1,6 @@
 package uz.focusguard.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -69,12 +70,31 @@ fun Dashboard(onSettings: () -> Unit, plan: PlanViewModel = viewModel(), finance
     val income = today.filter { it.income }.sumOf { it.amount }
     val expense = today.filter { !it.income }.sumOf { it.amount }
 
+    var page by remember { mutableStateOf<String?>(null) }
+    val pages = listOf("Fokus taymeri", "Dars jadvali", "Odatlar", "Ekran vaqti", "O'yin limiti va ota nazorati", "Zaxira nusxa")
+    page?.let { current ->
+        BackHandler { page = null }
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { page = null }) { Text("← $current") }
+            when (current) {
+                pages[0] -> FocusPage()
+                pages[1] -> StudyPage()
+                pages[2] -> HabitsPage()
+                pages[3] -> ReportPage()
+                pages[4] -> LimitsPage()
+                else -> BackupPage()
+            }
+        }
+        return
+    }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Nazoratchi", style = MaterialTheme.typography.headlineMedium)
         LimitCards()
+        pages.forEach { name -> FilledTonalButton(onClick = { page = name }, Modifier.fillMaxWidth()) { Text(name) } }
         SleepCard()
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {

@@ -23,7 +23,8 @@ import java.time.LocalTime
 import java.util.Locale
 
 const val DEFAULT_SLEEP_TEXT = "Siz hozir uxlashingiz kerak. Bu ilovani ocholmaysiz. Ertaga ishga borishingiz kerak. " +
-    "Telefon nuri asablaringizga ta'sir qiladi va charchoqni ko'paytiradi."
+    "Telefon nuri asablaringizga ta'sir qiladi va charchoqni ko'paytiradi. " +
+    "Uyqungiz kelmayotgan bo'lsa, qog'oz kitob o'qing."
 
 class SleepStore(context: Context) {
     private val p = context.getSharedPreferences("sleep", Context.MODE_PRIVATE)

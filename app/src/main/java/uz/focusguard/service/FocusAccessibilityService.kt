@@ -9,6 +9,12 @@ import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
 import uz.focusguard.FocusApp
+import uz.focusguard.extra.ExtraStore
+import uz.focusguard.extra.Focus
+import uz.focusguard.extra.Telegram
+import uz.focusguard.extra.usageOn
+import java.time.LocalDate
+import kotlin.concurrent.thread
 import uz.focusguard.limit.LimitStore
 import uz.focusguard.limit.TrackedApp
 
@@ -35,6 +41,10 @@ class FocusAccessibilityService : AccessibilityService() {
     private var lastTick = 0L
     private var lastStats = 0L
     private var lastLaunch = 0L
+    private var lastReport = 0L
+    private var lastUsage = 0L
+    private var usagePkg = ""
+    private var usedMs = 0L
     private val lastUrl = HashMap<String, String>()
 
     private val ticker = object : Runnable {
@@ -66,6 +76,10 @@ class FocusAccessibilityService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         val delta = (now - lastTick).coerceIn(0, 2000)
         if (tick) lastTick = now
+        if (tick && now - lastReport > 60_000) {
+            lastReport = now
+            thread { runCatching { Telegram.tick(applicationContext) } }
+        }
         if (!(getSystemService(POWER_SERVICE) as PowerManager).isInteractive) {
             Unlocked.packageName = null
             return
@@ -103,6 +117,24 @@ class FocusAccessibilityService : AccessibilityService() {
             return
         }
 
+        val extra = ExtraStore(this)
+        if (Focus.leftMs(this) > 0 && Focus.isWork(this) && (pkg in extra.focusApps || target?.packages?.any { it in extra.focusApps } == true)) {
+            notice(now, browser, "Dars vaqti", "Fokus taymeri tugaguncha bu ilova yopiq.")
+            return
+        }
+        val limit = extra.appLimits[pkg]
+        if (limit != null) {
+            if (now - lastUsage > 5000 || usagePkg != pkg) {
+                lastUsage = now
+                usagePkg = pkg
+                usedMs = usageOn(this, LocalDate.now())[pkg] ?: 0
+            }
+            if (usedMs >= limit * 60_000L) {
+                notice(now, null, "Vaqt tugadi", "Bugungi $limit daqiqalik limit tugadi. Ertaga yana mumkin.")
+                return
+            }
+        }
+
         if (target != null) {
             val state = if (tick) limits.add(target, delta) else limits.state(target)
             if (state.blocked) {
@@ -120,6 +152,14 @@ class FocusAccessibilityService : AccessibilityService() {
             lastLaunch = now
             start(Intent(this, LockActivity::class.java).putExtra("pkg", pkg))
         }
+    }
+
+    private fun notice(now: Long, browser: String?, title: String, message: String) {
+        if (now - lastLaunch <= 1500) return
+        lastLaunch = now
+        if (browser != null) lastUrl.remove(browser)
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        start(Intent(this, NoticeActivity::class.java).putExtra("title", title).putExtra("message", message))
     }
 
     private fun targetOfUrl(raw: String): TrackedApp? {

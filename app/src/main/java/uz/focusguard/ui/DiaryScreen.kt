@@ -154,6 +154,7 @@ fun DiaryScreen(vm: DiaryViewModel = viewModel()) {
             FilterChip(mode == 0, { mode = 0 }, { Text("Qo'lda") })
             FilterChip(mode == 1, { mode = 1 }, { Text("Klaviatura") })
         }
+        MoodRow(date.toString())
         if (mode == 0) {
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -64,6 +64,7 @@ fun FinanceScreen(vm: FinanceViewModel = viewModel()) {
         contentPadding = PaddingValues(vertical = 8.dp)
     ) {
         item { Text("Xarajatlar", style = MaterialTheme.typography.headlineSmall) }
+        item { BudgetCard(items.filter { !it.income && dayOf(it.dateMillis).let { d -> d.year == now.year && d.month == now.month } }.sumOf { it.amount }) }
         item { Totals("Bugun", items.filter { dayOf(it.dateMillis) == now }) }
         item { Totals("Hafta", items.filter { dayOf(it.dateMillis) in weekStart..weekStart.plusDays(6) }) }
         item { Totals("Oy", items.filter { dayOf(it.dateMillis).let { d -> d.year == now.year && d.month == now.month } }) }

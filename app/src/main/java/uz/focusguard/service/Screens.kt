@@ -109,3 +109,40 @@ class BlockActivity : FragmentActivity() {
         }
     }
 }
+
+class NoticeActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        backGoesHome()
+        show()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        show()
+    }
+
+    private fun show() {
+        val title = intent.getStringExtra("title").orEmpty()
+        val message = intent.getStringExtra("message").orEmpty()
+        setContent {
+            FocusTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.Block, null, Modifier.size(96.dp), tint = MaterialTheme.colorScheme.error)
+                        Spacer(Modifier.height(24.dp))
+                        Text(title, style = MaterialTheme.typography.headlineMedium)
+                        Text(message, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(32.dp))
+                        Button(onClick = { goHome() }) { Text("Bosh ekran") }
+                    }
+                }
+            }
+        }
+    }
+}

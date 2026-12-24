@@ -48,6 +48,8 @@ interface TaskDao {
 interface TxDao {
     @Query("SELECT * FROM transactions ORDER BY dateMillis DESC, id DESC") fun all(): Flow<List<TxEntity>>
     @Insert suspend fun insert(t: TxEntity)
+    @Query("SELECT * FROM transactions") suspend fun list(): List<TxEntity>
+    @Upsert suspend fun put(t: TxEntity)
     @Delete suspend fun delete(t: TxEntity)
 }
 
@@ -56,6 +58,7 @@ interface DiaryDao {
     @Query("SELECT * FROM diary ORDER BY date DESC") fun all(): Flow<List<DiaryEntity>>
     @Query("SELECT * FROM diary WHERE date = :date") suspend fun get(date: String): DiaryEntity?
     @Upsert suspend fun upsert(d: DiaryEntity)
+    @Query("SELECT * FROM diary") suspend fun list(): List<DiaryEntity>
 }
 
 @Database(entities = [TaskEntity::class, TxEntity::class, DiaryEntity::class], version = 1, exportSchema = false)

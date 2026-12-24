@@ -23,6 +23,14 @@ class SecureStore(context: Context) {
         get() = prefs.getStringSet("locked", emptySet())!!.toSet()
         set(v) { prefs.edit().putStringSet("locked", v).apply() }
 
+    var botToken: String
+        get() = prefs.getString("botToken", "")!!
+        set(v) { prefs.edit().putString("botToken", v).apply() }
+
+    var chatId: String
+        get() = prefs.getString("chatId", "")!!
+        set(v) { prefs.edit().putString("chatId", v).apply() }
+
     var onboarded: Boolean
         get() = prefs.getBoolean("onboarded", false)
         set(v) { prefs.edit().putBoolean("onboarded", v).apply() }
