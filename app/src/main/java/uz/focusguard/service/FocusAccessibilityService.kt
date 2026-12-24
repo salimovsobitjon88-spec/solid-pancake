@@ -16,6 +16,7 @@ import uz.focusguard.extra.Telegram
 import uz.focusguard.extra.usageOn
 import java.time.LocalDate
 import kotlin.concurrent.thread
+import uz.focusguard.limit.Adult
 import uz.focusguard.limit.LimitStore
 import uz.focusguard.limit.TrackedApp
 
@@ -105,6 +106,15 @@ class FocusAccessibilityService : AccessibilityService() {
             if (bar != null && !bar.isFocused) lastUrl[pkg] = bar.text?.toString().orEmpty()
             target = targetOfUrl(lastUrl[pkg].orEmpty())
             if (target != null) browser = pkg
+        }
+
+        // Kattalar sayti: avval orqaga qaytadi, keyin bosh ekranga chiqaradi. O'chirib bo'lmaydi.
+        if (barId != null && Adult.matches(lastUrl[pkg].orEmpty())) {
+            if (now - lastLaunch > 1500) {
+                performGlobalAction(GLOBAL_ACTION_BACK)
+                handler.postDelayed({ notice(SystemClock.elapsedRealtime(), pkg, "Taqiqlangan sayt", "Bu sayt yopildi.") }, 400)
+            }
+            return
         }
 
         val sleep = SleepStore(this)
