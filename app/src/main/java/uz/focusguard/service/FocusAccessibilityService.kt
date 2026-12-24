@@ -11,6 +11,7 @@ import android.view.inputmethod.InputMethodManager
 import uz.focusguard.FocusApp
 import uz.focusguard.extra.ExtraStore
 import uz.focusguard.extra.Focus
+import uz.focusguard.extra.Study
 import uz.focusguard.extra.Telegram
 import uz.focusguard.extra.usageOn
 import java.time.LocalDate
@@ -118,6 +119,11 @@ class FocusAccessibilityService : AccessibilityService() {
         }
 
         val extra = ExtraStore(this)
+        val studyUrl = barId != null && Study.isBlockedUrl(lastUrl[pkg].orEmpty())
+        if ((pkg in Study.APPS || studyUrl) && Study.leftMs(this) > 0) {
+            notice(now, if (studyUrl) pkg else null, "Dars vaqti", "Siz dars qilyapsiz. YouTube va Instagram ${Study.leftMs(this) / 60000 + 1} daqiqadan keyin ochiladi.")
+            return
+        }
         if (Focus.leftMs(this) > 0 && Focus.isWork(this) && (pkg in extra.focusApps || target?.packages?.any { it in extra.focusApps } == true)) {
             notice(now, browser, "Dars vaqti", "Fokus taymeri tugaguncha bu ilova yopiq.")
             return

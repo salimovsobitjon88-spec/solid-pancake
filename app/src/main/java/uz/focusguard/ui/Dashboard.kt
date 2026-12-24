@@ -93,6 +93,7 @@ fun Dashboard(onSettings: () -> Unit, plan: PlanViewModel = viewModel(), finance
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Nazoratchi", style = MaterialTheme.typography.headlineMedium)
+        StudyButton()
         LimitCards()
         pages.forEach { name -> FilledTonalButton(onClick = { page = name }, Modifier.fillMaxWidth()) { Text(name) } }
         SleepCard()
