@@ -30,6 +30,7 @@ jobs:
   video:
     needs: kadrlar
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -44,3 +45,8 @@ jobs:
       - run: bash video.sh
       - uses: actions/upload-artifact@v4
         with: { name: multfilm, path: multfilm.mp4 }
+      - name: Tayyor videoni alohida shoxga qo'yish (faqat oxirgisi saqlanadi)
+        run: |
+          mkdir /tmp/t && cp multfilm.mp4 /tmp/t/ && cd /tmp/t
+          git init -q -b tayyor && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor video"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor
