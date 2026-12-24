@@ -52,7 +52,7 @@ class LockActivity : FragmentActivity() {
         val label = runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
         setContent {
             FocusTheme {
-                key(pkg) { LockScreen("$label qulflangan") { Unlocked.packageName = pkg; finish() } }
+                key(pkg) { LockScreen("$label qulflangan") { Unlocked.allow(pkg); finish() } }
             }
         }
     }

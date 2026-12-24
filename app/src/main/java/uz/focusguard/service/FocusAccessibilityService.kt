@@ -2,11 +2,13 @@ package uz.focusguard.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
 import uz.focusguard.FocusApp
 import uz.focusguard.extra.ExtraStore
@@ -42,6 +44,11 @@ class FocusAccessibilityService : AccessibilityService() {
     private lateinit var limits: LimitStore
     private var lastTick = 0L
     private var lastStats = 0L
+    private var lastScan = 0L
+    private val scannedApps = setOf(
+        "org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.plus", "org.thunderdog.challegram",
+        "com.google.android.youtube", "com.instagram.android"
+    )
     private var lastLaunch = 0L
     private var lastReport = 0L
     private var lastUsage = 0L
@@ -83,7 +90,7 @@ class FocusAccessibilityService : AccessibilityService() {
             thread { runCatching { Telegram.tick(applicationContext) } }
         }
         if (!(getSystemService(POWER_SERVICE) as PowerManager).isInteractive) {
-            Unlocked.packageName = null
+            Unlocked.clear()
             return
         }
         if (tick && now - lastStats > 30_000) {
@@ -94,7 +101,6 @@ class FocusAccessibilityService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return
         if (pkg == packageName || pkg == "com.android.systemui" || isKeyboard(pkg)) return
 
-        if (Unlocked.packageName != pkg) Unlocked.packageName = null
         val secure = (application as FocusApp).secure
 
         var target = TrackedApp.ofPackage(pkg)
@@ -111,10 +117,18 @@ class FocusAccessibilityService : AccessibilityService() {
         // Kattalar sayti: avval orqaga qaytadi, keyin bosh ekranga chiqaradi. O'chirib bo'lmaydi.
         if (barId != null && Adult.matches(lastUrl[pkg].orEmpty())) {
             if (now - lastLaunch > 1500) {
-                performGlobalAction(GLOBAL_ACTION_BACK)
-                notice(now, pkg, "Taqiqlangan sayt", "Bu sayt yopildi.")
+                notice(now, pkg, "Taqiqlangan sayt", "Bu sayt yopildi.", back = true)
             }
             return
+        }
+
+        // Telegram kanali, YouTube yoki nomi noma'lum sayt: ekrandagi yozuvlar tekshiriladi.
+        if ((barId != null || pkg in scannedApps) && now - lastScan > 1000) {
+            lastScan = now
+            if (adultOnScreen(root)) {
+                notice(now, barId?.let { pkg }, "Taqiqlangan kontent", "Bu sahifa yopildi.", back = true)
+                return
+            }
         }
 
         val sleep = SleepStore(this)
@@ -164,16 +178,41 @@ class FocusAccessibilityService : AccessibilityService() {
             }
         }
 
-        if (pkg in secure.lockedApps && Unlocked.packageName != pkg && now - lastLaunch > 1000) {
+        if (pkg in secure.lockedApps && !Unlocked.isOpen(pkg) && now - lastLaunch > 1000) {
             lastLaunch = now
             start(Intent(this, LockActivity::class.java).putExtra("pkg", pkg))
         }
     }
 
-    private fun notice(now: Long, browser: String?, title: String, message: String) {
+    /** Sarlavhada bitta yoki ekranda kamida uchta taqiqlangan so'z bo'lsa. */
+    private fun adultOnScreen(root: AccessibilityNodeInfo): Boolean {
+        val header = resources.displayMetrics.heightPixels * 0.16f
+        val bounds = Rect()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        var hits = 0
+        while (queue.isNotEmpty() && visited++ < 600) {
+            val node = queue.removeFirst()
+            val text = "${node.text ?: ""} ${node.contentDescription ?: ""}"
+            val found = if (text.length > 1) Adult.count(text) else 0
+            if (found > 0) {
+                node.getBoundsInScreen(bounds)
+                if (node.isVisibleToUser && bounds.bottom in 1..header.toInt() && !node.isEditable) return true
+                if (node.isVisibleToUser) hits += found
+                if (hits >= 3) return true
+            }
+            for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
+        }
+        return false
+    }
+
+    private fun notice(now: Long, browser: String?, title: String, message: String, back: Boolean = false) {
         if (now - lastLaunch <= 1500) return
         lastLaunch = now
         if (browser != null) lastUrl.remove(browser)
+        // Avval orqaga: ilova qayta ochilganda o'sha sahifa turib qolmasin.
+        if (back) performGlobalAction(GLOBAL_ACTION_BACK)
         performGlobalAction(GLOBAL_ACTION_HOME)
         start(Intent(this, NoticeActivity::class.java).putExtra("title", title).putExtra("message", message))
     }
@@ -197,7 +236,19 @@ class FocusAccessibilityService : AccessibilityService() {
     private fun start(i: Intent) = startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
 }
 
-/** Barmoq izi bilan ochilgan ilova: boshqa ilovaga o'tilguncha qayta so'ralmaydi. */
+/** Ochilgan ilova ekran o'chguncha yoki undan 2 daqiqa uzoqlashilguncha qayta so'ralmaydi. */
 object Unlocked {
-    var packageName: String? = null
+    private const val GRACE = 2 * 60 * 1000L
+    private val seen = HashMap<String, Long>()
+
+    fun allow(pkg: String) { seen[pkg] = SystemClock.elapsedRealtime() }
+
+    fun isOpen(pkg: String): Boolean {
+        val last = seen[pkg] ?: return false
+        if (SystemClock.elapsedRealtime() - last > GRACE) return false
+        allow(pkg)
+        return true
+    }
+
+    fun clear() = seen.clear()
 }

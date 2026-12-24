@@ -2,6 +2,7 @@ package uz.focusguard
 
 import android.content.Intent
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,7 @@ class MainActivity : FragmentActivity() {
     private var unlocked by mutableStateOf(false)
     private var diaryUnlocked by mutableStateOf(false)
     private var tab by mutableIntStateOf(0)
+    private var stoppedAt = 0L
     private var setup by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -52,7 +54,7 @@ class MainActivity : FragmentActivity() {
         )
         LaunchedEffect(tab) {
             if (tab == DIARY) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-            else { window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE); diaryUnlocked = false }
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
         Scaffold(bottomBar = {
             NavigationBar {
@@ -91,12 +93,15 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         (application as FocusApp).skipLockOnce = false
+        // Bir daqiqadan qisqa chiqib kelinsa, PIN qayta so'ralmaydi.
+        if (stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > 60_000) unlocked = false
+        stoppedAt = 0
     }
 
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations && !(application as FocusApp).skipLockOnce) {
-            unlocked = false
+            stoppedAt = SystemClock.elapsedRealtime()
             diaryUnlocked = false
         }
     }
