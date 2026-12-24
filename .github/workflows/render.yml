@@ -1,0 +1,46 @@
+name: Blender render
+on:
+  push:
+    branches: [blender]
+    paths: [scene.glb, scene.py, scene.txt, sozlama.env]
+concurrency: { group: render, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  kadrlar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: true
+      matrix: { chunk: [0, 1, 2, 3, 4, 5, 6, 7] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Eng oxirgi yuklangan sahna qoladi
+        run: |
+          for f in scene.glb scene.py scene.txt; do [ -f $f ] && echo "$(git log -1 --format=%ct -- $f) $f"; done | sort -rn | tail -n +2 | cut -d' ' -f2 | xargs -r rm -f
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
+      - run: pip install -q -r requirements.txt
+      - run: |
+          . ./sozlama.env
+          python render.py --size "$SIZE" --samples "$SAMPLES" --chunk ${{ matrix.chunk }} --chunks 8
+      - uses: actions/upload-artifact@v4
+        with: { name: "k-${{ matrix.chunk }}", path: frames, retention-days: 1 }
+  video:
+    needs: kadrlar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Eng oxirgi yuklangan sahna qoladi
+        run: |
+          for f in scene.glb scene.py scene.txt; do [ -f $f ] && echo "$(git log -1 --format=%ct -- $f) $f"; done | sort -rn | tail -n +2 | cut -d' ' -f2 | xargs -r rm -f
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: actions/download-artifact@v4
+        with: { pattern: "k-*", path: frames, merge-multiple: true }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core
+      - run: bash video.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: multfilm, path: multfilm.mp4 }
