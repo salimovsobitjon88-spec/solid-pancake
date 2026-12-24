@@ -1,0 +1,1 @@
+<resources><color name="q">#1D1D1D</color><style name="T" parent="android:Theme.Material.NoActionBar"><item name="android:windowBackground">@color/q</item><item name="android:statusBarColor">@color/q</item><item name="android:navigationBarColor">@color/q</item></style></resources>

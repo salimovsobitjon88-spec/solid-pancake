@@ -1,0 +1,11 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'uz.multfilm3d'
+  compileSdk 35
+  defaultConfig { applicationId 'uz.multfilm3d'; minSdk 26; targetSdk 35; versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1'); versionName '3.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0') }
+  signingConfigs { shaxsiy { storeFile file('kalit.p12'); storeType 'pkcs12'; storePassword 'multfilm3d'; keyAlias 'multfilm'; keyPassword 'multfilm3d' } }
+  buildTypes { release { signingConfig signingConfigs.shaxsiy; minifyEnabled false } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies { implementation 'androidx.webkit:webkit:1.12.1' }

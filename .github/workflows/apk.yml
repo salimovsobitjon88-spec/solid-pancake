@@ -1,0 +1,20 @@
+name: Multfilm 3D APK
+on:
+  push:
+    branches: [multfilm]
+permissions: { contents: write }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - run: gradle assembleRelease --no-daemon
+      - name: APK alohida shoxga qo'yiladi
+        run: |
+          mkdir /tmp/t && cp app/build/outputs/apk/release/app-release.apk /tmp/t/Multfilm3D.apk && cd /tmp/t
+          git init -q -b multfilm-apk && git add . && git -c user.name=apk -c user.email=apk@users.noreply.github.com commit -qm "Multfilm3D.apk"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" multfilm-apk
