@@ -47,7 +47,10 @@ class FocusAccessibilityService : AccessibilityService() {
     private var lastScan = 0L
     private val scannedApps = setOf(
         "org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.plus", "org.thunderdog.challegram",
-        "com.google.android.youtube", "com.instagram.android"
+        "com.google.android.youtube", "com.instagram.android",
+        "com.google.android.googlequicksearchbox", "ru.yandex.searchplugin", "com.yandex.searchapp",
+        "com.yandex.browser.lite", "com.opera.gx", "com.duckduckgo.mobile.android", "com.heytap.browser",
+        "com.vivo.browser", "com.transsion.phoenix"
     )
     private var lastLaunch = 0L
     private var lastReport = 0L
@@ -192,7 +195,7 @@ class FocusAccessibilityService : AccessibilityService() {
         queue.add(root)
         var visited = 0
         var hits = 0
-        while (queue.isNotEmpty() && visited++ < 600) {
+        while (queue.isNotEmpty() && visited++ < 1500) {
             val node = queue.removeFirst()
             val text = "${node.text ?: ""} ${node.contentDescription ?: ""}"
             val found = if (text.length > 1) Adult.count(text) else 0

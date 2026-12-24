@@ -18,7 +18,9 @@ object Adult {
     private val separator = Regex("[^\\p{L}0-9]+")
 
     /** Matndagi taqiqlangan so'zlar soni. */
-    fun count(text: String) = text.lowercase().split(separator).count { it in strong }
+    fun count(text: String) = text.lowercase().split(separator).count { word ->
+        word in strong || listOf("porn", "xvideos", "xnxx", "xhamster", "порн").any { it in word }
+    }
 
     fun matches(raw: String): Boolean {
         val url = runCatching { URLDecoder.decode(raw.trim(), "UTF-8") }.getOrDefault(raw.trim()).lowercase()
