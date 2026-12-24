@@ -75,6 +75,7 @@ fun Dashboard(onSettings: () -> Unit, plan: PlanViewModel = viewModel(), finance
     ) {
         Text("Nazoratchi", style = MaterialTheme.typography.headlineMedium)
         LimitCards()
+        SleepCard()
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
                 Text("Keyingi reja", style = MaterialTheme.typography.titleMedium)

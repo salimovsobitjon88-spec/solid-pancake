@@ -92,6 +92,17 @@ class FocusAccessibilityService : AccessibilityService() {
             if (target != null) browser = pkg
         }
 
+        val sleep = SleepStore(this)
+        if (sleep.isNight() && (pkg in sleep.apps || target?.packages?.any { it in sleep.apps } == true)) {
+            if (now - lastLaunch > 1500) {
+                lastLaunch = now
+                if (browser != null) lastUrl.remove(browser)
+                performGlobalAction(GLOBAL_ACTION_HOME)
+                start(Intent(this, SleepActivity::class.java))
+            }
+            return
+        }
+
         if (target != null) {
             val state = if (tick) limits.add(target, delta) else limits.state(target)
             if (state.blocked) {
