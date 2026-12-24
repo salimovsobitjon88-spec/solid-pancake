@@ -112,7 +112,7 @@ class FocusAccessibilityService : AccessibilityService() {
         if (barId != null && Adult.matches(lastUrl[pkg].orEmpty())) {
             if (now - lastLaunch > 1500) {
                 performGlobalAction(GLOBAL_ACTION_BACK)
-                handler.postDelayed({ notice(SystemClock.elapsedRealtime(), pkg, "Taqiqlangan sayt", "Bu sayt yopildi.") }, 400)
+                notice(now, pkg, "Taqiqlangan sayt", "Bu sayt yopildi.")
             }
             return
         }
