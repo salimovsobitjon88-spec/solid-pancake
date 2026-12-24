@@ -12,3 +12,6 @@ Claude Blender skriptini `scene.py` nomi bilan yozadi (`scene.txt` ham bo'ladi) 
 
 Ovoz: `ovoz.mp3`. Sifat: `sozlama.env` faylidagi SIZE (540, 720, 1080) va SAMPLES (16 tez, 32 o'rtacha, 96 chiroyli).
 Oxirgi yuklangan sahna render qilinadi. Repozitoriy ochiq: bu yerdagi fayllarni hamma ko'ra oladi.
+
+## Haqiqiyga o'xshash modellar
+Ilovadagi "Haqiqiy model" tugmasidan qo'yilgan odam, hayvon, uy, mashina va jihozlar `modellar/` papkasidan to'liq sifatda qo'yiladi (`haqiqiy.py`). Mualliflar va litsenziyalar: `LITSENZIYALAR.md`.

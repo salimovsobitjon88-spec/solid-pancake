@@ -80,6 +80,13 @@ else:
         bpy.ops.mesh.primitive_plane_add(size=30, location=(0, 3, .001)); f = bpy.context.object; f.name = 'Maysazor'; f.data.materials.append(gm);
         f.modifiers.new('Maysa', 'PARTICLE_SYSTEM'); ps = f.particle_systems[0].settings; ps.type = 'HAIR'; ps.count = 60000; ps.hair_length = .085; ps.child_type = 'NONE'; ps.brownian_factor = .02
         ps.root_radius = .35; ps.tip_radius = 0; ps.radius_scale = .045
+    if M.get('haqiqiy'):
+        import haqiqiy
+        print('haqiqiy modellar:', haqiqiy.qosh(S, M)); S.frame_set(0)
+        if M.get('env') in ('haqiqiy', 'kun'):
+            haqiqiy.dunyo(S, M, g); so.hide_render = True
+            for o in S.objects:
+                if o.name.startswith('Maysazor'): o.hide_render = True
     # yumshoq o'yinchoq materiali
     for m in bpy.data.materials:
         if m.name.startswith('rang_') and m.node_tree:
@@ -89,7 +96,7 @@ else:
         if o.type == 'MESH' and o.name.startswith('qism') and len(o.data.polygons) > 200: o.data.shade_smooth()
 
 S.render.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = A.samples; C.use_adaptive_sampling = True; C.adaptive_threshold = .03
-C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
+C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.transparent_max_bounces = 24; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
 S.view_settings.view_transform = 'AgX'
 try: S.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError: pass

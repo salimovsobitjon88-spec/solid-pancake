@@ -1,0 +1,11 @@
+# modellar/ papkasidagi modellar
+
+| Fayl | Muallif, manba | Litsenziya | O'zgarish |
+|---|---|---|---|
+| erkak, ayol | MakeHuman / MPFB jamoasi, github.com/makehumancommunity/mpfb2 | CC0 1.0 | kiyim, soch, teri, harakat qo'shilgan |
+| mushuk | "Ragdoll cat model" by lin-pycom, github.com/lin-pycom/ragdoll-pet | CC BY 4.0 | o'lcham, harakat nomlari |
+| sigir, ot, qoy, echki, it, bori, sher, tuya, tulki, eshak | Wildfire Games, 0 A.D., wildfiregames.com | CC BY-SA 3.0 | glTF nusxasi Vitexus/ishtaria-client'dan; silliqlash, jun, o'lcham qo'shilgan. Natija ham CC BY-SA 3.0 |
+| mashina | CarConcept, Eric Chadwick, Darmstadt Graphics Group (Khronos glTF Sample Assets) | CC BY 4.0 | o'zgarishsiz |
+| divan, stol, stul, karavot, shkaf, javon, televizor, muzlatgich, samovar, choynak, gilam, chiroq, beshik | Henry Luo, PolyInterior | MIT | o'zgarishsiz |
+| daraxt, archa, terak | Daniel Greenheck, EZ-Tree | MIT | shu dastur bilan yaratilgan |
+| uy | shu loyiha uchun yasalgan | CC0 1.0 | |
