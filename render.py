@@ -9,7 +9,7 @@ from mathutils import Vector
 a = argparse.ArgumentParser()
 a.add_argument('--size', type=int, default=720); a.add_argument('--samples', type=int, default=32)
 a.add_argument('--chunk', type=int, default=0); a.add_argument('--chunks', type=int, default=1)
-a.add_argument('--out', default='frames'); a.add_argument('--frame', type=int)
+a.add_argument('--out', default='frames'); a.add_argument('--frame', type=int); a.add_argument('--glb', default='scene.glb'); a.add_argument('--dan', type=int); a.add_argument('--gacha', type=int)
 A = a.parse_args()
 
 def lin(h):
@@ -21,8 +21,9 @@ def meta(path):
         f.read(12); n, _ = struct.unpack('<II', f.read(8)); j = json.loads(f.read(n))
     return j['scenes'][0].get('extras', {}).get('multfilm', {})
 
-PY = next((p for p in ('scene.py', 'scene.txt') if os.path.exists(p)), None); use_py = bool(PY)
-M = {} if use_py else meta('scene.glb')
+os.chdir(os.path.dirname(os.path.abspath(__file__))) if A.glb == 'scene.glb' else None
+PY = None if A.glb != 'scene.glb' else next((p for p in ('scene.py', 'scene.txt') if os.path.exists(p)), None); use_py = bool(PY)
+M = {} if use_py else meta(A.glb)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 if use_py:
@@ -35,7 +36,7 @@ if use_py:
     S.render.resolution_x = round(S.render.resolution_x * k / 2) * 2; S.render.resolution_y = round(S.render.resolution_y * k / 2) * 2
 else:
     S = bpy.context.scene; S.render.fps = M.get('fps', 24)
-    bpy.ops.import_scene.gltf(filepath=os.path.abspath('scene.glb'))
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(A.glb))
     S.frame_start = 0; S.frame_end = M.get('frames', 144) - 1
     r = {'9:16': (9, 16), '16:9': (16, 9), '1:1': (1, 1)}[M.get('ratio', '9:16')]; k = A.size / min(r)
     S.render.resolution_x = round(r[0] * k / 2) * 2; S.render.resolution_y = round(r[1] * k / 2) * 2
@@ -95,18 +96,28 @@ else:
     for o in S.objects:
         if o.type == 'MESH' and o.name.startswith('qism') and len(o.data.polygons) > 200: o.data.shade_smooth()
 
-S.render.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = A.samples; C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .03
+SIM = False
+if M.get('bl'):
+    import imkon
+    S.frame_set(0); imkon.qoy(S, M); SIM = imkon.SIM
+S.render.engine = S.get('bl_dvigatel', 'CYCLES'); C = S.cycles; C.device = 'CPU'; C.samples = S.get('bl_namuna', A.samples); C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .03
 C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.transparent_max_bounces = 24; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
+if M.get('bl'): C.max_bounces = 12; C.transmission_bounces = 12; C.glossy_bounces = 6
 S.view_settings.view_transform = 'AgX'
 try: S.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError: pass
 S.render.image_settings.file_format = 'PNG'; S.render.resolution_percentage = 100
 os.makedirs(A.out, exist_ok=True)
 fr = [A.frame] if A.frame is not None else list(range(S.frame_start, S.frame_end + 1))[A.chunk::A.chunks]
+if A.dan is not None: fr = list(range(A.dan, A.gacha))
 RASM = os.environ.get('RASM', '')
 if RASM: fr = [int(RASM)] if A.chunk == 0 else []
+oldin = -1
 for f in fr:
+    if SIM:
+        for q in range(oldin + 1, f): S.frame_set(q)
+        oldin = f
     S.frame_set(f)
-    if M.get('haqiqiy'): haqiqiy.fokus(S)
+    if M.get('haqiqiy'): 'bl_fokus' in S or haqiqiy.fokus(S)
     S.render.filepath = os.path.abspath(f'{A.out}/{0 if RASM else f - S.frame_start:05d}.png'); bpy.ops.render.render(write_still=True); print('kadr', f, flush=True)
 with open(f'{A.out}/fps.txt', 'w') as f: f.write(str(S.render.fps))
