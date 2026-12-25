@@ -100,7 +100,7 @@ SIM = False
 if M.get('bl'):
     import imkon
     S.frame_set(0); imkon.qoy(S, M); SIM = imkon.SIM
-S.render.engine = S.get('bl_dvigatel', 'CYCLES'); C = S.cycles; C.device = 'CPU'; C.samples = S.get('bl_namuna', A.samples); C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .03
+S.render.engine = S.get('bl_dvigatel', 'CYCLES'); C = S.cycles; C.device = 'CPU'; C.samples = S.get('bl_namuna', A.samples); C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .1 if A.samples <= 48 else .03; C.adaptive_min_samples = 0 if os.environ.get('RASM') else 8
 C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.transparent_max_bounces = 24; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
 if M.get('bl'): C.volume_biased = True; C.volume_step_rate = 2; C.max_bounces = 12; C.transmission_bounces = 12; C.glossy_bounces = 6
 if S.render.use_motion_blur is False and os.environ.get('KINO'): S.render.use_motion_blur = True; S.render.motion_blur_shutter = .4

@@ -114,7 +114,7 @@ def dunyo(S, M, yer):
     else: p.inputs['Base Color'].default_value = (.09, .14, .03, 1)
     co = S.camera.matrix_world.translation; fw = S.camera.matrix_world.to_3x3() @ __import__('mathutils').Vector((0, 0, -1)); d = 7
     for size, cnt, ln, dist in ((11, 60000, .055, 6), (40, 90000, .085, 22)):
-        bpy.ops.mesh.primitive_plane_add(size=size, location=(co.x + fw.x * dist, co.y + fw.y * dist, .001)); f = bpy.context.object; f.data.materials.append(m); f.data.materials.append(gm); f.modifiers.new('Maysa', 'PARTICLE_SYSTEM'); s = f.particle_systems[0].settings; s.type = 'HAIR'; s.count = cnt; s.hair_length = ln; s.brownian_factor = .02; s.material = 2; s.root_radius = .5; s.tip_radius = 0; s.radius_scale = .012 if size < 20 else .022 if size < 60 else .07; s.child_type = 'INTERPOLATED'; s.rendered_child_count = 4; s.child_length = 1; s.roughness_2 = .02; s.size_random = .6
+        bpy.ops.mesh.primitive_plane_add(size=size, location=(co.x + fw.x * dist, co.y + fw.y * dist, .001)); f = bpy.context.object; f.data.materials.append(m); f.data.materials.append(gm); f.modifiers.new('Maysa', 'PARTICLE_SYSTEM'); s = f.particle_systems[0].settings; s.type = 'HAIR'; s.count = cnt; s.hair_length = ln; s.brownian_factor = .02; s.material = 2; s.root_radius = .5; s.tip_radius = 0; s.radius_scale = .012 if size < 20 else 0.032 if size < 60 else .07; s.child_type = 'INTERPOLATED'; s.rendered_child_count = 4 if size < 20 else 2; s.child_length = 1; s.roughness_2 = .02; s.size_random = .6
         f.show_instancer_for_render = False
 
 def qosh(S, M):
