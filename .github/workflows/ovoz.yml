@@ -1,0 +1,19 @@
+name: Ovoz klonlash
+on:
+  push: { branches: [ovoz], paths: [ish.json, ish.enc] }
+concurrency: { group: ovoz, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  ovoz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: omnivoice-1 }
+      - run: pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q omnivoice soundfile && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: python klon.py
+      - run: |
+          cd chiqish && git init -q -b tayyor-ovoz && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor ovoz" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor-ovoz
