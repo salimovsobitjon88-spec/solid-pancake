@@ -17,8 +17,8 @@ def reja():
     L = []; F = sorted(glob.glob('loyihalar/*.json')); ar = None
     for f in F:
         q = json.load(open(f, encoding='utf-8'))['S']; ar = ar or q.get('ar'); n = max(1, round(q['dur'] * FPS)); v = vaqt(q)
-        h = hashlib.sha256(json.dumps([{k: x for k, x in q.items() if k != 'aud'}, ar, {k: x for k, x in E.items() if k in ('OLCHAM', 'SIFAT', 'NAMUNA', 'CHIZUVCHI', 'KINO', 'VERSIYA', 'MASSHTAB')}], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
-        b = max(1, min(n, math.ceil(n * v / max(900, min(10800, n * v / 20)))))
+        h = hashlib.sha256(json.dumps([{k: x for k, x in q.items() if k != 'aud'}, ar, {k: x for k, x in E.items() if k in ('OLCHAM', 'SIFAT', 'NAMUNA', 'CHIZUVCHI', 'KINO', 'VERSIYA', 'MASSHTAB', 'SAHIFA')}], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+        b = max(1, min(n, math.ceil(n * v / max(1300, min(10800, n * v / 20)))))
         L += [{'f': f, 'dan': n * i // b, 'gacha': n * (i + 1) // b, 'nom': f'b-{h}-{n * i // b:06d}-{n * (i + 1) // b:06d}.mp4', 'bl': int(usul(q)), 'v': round((n * (i + 1) // b - n * i // b) * v)} for i in range(b)]
     return L
 if __name__ == '__main__':

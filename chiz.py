@@ -19,7 +19,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(channel=os.environ.get('BRAUZER') or None, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=6000'])
         g = await b.new_page(viewport={'width': 1280, 'height': 800}); g.set_default_timeout(0); g.on('pageerror', lambda e: print('XATO', e, flush=True))
-        await g.goto(f'http://127.0.0.1:{s.server_port}/kompyuter.html'); await g.wait_for_function('window.__t')
+        await g.goto(f'http://127.0.0.1:{s.server_port}/' + os.environ.get('SAHIFA', 'kompyuter.html')); await g.wait_for_function('window.__t')
         async def och(f): await g.evaluate("async f=>{const q=await (await fetch('/'+f)).json();__t.load(q);await __t.ready();await new Promise(r=>setTimeout(r,1500))}", f)
         N = [round(json.load(open(f, encoding='utf-8'))['S']['dur'] * FPS) for f in L]; T = sum(N)
         if A.ovoz:
@@ -28,7 +28,15 @@ async def main():
                 await och(f); d = n / FPS; t = 0
                 while t < d - 1e-6:
                     l = min(20, d - t); r = await g.evaluate("async([t,l])=>{const b=await __t.mixSeg(__t.S.aud,t,l),L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,o=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){o[i*2]=Math.max(-1,Math.min(1,L[i]))*32767;o[i*2+1]=Math.max(-1,Math.min(1,R[i]))*32767}const u=new Uint8Array(o.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}", [t, l]); w.writeframes(base64.b64decode(r)); t += l
-            w.close(); print('ovoz tayyor', T / FPS, 's'); await b.close(); return
+            w.close()
+            if os.path.exists('umumiy-ovoz.json'):  # butun film bo'ylab musiqa va tovushlar
+                import numpy as np
+                U = json.load(open('umumiy-ovoz.json')); r_ = wave.open('ovoz.wav'); X = np.frombuffer(r_.readframes(r_.getnframes()), np.int16).astype(np.float32).reshape(-1, 2).copy(); r_.close(); d = len(X) / 48000; t = 0
+                while t < d - 1e-3:
+                    l = min(20, d - t); r = await g.evaluate("async([u,t,l])=>{const b=await __t.mixSeg(u,t,l),L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,o=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){o[i*2]=Math.max(-1,Math.min(1,L[i]*.5))*32767;o[i*2+1]=Math.max(-1,Math.min(1,R[i]*.5))*32767}const u8=new Uint8Array(o.buffer);let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode(...u8.subarray(i,i+32768));return btoa(s)}", [U, t, l])
+                    q = np.frombuffer(base64.b64decode(r), np.int16).astype(np.float32).reshape(-1, 2) * 2; a0 = round(t * 48000); n_ = min(len(q), len(X) - a0); X[a0:a0 + n_] += q[:n_]; t += l
+                X = np.tanh(X / 32768 * 1.05) * 31000; w = wave.open('ovoz.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(48000); w.writeframes(X.astype(np.int16).tobytes()); w.close()
+            print('ovoz tayyor', T / FPS, 's'); await b.close(); return
         f0, f1 = (A.rasm, A.rasm + 1) if A.rasm is not None else (A.dan, A.gacha) if A.dan is not None else (T * A.bolak // A.bolaklar, T * (A.bolak + 1) // A.bolaklar)
         ff = None; ok = None
         if A.dan is not None: await och(sorted(glob.glob('loyihalar/*.json'))[0]); ok = await g.evaluate('q=>__t.size(q)', OLCHAM)
