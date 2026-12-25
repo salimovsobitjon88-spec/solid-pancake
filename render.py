@@ -102,7 +102,7 @@ if M.get('bl'):
     S.frame_set(0); imkon.qoy(S, M); SIM = imkon.SIM
 S.render.engine = S.get('bl_dvigatel', 'CYCLES'); C = S.cycles; C.device = 'CPU'; C.samples = S.get('bl_namuna', A.samples); C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .03
 C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.transparent_max_bounces = 24; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
-if M.get('bl'): C.max_bounces = 12; C.transmission_bounces = 12; C.glossy_bounces = 6
+if M.get('bl'): C.volume_biased = True; C.volume_step_rate = 2; C.max_bounces = 12; C.transmission_bounces = 12; C.glossy_bounces = 6
 S.view_settings.view_transform = 'AgX'
 try: S.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError: pass
