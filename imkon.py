@@ -172,9 +172,9 @@ class Ish:
         s.S.cycles.volume_bounces = max(1, s.S.cycles.volume_bounces)
     def olov(s, i, x): s.tutun(i, x, True)
     def okean(s, i, x):
-        bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, x.get('sath', .0))); o = bpy.context.object; o.name = 'Okean'; m = o.modifiers.new('Okean', 'OCEAN'); m.geometry_mode = 'GENERATE'; m.repeat_x = m.repeat_y = 3; m.spatial_size = 28; m.resolution = m.viewport_resolution = int(x.get('sifat', 14)); m.wave_scale = x.get('tolqin', .6); m.choppiness = x.get('otkir', 1); m.wind_velocity = x.get('shamol', 9); m.time = 1; m.keyframe_insert('time', frame=0); m.time = 1 + s.S.frame_end / s.fps * x.get('tezlik', 1); m.keyframe_insert('time', frame=s.S.frame_end); o.location = (-28 * 1.0, -28 * 1.0, o.location.z)
-        q = bpy.data.materials.new('okean'); q.use_nodes = True; I = q.node_tree.nodes['Principled BSDF'].inputs; I['Base Color'].default_value = rang(x.get('c', '#0f3a46')); I['Roughness'].default_value = .06; I['IOR'].default_value = 1.33; I['Transmission Weight'].default_value = .25; o.data.materials.append(q); o.data.shade_smooth()
-        a, b, z = 40, 3000, o.location.z; V = [(-b, -b), (b, -b), (b, b), (-b, b), (-a, -a), (a, -a), (a, a), (-a, a)]; me = bpy.data.meshes.new('OkeanUfq'); me.from_pydata([(p, r_, z) for p, r_ in V], [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); h = bpy.data.objects.new('OkeanUfq', me); s.S.collection.objects.link(h); q2 = q.copy(); t = q2.node_tree; bm = t.nodes.new('ShaderNodeBump'); ns = t.nodes.new('ShaderNodeTexNoise'); co = t.nodes.new('ShaderNodeNewGeometry'); ns.inputs['Scale'].default_value = .5; ns.inputs['Detail'].default_value = 5; bm.inputs['Strength'].default_value = .8; bm.inputs['Distance'].default_value = .5; t.links.new(co.outputs['Position'], ns.inputs['Vector']); t.links.new(ns.outputs[0], bm.inputs['Height']); t.links.new(bm.outputs[0], t.nodes['Principled BSDF'].inputs['Normal']); me.materials.append(q2)
+        bpy.ops.mesh.primitive_plane_add(size=2, location=(0, 0, x.get('sath', .0))); o = bpy.context.object; o.name = 'Okean'; m = o.modifiers.new('Okean', 'OCEAN'); m.geometry_mode = 'GENERATE'; m.repeat_x = m.repeat_y = 7; m.spatial_size = 28; m.resolution = m.viewport_resolution = int(x.get('sifat', 12)); m.wave_scale = x.get('tolqin', .6); m.choppiness = x.get('otkir', 1); m.wind_velocity = x.get('shamol', 9); m.time = 1; m.keyframe_insert('time', frame=0); m.time = 1 + s.S.frame_end / s.fps * x.get('tezlik', 1); m.keyframe_insert('time', frame=s.S.frame_end); o.location = (-84, -84, o.location.z)
+        q = bpy.data.materials.new('okean'); q.use_nodes = True; I = q.node_tree.nodes['Principled BSDF'].inputs; I['Base Color'].default_value = rang(x.get('c', '#0f3a46')); I['Roughness'].default_value = .06; I['IOR'].default_value = 1.33; o.data.materials.append(q); o.data.shade_smooth()
+        a, b, z = 95, 3000, o.location.z; V = [(-b, -b), (b, -b), (b, b), (-b, b), (-a, -a), (a, -a), (a, a), (-a, a)]; me = bpy.data.meshes.new('OkeanUfq'); me.from_pydata([(p, r_, z) for p, r_ in V], [], [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); h = bpy.data.objects.new('OkeanUfq', me); s.S.collection.objects.link(h); q2 = q.copy(); t = q2.node_tree; b2 = t.nodes['Principled BSDF'].inputs; b2['Roughness'].default_value = .5; b2['Base Color'].default_value = tuple(min(1, k * 2.2 + .02) for k in rang(x.get('c', '#0f3a46'))[:3]) + (1,); b2['Transmission Weight'].default_value = 0; me.materials.append(q2)
         s.S.camera.data.clip_end = 6000
         for n in ('Yer', 'HaqiqiyYer', 'Maysazor'):
             for g in s.S.objects:
@@ -186,14 +186,72 @@ class Ish:
         W.node_tree.links.new(k.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = x.get('kuch', .1)
         for o in s.S.objects:
             if o.type == 'LIGHT' and o.data.type == 'SUN' and o.name.startswith('Quyosh'): o.hide_render = True
+    def suv(s, i, x):
+        """quyiladigan suv: haqiqiy suyuqlik hisobi (suv.c). oqim: obyekt joyidan oqib tushadi; toldir: obyekt shakli suvga aylanadi"""
+        import ctypes, subprocess, tempfile, numpy as np
+        from mathutils.bvhtree import BVHTree
+        s._sim(); so = os.path.join(tempfile.mkdtemp(), 'suv.so'); subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-fopenmp', '-shared', '-fPIC', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'suv.c'), '-o', so, '-lm']); L = ctypes.CDLL(so); F = ctypes.c_float; FP = ctypes.POINTER(F)
+        S = s.S; o0 = s.ildiz(i); src = s.meshlar(i); bpy.context.view_layer.update(); q0 = o0.matrix_world.translation.copy(); W = float(x.get('maydon', 2.4)); n = int(x.get('sifat', 80)); h = W / n; top = max((o.matrix_world @ Vector(c)).z for o in src for c in o.bound_box) if src else q0.z; nz = int(min(n * 2, max(12, (max(top, q0.z) + 4 * h) / h + 6))); org = Vector((q0.x - W / 2, q0.y - W / 2, -3 * h)); dim = (ctypes.c_int * 3)(n, n, nz)
+        T = [o for o in S.objects if o.type == 'MESH' and not o.hide_render and o not in src and o.name not in ('Yer', 'HaqiqiyYer', 'SochishYeri', 'OkeanUfq', 'Okean', 'Tuman', 'Tutun', 'Olov') and max(o.dimensions) < 20]
+        def tosiq_maydoni():
+            D = np.full((n, n, nz), 9., np.float32); dg = bpy.context.evaluated_depsgraph_get(); lo, hi = org, org + Vector((W, W, nz * h))
+            for o in T:
+                e = o.evaluated_get(dg); me = e.to_mesh(); M_ = o.matrix_world; V = [M_ @ v.co for v in me.vertices]; PL = [tuple(p.vertices) for p in me.polygons]; e.to_mesh_clear()
+                if not PL: continue
+                a = [min(v[k] for v in V) for k in range(3)]; b = [max(v[k] for v in V) for k in range(3)]
+                if any(b[k] < lo[k] or a[k] > hi[k] for k in range(3)): continue
+                bv = BVHTree.FromPolygons(V, PL); I0 = [max(0, int((a[k] - lo[k]) / h) - 3) for k in range(3)]; I1 = [min((n, n, nz)[k], int((b[k] - lo[k]) / h) + 4) for k in range(3)]
+                for u in range(I0[0], I1[0]):
+                    for v in range(I0[1], I1[1]):
+                        for w in range(I0[2], I1[2]):
+                            d = bv.find_nearest((lo[0] + u * h, lo[1] + v * h, lo[2] + w * h), 4 * h)[3]
+                            if d is not None and d - .7 * h < D[u, v, w]: D[u, v, w] = d - .7 * h
+            return D
+        r = np.random.default_rng(2); K = L.suv_olcham(); st = {'P': np.zeros((0, K), np.float32), 'f': -1, 'D': None, 'k': None}; rad = float(x.get('eni', .16)) / 2; v0 = float(x.get('tezlik', 1.2)); yon = Vector(gz(x.get('yon', (0, -1, 0)))).normalized(); t1, t2 = x.get('t', 0) * s.fps, x.get('t2', S.frame_end / s.fps) * s.fps; sp = h / 2
+        def zarralar(X, v):
+            A = np.zeros((len(X), K), np.float32); A[:, :3] = X; A[:, 3:6] = v; A[:, 15] = 1; return A
+        if x.get('tur') == 'toldir':
+            dg = bpy.context.evaluated_depsgraph_get(); X = []
+            for o in src:
+                iv = o.matrix_world.inverted(); B = [o.matrix_world @ Vector(c) for c in o.bound_box]; a = [min(c[k] for c in B) for k in range(3)]; b = [max(c[k] for c in B) for k in range(3)]; G = np.stack(np.meshgrid(*[np.arange(a[k] + sp / 2, b[k], sp) for k in range(3)], indexing='ij'), -1).reshape(-1, 3)
+                for g in G:
+                    ok, c, nn, _ = o.closest_point_on_mesh(iv @ Vector(g))
+                    if ok and (iv @ Vector(g) - c).dot(nn) < 0: X.append(g)
+            X = np.array(X) + r.uniform(-.2, .2, (len(X), 3)) * sp; st['P'] = zarralar(X - np.array(org), 0)
+        for o in src: o.hide_render = True
+        me = bpy.data.meshes.new('Suv'); ob = bpy.data.objects.new('Suv', me); S.collection.objects.link(ob); ob.location = org; ng = s.tugun('Suv'); ng.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); ng.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry'); N = ng.nodes; k = ng.links; a = N.new('NodeGroupInput'); b = N.new('NodeGroupOutput'); mp = N.new('GeometryNodeMeshToPoints'); pv = N.new('GeometryNodePointsToVolume'); vm = N.new('GeometryNodeVolumeToMesh'); ss = N.new('GeometryNodeSetShadeSmooth'); sm = N.new('GeometryNodeSetMaterial'); m = bpy.data.materials.new('suv'); m.use_nodes = True; I = m.node_tree.nodes['Principled BSDF'].inputs
+        I['Base Color'].default_value = rang(x.get('c', '#e6f5fa')); I['Transmission Weight'].default_value = 0 if x.get('xira') else 1; I['Roughness'].default_value = .15 if x.get('xira') else .0; I['IOR'].default_value = 1.33; sm.inputs['Material'].default_value = m
+        def qy(nd, nm, v):
+            for z in nd.inputs:
+                if z.name == nm and z.enabled:
+                    try: z.default_value = v
+                    except Exception: pass
+        qy(pv, 'Resolution Mode', 'Size'); qy(pv, 'Voxel Size', h * .45); qy(pv, 'Radius', h * 1.05)
+        if hasattr(pv, 'resolution_mode'): pv.resolution_mode = 'VOXEL_SIZE'
+        for z in pv.inputs:
+            if z.name == 'Voxel Size': z.default_value = h * .45
+        qy(vm, 'Threshold', .1); k.new(a.outputs[0], mp.inputs[0]); k.new(mp.outputs[0], pv.inputs[0]); k.new(pv.outputs[0], vm.inputs[0]); k.new(vm.outputs[0], ss.inputs[0]); k.new(ss.outputs[0], sm.inputs[0]); k.new(sm.outputs[0], b.inputs[0]); ob.modifiers.new('Suv', 'NODES').node_group = ng; z = ob.modifiers.new('tekis', 'SMOOTH'); z.factor = .5; z.iterations = 14
+        c0 = 14.; dt0 = .28 * h / c0; Q = max(1, math.ceil(1 / s.fps / dt0)); dt = 1 / s.fps / Q
+        def kadr(sc, dg=None):
+            f = sc.frame_current
+            if f <= st['f']: return
+            st['f'] = f
+            kk = [tuple(v for q in o.matrix_world for v in q) for o in T]
+            if kk != st['k']: st['k'] = kk; st['D'] = tosiq_maydoni()
+            if x.get('tur') != 'toldir' and t1 <= f < t2:
+                l = v0 / s.fps; c = int(l * math.pi * rad * rad / sp ** 3); e = yon.orthogonal().normalized(); e2 = yon.cross(e); R = rad * np.sqrt(r.random(c)); th = r.random(c) * 6.2832; al = r.random(c) * l; X = np.array(q0 - org) + R[:, None] * (np.cos(th)[:, None] * np.array(e) + np.sin(th)[:, None] * np.array(e2)) + al[:, None] * np.array(yon); st['P'] = np.concatenate([st['P'], zarralar(X, np.array(yon) * v0)])
+            P = np.ascontiguousarray(st['P']); D = np.ascontiguousarray(st['D'])
+            if len(P): L.suv_qadam(P.ctypes.data_as(FP), len(P), F(h), dim, D.ctypes.data_as(FP), F(dt), Q, F(9.81), F(1000 * c0 * c0 / 7), F(float(x.get('yopishqoq', .5))))
+            e_ = 3.2 * h; ich = (P[:, 0] > e_) & (P[:, 1] > e_) & (P[:, 0] < W - e_ - h) & (P[:, 1] < W - e_ - h); st['P'] = P = P[ich]; me.clear_geometry()
+            if len(P): me.vertices.add(len(P)); me.vertices.foreach_set('co', P[:, :3].ravel())
+            me.update()
+        kadr.__name__ = 'suv'; bpy.app.handlers.frame_change_post.append(kadr); kadr(S)
     # --- kamera, chiroq, matn, splat ---
     def kamera(s, i, x):
         c = s.S.camera.data
         if x.get('mm'): c.lens = x['mm']
         if x.get('f'):
-            c.dof.use_dof = True; c.dof.aperture_fstop = x['f']; s.S['bl_fokus'] = 1; t = s.ildiz(x['fokus']) if x.get('fokus') else None
-            if t: c.dof.focus_object = t
-            elif x.get('masofa'): c.dof.focus_distance = x['masofa']
+            c.dof.use_dof = True; c.dof.aperture_fstop = x['f']; s.S['bl_fokus'] = x.get('fokus') or -1; s.S['bl_masofa'] = float(x.get('masofa') or 0)
         if x.get('xira'): s.S.render.use_motion_blur = True; s.S.render.motion_blur_shutter = x['xira'] if isinstance(x['xira'], (int, float)) and x['xira'] <= 1 else .5
         if x.get('tebranish'):
             e = bpy.data.objects.new('Tebranish', None); s.S.collection.objects.link(e); cm = s.S.camera; k = x['tebranish'] * .012; r = random.Random(5)
@@ -257,10 +315,33 @@ class Ish:
         exec(compile(x['kod'], 'bl', 'exec'), {'bpy': bpy, 'S': s.S, 'topish': s.ildiz, 'shakllar': s.meshlar, 'math': math, 'Vector': Vector, 'fps': s.fps})
 
 def gz(p): return (p[0], -p[2], p[1])  # ilova (y tepaga) -> Blender (z tepaga)
+def fokusla(S):
+    """har kadrda: tanlangan qahramonning yuziga, bo'lmasa kameraga eng yaqin yuzga aniqlik beradi"""
+    c = S.camera; p = c.matrix_world.translation; fw = c.matrix_world.to_3x3() @ Vector((0, 0, -1)); k = S['bl_fokus']; d = S['bl_masofa']
+    def yuz(o): b = o.pose.bones['head']; return (o.matrix_world @ ((b.head + b.tail) / 2) - p).dot(fw) - .085
+    r = next((o for o in S.objects if o.get('mid') == k), None) if k != -1 else None
+    if not d and r:
+        a = next((o for o in [r] + list(r.children_recursive) if o.type == 'ARMATURE' and 'head' in o.pose.bones), None); d = yuz(a) if a else (r.matrix_world.translation - p).dot(fw)
+    if not d:
+        L = []
+        for o in S.objects:
+            if o.type == 'ARMATURE' and 'head' in o.pose.bones:
+                q = o.matrix_world @ o.pose.bones['head'].head - p
+                if q.dot(fw) > .2 and q.normalized().dot(fw) > .85: L.append(yuz(o))
+        d = min(L) if L else 0
+    c.data.dof.focus_distance = max(.15, d or 6)
 def qoy(S, M):
     w = Ish(S, M); er = []
+    import bmesh; bor = set()
+    for o in S.objects:
+        if o.type == 'MESH' and o.name.startswith('qism') and o.data not in bor and len(o.data.polygons) > 200 and not o.data.shape_keys and not any(m.type == 'ARMATURE' for m in o.modifiers):
+            bor.add(o.data); b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); b.to_mesh(o.data); b.free()
+            if o.data.has_custom_normals:
+                with bpy.context.temp_override(object=o, active_object=o): bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=.8)
     # to'siq va devor fizikadan oldin, kino va dvigatel oxirida
-    tart = {'tosiq': 0, 'devor': 0, 'okean': 1, 'material': 3, 'jun': 4, 'kino': 9, 'dvigatel': 9, 'python': 8}
+    tart = {'tosiq': 0, 'devor': 0, 'okean': 1, 'material': 3, 'jun': 4, 'kino': 9, 'dvigatel': 9, 'python': 8, 'suv': 7}
+    if not any(o.name in ('Yer', 'HaqiqiyYer') and not o.hide_render for o in S.objects) and not any(b.get('ish') == 'okean' for b in M['bl']): g = w._yer(); g.hide_render = False; g.is_shadow_catcher = True; g.location.z = -.004
     for b in sorted(M.get('bl') or [], key=lambda b: tart.get(b.get('ish'), 2)):
         f = b.get('ish', '')
         try:

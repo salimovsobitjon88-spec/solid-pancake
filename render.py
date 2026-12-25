@@ -103,6 +103,7 @@ if M.get('bl'):
 S.render.engine = S.get('bl_dvigatel', 'CYCLES'); C = S.cycles; C.device = 'CPU'; C.samples = S.get('bl_namuna', A.samples); C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .03
 C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.transparent_max_bounces = 24; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
 if M.get('bl'): C.volume_biased = True; C.volume_step_rate = 2; C.max_bounces = 12; C.transmission_bounces = 12; C.glossy_bounces = 6
+if S.render.use_motion_blur is False and os.environ.get('KINO'): S.render.use_motion_blur = True; S.render.motion_blur_shutter = .4
 S.view_settings.view_transform = 'AgX'
 try: S.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError: pass
@@ -118,6 +119,7 @@ for f in fr:
         for q in range(oldin + 1, f): S.frame_set(q)
         oldin = f
     S.frame_set(f)
-    if M.get('haqiqiy'): 'bl_fokus' in S or haqiqiy.fokus(S)
+    if 'bl_fokus' in S: imkon.fokusla(S)
+    elif M.get('haqiqiy'): haqiqiy.fokus(S)
     S.render.filepath = os.path.abspath(f'{A.out}/{0 if RASM else f - S.frame_start:05d}.png'); bpy.ops.render.render(write_still=True); print('kadr', f, flush=True)
 with open(f'{A.out}/fps.txt', 'w') as f: f.write(str(S.render.fps))

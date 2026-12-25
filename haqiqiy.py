@@ -105,7 +105,7 @@ def dunyo(S, M, yer):
     yer.hide_render = True
     bpy.ops.mesh.primitive_plane_add(size=400); g = bpy.context.object; g.name = 'HaqiqiyYer'
     m = bpy.data.materials.new('Tuproq'); m.use_nodes = True; T = m.node_tree; pb = T.nodes['Principled BSDF']; pb.inputs['Roughness'].default_value = 1; pb.inputs['Specular IOR Level'].default_value = .1
-    tc = T.nodes.new('ShaderNodeTexCoord'); n1 = T.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 1.1; n1.inputs['Detail'].default_value = 12; n1.inputs['Roughness'].default_value = .7; r = T.nodes.new('ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].position = .32; e[1].position = .7; e[0].color = (.035, .05, .012, 1); e[1].color = (.12, .135, .04, 1)
+    tc = T.nodes.new('ShaderNodeTexCoord'); n1 = T.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 1.1; n1.inputs['Detail'].default_value = 12; n1.inputs['Roughness'].default_value = .7; r = T.nodes.new('ShaderNodeValToRGB'); e = r.color_ramp.elements; e[0].position = .32; e[1].position = .7; e[0].color = (.07, .095, .018, 1); e[1].color = (.17, .2, .05, 1)
     T.links.new(tc.outputs['Object'], n1.inputs['Vector']); T.links.new(n1.outputs[0], r.inputs[0]); T.links.new(r.outputs[0], pb.inputs['Base Color']); g.data.materials.append(m)
     # o'tlar: kameraga yaqin joyda qalin
     gm = bpy.data.materials.new('Maysa'); gm.use_nodes = True; q = gm.node_tree; p = q.nodes['Principled BSDF']; h = q.nodes.new('ShaderNodeHairInfo') if hasattr(bpy.types, 'ShaderNodeHairInfo') else None; p.inputs['Roughness'].default_value = .6; p.inputs['Subsurface Weight'].default_value = 0
@@ -114,7 +114,7 @@ def dunyo(S, M, yer):
     else: p.inputs['Base Color'].default_value = (.09, .14, .03, 1)
     co = S.camera.matrix_world.translation; fw = S.camera.matrix_world.to_3x3() @ __import__('mathutils').Vector((0, 0, -1)); d = 7
     for size, cnt, ln, dist in ((11, 60000, .055, 6), (40, 90000, .085, 22)):
-        bpy.ops.mesh.primitive_plane_add(size=size, location=(co.x + fw.x * dist, co.y + fw.y * dist, .001)); f = bpy.context.object; f.data.materials.append(m); f.data.materials.append(gm); f.modifiers.new('Maysa', 'PARTICLE_SYSTEM'); s = f.particle_systems[0].settings; s.type = 'HAIR'; s.count = cnt; s.hair_length = ln; s.brownian_factor = .02; s.material = 2; s.root_radius = .5; s.tip_radius = 0; s.radius_scale = .012 if size < 20 else .022; s.child_type = 'INTERPOLATED'; s.rendered_child_count = 4; s.child_length = 1; s.roughness_2 = .02; s.size_random = .6
+        bpy.ops.mesh.primitive_plane_add(size=size, location=(co.x + fw.x * dist, co.y + fw.y * dist, .001)); f = bpy.context.object; f.data.materials.append(m); f.data.materials.append(gm); f.modifiers.new('Maysa', 'PARTICLE_SYSTEM'); s = f.particle_systems[0].settings; s.type = 'HAIR'; s.count = cnt; s.hair_length = ln; s.brownian_factor = .02; s.material = 2; s.root_radius = .5; s.tip_radius = 0; s.radius_scale = .012 if size < 20 else .022 if size < 60 else .07; s.child_type = 'INTERPOLATED'; s.rendered_child_count = 4; s.child_length = 1; s.roughness_2 = .02; s.size_random = .6
         f.show_instancer_for_render = False
 
 def qosh(S, M):
