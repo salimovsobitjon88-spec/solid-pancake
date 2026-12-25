@@ -1,8 +1,9 @@
 """Multfilm 3D, kompyuter versiyasi: loyihalar/ papkasidagi loyihalarni ketma-ket video qiladi.
 python chiz.py --bolak 0 --bolaklar 16      kadrlarning bir qismi -> bolak-00.mp4
 python chiz.py --ovoz                       butun film ovozi -> ovoz.wav
-python chiz.py --rasm 0                     bitta kadr -> rasm.png"""
-import argparse, asyncio, base64, glob, json, os, subprocess, threading, functools, http.server, time, wave
+python chiz.py --rasm 0                     bitta kadr -> rasm.png
+Loyihada "blender" amallari bo'lsa (S.bl), kadrlarni haqiqiy Blender 5.3.1 chizadi (blender/ papkasi: shu repo, blender shoxi)."""
+import sys, argparse, asyncio, base64, glob, json, os, subprocess, threading, functools, http.server, time, wave
 from playwright.async_api import async_playwright
 a = argparse.ArgumentParser(); a.add_argument('--bolak', type=int, default=0); a.add_argument('--bolaklar', type=int, default=1); a.add_argument('--ovoz', action='store_true'); a.add_argument('--rasm', type=int); a.add_argument('--fayl'); A = a.parse_args()
 OLCHAM = int(os.environ.get('OLCHAM', 1080)); SIFAT = int(os.environ.get('SIFAT', 8)); FPS = 24
@@ -10,6 +11,8 @@ L = [A.fayl] if A.fayl else sorted(glob.glob('loyihalar/*.json')); assert L, 'lo
 
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *x): pass
+
+def yoz(ok): return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={ok[0]}:{ok[1]}:force_original_aspect_ratio=decrease,pad={ok[0]}:{ok[1]}:-1:-1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '48', f'bolak-{A.bolak:02d}.mp4'], stdin=subprocess.PIPE)
 
 async def main():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory='.')); threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -30,13 +33,22 @@ async def main():
         ff = None; ok = None; t0 = time.time(); base = 0
         for f, n in zip(L, N):
             lo, hi = max(f0, base), min(f1, base + n)
-            if lo < hi:
+            q = json.load(open(f, encoding='utf-8'))['S']; usul = os.environ.get('CHIZUVCHI', 'avto'); bl = os.path.isdir('blender') and A.rasm is None and (usul == 'blender' or usul == 'avto' and bool(q.get('bl')))
+            if lo < hi and bl:
+                await och(f); wh = await g.evaluate("q=>{const [w,h]=__t.size(q);__t.begin(w,h);return [w,h]}", OLCHAM); ok = ok or wh
+                glb = os.path.abspath(f'sahna-{A.bolak}.glb'); open(glb, 'wb').write(base64.b64decode(await g.evaluate("async()=>{const b=await __t.glbBlob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)})}")))
+                out = os.path.abspath(f'kadr-{A.bolak}-{base}'); print('Blender chizadi:', f, lo - base, '-', hi - base, flush=True)
+                pr = await asyncio.create_subprocess_exec(sys.executable, 'render.py', '--glb', glb, '--size', str(OLCHAM), '--samples', os.environ.get('NAMUNA', '32'), '--dan', str(lo - base), '--gacha', str(hi - base), '--out', out, cwd='blender'); assert await pr.wait() == 0, 'Blender xatosi'
+                for i in range(lo, hi):
+                    d = base64.b64encode(open(f'{out}/{i - base:05d}.png', 'rb').read()).decode(); j = await g.evaluate("async([t,d])=>{const im=new Image();im.src='data:image/png;base64,'+d;await im.decode();__t.frame(t,im);return __t.oc.toDataURL('image/jpeg',.97).split(',')[1]}", [(i - base) / FPS, d]); ff = ff or yoz(ok); ff.stdin.write(base64.b64decode(j))
+                await g.evaluate("__t.end()")
+            elif lo < hi:
                 await och(f); wh = await g.evaluate("([q,n])=>{const [w,h]=__t.size(q);__t.begin(w,h);__t.HQ=n;__t.SHM=n>1?4096:2048;return [w,h]}", [OLCHAM, int(os.environ.get('RASM_SIFAT', 64)) if A.rasm is not None else SIFAT])
                 ok = ok or wh
                 for i in range(lo, hi):
                     d = base64.b64decode(await g.evaluate("([t,k])=>{__t.frame(t);return __t.oc.toDataURL('image/'+k,.97).split(',')[1]}", [(i - base) / FPS, 'png' if A.rasm is not None else 'jpeg']))
                     if A.rasm is not None: open('rasm.png', 'wb').write(d); continue
-                    if not ff: ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={ok[0]}:{ok[1]}:force_original_aspect_ratio=decrease,pad={ok[0]}:{ok[1]}:-1:-1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '48', f'bolak-{A.bolak:02d}.mp4'], stdin=subprocess.PIPE)
+                    if not ff: ff = yoz(ok)
                     ff.stdin.write(d)
                     if (i - lo) % 12 == 0: print(f'kadr {i} / {f0}-{f1}, {time.time() - t0:.0f} s', flush=True)
                 await g.evaluate("__t.HQ=1;__t.end()")

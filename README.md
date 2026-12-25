@@ -12,3 +12,10 @@ Telefondagi ilovaning kuchli nusxasi. Shu sahna, shu qahramonlar, lekin har bir 
 Modellarning mualliflari va litsenziyalari: `blender` shoxidagi `LITSENZIYALAR.md` va ilovaning Yordam bo'limi.
 
 Bitta rasm kerak bo'lsa loyiha `rasmlar/` papkasiga yuklanadi: birinchi kadri 160 marta chizilib, eng yuqori sifatli PNG `tayyor-rasm` shoxiga tushadi.
+
+## Blender 5.3 imkoniyatlari
+Loyihaga "Blender 5.3 imkoniyatlari" bo'limidan biror narsa qo'shilgan bo'lsa (yoki Claude'ga `blender` amali aytilgan bo'lsa), shu sahnani haqiqiy Blender 5.3.1 chizadi, qolganlarini ilova chizadi. Ikkalasi bitta filmga ulanadi.
+
+`sozlama.env`: `CHIZUVCHI` = `avto` (yuqoridagidek), `ilova` yoki `blender` (hammasi Blender'da); `NAMUNA` = Blender sifati (24 tez, 32 o'rtacha, 128 yuqori).
+
+Gaussian Splat fayllari (.ply, .spz) `fayllar/` papkasida turadi.
