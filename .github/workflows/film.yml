@@ -1,0 +1,55 @@
+name: Kompyuter versiyasi
+on:
+  push: { branches: [kompyuter], paths: ["loyihalar/**", sozlama.env] }
+concurrency: { group: kompyuter, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  reja:
+    runs-on: ubuntu-latest
+    outputs: { n: "${{ steps.r.outputs.n }}", l: "${{ steps.r.outputs.l }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import glob, json, math
+          s = sum(json.load(open(f, encoding='utf-8'))['S']['dur'] for f in glob.glob('loyihalar/*.json')); n = max(1, min(240, math.ceil(s / 0.75) if s < 15 else max(20, math.ceil(s / 20))))
+          print(f'n={n}'); print('l=' + json.dumps(list(range(n))))
+          P
+  kadrlar:
+    needs: reja
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: { fail-fast: true, max-parallel: 20, matrix: { b: "${{ fromJSON(needs.reja.outputs.l) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto
+      - run: |
+          set -a; . ./sozlama.env; BRAUZER=chrome; set +a
+          python chiz.py --bolak ${{ matrix.b }} --bolaklar ${{ needs.reja.outputs.n }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "b-${{ matrix.b }}", path: "bolak-*.mp4", retention-days: 2 }
+  film:
+    needs: kadrlar
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto
+      - uses: actions/download-artifact@v4
+        with: { pattern: "b-*", merge-multiple: true }
+      - run: |
+          set -a; BRAUZER=chrome; set +a
+          python chiz.py --ovoz
+          ls bolak-*.mp4 | sort -V | sed "s/.*/file '&'/" > royxat.txt
+          ffmpeg -v error -y -f concat -safe 0 -i royxat.txt -i ovoz.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart film.mp4; ls -la film.mp4
+      - name: Tayyor film Releases bo'limiga qo'yiladi
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view film >/dev/null 2>&1 || gh release create film --target kompyuter --title "Tayyor film" --notes "Oxirgi chizilgan film" --latest=false
+          gh release upload film film.mp4 --clobber
+          if [ $(stat -c %s film.mp4) -lt 90000000 ]; then mkdir /tmp/t && cp film.mp4 /tmp/t && cd /tmp/t && git init -q -b tayyor-film && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor film" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor-film; fi
