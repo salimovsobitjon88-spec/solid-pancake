@@ -5,14 +5,14 @@ python chiz.py --rasm 0                     bitta kadr -> rasm.png
 Loyihada "blender" amallari bo'lsa (S.bl), kadrlarni haqiqiy Blender 5.3.1 chizadi (blender/ papkasi: shu repo, blender shoxi)."""
 import sys, argparse, asyncio, base64, glob, json, os, subprocess, threading, functools, http.server, time, wave
 from playwright.async_api import async_playwright
-a = argparse.ArgumentParser(); a.add_argument('--bolak', type=int, default=0); a.add_argument('--bolaklar', type=int, default=1); a.add_argument('--ovoz', action='store_true'); a.add_argument('--rasm', type=int); a.add_argument('--fayl'); A = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('--bolak', type=int, default=0); a.add_argument('--bolaklar', type=int, default=1); a.add_argument('--ovoz', action='store_true'); a.add_argument('--rasm', type=int); a.add_argument('--fayl'); a.add_argument('--dan', type=int); a.add_argument('--gacha', type=int); a.add_argument('--chiqish'); A = a.parse_args()
 OLCHAM = int(os.environ.get('OLCHAM', 1080)); SIFAT = int(os.environ.get('SIFAT', 8)); FPS = 24
 L = [A.fayl] if A.fayl else sorted(glob.glob('loyihalar/*.json')); assert L, 'loyihalar/ papkasida loyiha yo\'q'
 
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *x): pass
 
-def yoz(ok): return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={ok[0]}:{ok[1]}:force_original_aspect_ratio=decrease,pad={ok[0]}:{ok[1]}:-1:-1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '48', f'bolak-{A.bolak:02d}.mp4'], stdin=subprocess.PIPE)
+def yoz(ok): return subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', str(FPS), '-i', '-', '-vf', f'scale={ok[0]}:{ok[1]}:force_original_aspect_ratio=decrease,pad={ok[0]}:{ok[1]}:-1:-1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-g', '48', A.chiqish or f'bolak-{A.bolak:02d}.mp4'], stdin=subprocess.PIPE)
 
 async def main():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory='.')); threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -29,8 +29,10 @@ async def main():
                 while t < d - 1e-6:
                     l = min(20, d - t); r = await g.evaluate("async([t,l])=>{const b=await __t.mixSeg(__t.S.aud,t,l),L=b.getChannelData(0),R=b.numberOfChannels>1?b.getChannelData(1):L,o=new Int16Array(L.length*2);for(let i=0;i<L.length;i++){o[i*2]=Math.max(-1,Math.min(1,L[i]))*32767;o[i*2+1]=Math.max(-1,Math.min(1,R[i]))*32767}const u=new Uint8Array(o.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}", [t, l]); w.writeframes(base64.b64decode(r)); t += l
             w.close(); print('ovoz tayyor', T / FPS, 's'); await b.close(); return
-        f0, f1 = (A.rasm, A.rasm + 1) if A.rasm is not None else (T * A.bolak // A.bolaklar, T * (A.bolak + 1) // A.bolaklar)
-        ff = None; ok = None; t0 = time.time(); base = 0
+        f0, f1 = (A.rasm, A.rasm + 1) if A.rasm is not None else (A.dan, A.gacha) if A.dan is not None else (T * A.bolak // A.bolaklar, T * (A.bolak + 1) // A.bolaklar)
+        ff = None; ok = None
+        if A.dan is not None: await och(sorted(glob.glob('loyihalar/*.json'))[0]); ok = await g.evaluate('q=>__t.size(q)', OLCHAM)
+        t0 = time.time(); base = 0
         for f, n in zip(L, N):
             lo, hi = max(f0, base), min(f1, base + n)
             q = json.load(open(f, encoding='utf-8'))['S']; usul = os.environ.get('CHIZUVCHI', 'avto'); bl = os.path.isdir('blender') and A.rasm is None and (usul == 'blender' or usul == 'avto' and bool(q.get('bl')))

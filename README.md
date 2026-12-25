@@ -5,7 +5,9 @@ Telefondagi ilovaning kuchli nusxasi. Shu sahna, shu qahramonlar, lekin har bir 
 2. Fayl `loyihalar/` papkasiga yuklanadi. Bir nechta loyiha nomi tartibida (01, 02, 03...) ulanib bitta film bo'ladi.
 3. GitHub filmni bo'laklarga bo'lib 20 tagacha mashinada chizadi. Tayyori: Releases -> "Tayyor film" -> `film.mp4`, ovozi bilan.
 
-`sozlama.env`: `OLCHAM` 720 yoki 1080, `SIFAT` 1 (eng tez) dan 16 gacha (eng sifatli).
+Har bir bo'lak tayyor bo'lishi bilan Releases -> "Chizilgan bo'laklar"da saqlanadi. Ish uzilsa yoki yangi sahna qo'shilsa, tayyor bo'laklar qayta chizilmaydi: faqat yangi va o'zgargan sahnalar chiziladi.
+
+`sozlama.env`: `OLCHAM` 720 yoki 1080; `CHIZUVCHI` = `blender` (kino sifati), `ilova` (tez sinov) yoki `avto` (faqat Blender effekti bor sahnalar Blender'da); `NAMUNA` Blender sifati (24-128); `SIFAT` ilova sifati (1-16); `KINO=1` harakat xiraligi; `VERSIYA` raqami oshirilsa hamma sahna qaytadan chiziladi.
 
 `kompyuter.html` faylini oddiy kompyuter brauzerida ham ochsa bo'ladi: u to'liq ilova.
 
@@ -15,7 +17,5 @@ Bitta rasm kerak bo'lsa loyiha `rasmlar/` papkasiga yuklanadi: birinchi kadri 16
 
 ## Blender 5.3 imkoniyatlari
 Loyihaga "Blender 5.3 imkoniyatlari" bo'limidan biror narsa qo'shilgan bo'lsa (yoki Claude'ga `blender` amali aytilgan bo'lsa), shu sahnani haqiqiy Blender 5.3.1 chizadi, qolganlarini ilova chizadi. Ikkalasi bitta filmga ulanadi.
-
-`sozlama.env`: `CHIZUVCHI` = `avto` (yuqoridagidek), `ilova` yoki `blender` (hammasi Blender'da); `NAMUNA` = Blender sifati (24 tez, 32 o'rtacha, 128 yuqori).
 
 Gaussian Splat fayllari (.ply, .spz) `fayllar/` papkasida turadi.

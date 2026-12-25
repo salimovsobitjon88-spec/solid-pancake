@@ -6,59 +6,115 @@ permissions: { contents: read }
 jobs:
   reja:
     runs-on: ubuntu-latest
-    outputs: { n: "${{ steps.r.outputs.n }}", l: "${{ steps.r.outputs.l }}" }
+    permissions: { contents: write }
+    outputs: { l1: "${{ steps.r.outputs.l1 }}", l2: "${{ steps.r.outputs.l2 }}", l3: "${{ steps.r.outputs.l3 }}", n1: "${{ steps.r.outputs.n1 }}", n2: "${{ steps.r.outputs.n2 }}", n3: "${{ steps.r.outputs.n3 }}" }
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
       - id: r
         run: |
-          python3 - <<'P' >> "$GITHUB_OUTPUT"
-          import glob, json, math
-          S = [json.load(open(f, encoding='utf-8'))['S'] for f in sorted(glob.glob('loyihalar/*.json'))]; s = sum(q['dur'] for q in S); bl = sum(q['dur'] for q in S if q.get('bl') or 'CHIZUVCHI=blender' in open('sozlama.env').read())
-          n = max(1, min(240, math.ceil(s * 24 / 8) if bl and s * 24 <= 160 else max(20, math.ceil(s * 24 / 60)) if bl else math.ceil(s / 0.75) if s < 15 else max(20, math.ceil(s / 20))))
-          print(f'n={n}'); print('l=' + json.dumps(list(range(n))))
-          P
-  kadrlar:
-    needs: reja
+          gh release view bolaklar --json assets -q '.assets[].name' > bor.txt 2>/dev/null || gh release create bolaklar --target kompyuter --prerelease --title "Chizilgan bo'laklar" --notes "Film bo'laklari shu yerda saqlanadi. O'zgarmagan sahna qayta chizilmaydi."
+          python3 reja.py bor.txt >> "$GITHUB_OUTPUT"
+  kadrlar1:
+    needs: [reja]
+    if: ${{ !cancelled() && needs.reja.outputs.n1 != '0' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy: { fail-fast: true, max-parallel: 20, matrix: { b: "${{ fromJSON(needs.reja.outputs.l) }}" } }
+    timeout-minutes: 355
+    permissions: { contents: write }
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { q: "${{ fromJSON(needs.reja.outputs.l1 || '[0]') }}" } }
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
       - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto
-      - id: b
-        run: |
-          . ./sozlama.env; if [ "$CHIZUVCHI" = blender ] || { [ "$CHIZUVCHI" != ilova ] && grep -lE '"bl": ?\[ ?\{' loyihalar/*.json; }; then echo kerak=1 >> "$GITHUB_OUTPUT"; fi
-      - if: steps.b.outputs.kerak
+      - if: matrix.q.bl
         uses: actions/checkout@v4
         with: { ref: blender, path: blender }
-      - if: steps.b.outputs.kerak
-        run: pip install -q bpy==5.3.1 && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 fonts-noto-core && mkdir -p fayllar blender/fayllar && cp -r fayllar/. blender/fayllar/
-      - run: |
+      - if: matrix.q.bl
+        run: pip install -q bpy==5.3.1 && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 fonts-noto-core && mkdir -p blender/fayllar && cp -r fayllar/. blender/fayllar/
+      - name: Chizish (xato bo'lsa yana bir marta uriniladi)
+        run: |
           set -a; . ./sozlama.env; BRAUZER=chrome; set +a
-          python chiz.py --bolak ${{ matrix.b }} --bolaklar ${{ needs.reja.outputs.n }}
-      - uses: actions/upload-artifact@v4
-        with: { name: "b-${{ matrix.b }}", path: "bolak-*.mp4", retention-days: 2 }
-  film:
-    needs: kadrlar
+          c() { python chiz.py --fayl '${{ matrix.q.f }}' --dan ${{ matrix.q.dan }} --gacha ${{ matrix.q.gacha }} --chiqish '${{ matrix.q.nom }}'; }
+          c || { rm -rf kadr-* sahna-*; c; }
+          for i in 1 2 3 4 5; do gh release upload bolaklar '${{ matrix.q.nom }}' --clobber && exit 0; sleep $((i * 15)); done; exit 1
+  kadrlar2:
+    needs: [reja, kadrlar1]
+    if: ${{ !cancelled() && needs.reja.outputs.n2 != '0' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     permissions: { contents: write }
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { q: "${{ fromJSON(needs.reja.outputs.l2 || '[0]') }}" } }
+    env: { GH_TOKEN: "${{ github.token }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
       - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto
-      - uses: actions/download-artifact@v4
-        with: { pattern: "b-*", merge-multiple: true }
+      - if: matrix.q.bl
+        uses: actions/checkout@v4
+        with: { ref: blender, path: blender }
+      - if: matrix.q.bl
+        run: pip install -q bpy==5.3.1 && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 fonts-noto-core && mkdir -p blender/fayllar && cp -r fayllar/. blender/fayllar/
+      - name: Chizish (xato bo'lsa yana bir marta uriniladi)
+        run: |
+          set -a; . ./sozlama.env; BRAUZER=chrome; set +a
+          c() { python chiz.py --fayl '${{ matrix.q.f }}' --dan ${{ matrix.q.dan }} --gacha ${{ matrix.q.gacha }} --chiqish '${{ matrix.q.nom }}'; }
+          c || { rm -rf kadr-* sahna-*; c; }
+          for i in 1 2 3 4 5; do gh release upload bolaklar '${{ matrix.q.nom }}' --clobber && exit 0; sleep $((i * 15)); done; exit 1
+  kadrlar3:
+    needs: [reja, kadrlar2]
+    if: ${{ !cancelled() && needs.reja.outputs.n3 != '0' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions: { contents: write }
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { q: "${{ fromJSON(needs.reja.outputs.l3 || '[0]') }}" } }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto
+      - if: matrix.q.bl
+        uses: actions/checkout@v4
+        with: { ref: blender, path: blender }
+      - if: matrix.q.bl
+        run: pip install -q bpy==5.3.1 && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 fonts-noto-core && mkdir -p blender/fayllar && cp -r fayllar/. blender/fayllar/
+      - name: Chizish (xato bo'lsa yana bir marta uriniladi)
+        run: |
+          set -a; . ./sozlama.env; BRAUZER=chrome; set +a
+          c() { python chiz.py --fayl '${{ matrix.q.f }}' --dan ${{ matrix.q.dan }} --gacha ${{ matrix.q.gacha }} --chiqish '${{ matrix.q.nom }}'; }
+          c || { rm -rf kadr-* sahna-*; c; }
+          for i in 1 2 3 4 5; do gh release upload bolaklar '${{ matrix.q.nom }}' --clobber && exit 0; sleep $((i * 15)); done; exit 1
+  film:
+    needs: [reja, kadrlar1, kadrlar2, kadrlar3]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-roboto
       - run: |
           set -a; BRAUZER=chrome; set +a
           python chiz.py --ovoz
-          ls bolak-*.mp4 | sort -V | sed "s/.*/file '&'/" > royxat.txt
+          mkdir b && python3 reja.py --royxat > kerak.txt && (cd b && sort -u ../kerak.txt | xargs -P 4 -I{} sh -c 'gh release download bolaklar -R "$GITHUB_REPOSITORY" -p {} || { sleep 20; gh release download bolaklar -R "$GITHUB_REPOSITORY" -p {}; }')
+          sed "s/.*/file 'b\/&'/" kerak.txt > royxat.txt
           ffmpeg -v error -y -f concat -safe 0 -i royxat.txt -i ovoz.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart film.mp4; ls -la film.mp4
+          if [ $(stat -c %s film.mp4) -gt 1950000000 ]; then
+            D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 film.mp4 | cut -d. -f1); B=$((14800000 / D - 192))
+            ffmpeg -v error -y -i film.mp4 -c:v libx264 -preset fast -b:v ${B}k -maxrate $((B * 2))k -bufsize $((B * 3))k -c:a copy -movflags +faststart kichik.mp4 && mv kichik.mp4 film.mp4
+          fi
       - name: Tayyor film Releases bo'limiga qo'yiladi
-        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view film >/dev/null 2>&1 || gh release create film --target kompyuter --title "Tayyor film" --notes "Oxirgi chizilgan film" --latest=false
           gh release upload film film.mp4 --clobber
-          if [ $(stat -c %s film.mp4) -lt 90000000 ]; then mkdir /tmp/t && cp film.mp4 /tmp/t && cd /tmp/t && git init -q -b tayyor-film && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor film" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor-film; fi
+          if [ $(stat -c %s film.mp4) -lt 90000000 ]; then mkdir /tmp/t && cp film.mp4 /tmp/t && (cd /tmp/t && git init -q -b tayyor-film && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor film" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor-film); fi
+      - name: Endi kerak bo'lmagan eski bo'laklar tozalanadi (900 tadan oshsa)
+        run: |
+          gh release view bolaklar --json assets -q '.assets|sort_by(.createdAt)|.[].name' > bor.txt; N=$(wc -l < bor.txt)
+          if [ "$N" -gt 900 ]; then grep -vxFf kerak.txt bor.txt | head -n $((N - 700)) | xargs -r -n1 gh release delete-asset bolaklar -y; fi
