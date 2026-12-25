@@ -20,3 +20,6 @@ Ilovadagi "Haqiqiy model" tugmasidan qo'yilgan odam, hayvon, uy, mashina va jiho
 `import yuz; O = yuz.qahramon(soch=(r,g,b), doppi=True, kiyim=(r,g,b)); sc, c = yuz.studiya(); yuz.kamera(c, .3)`
 Mimika: `yuz.mimika(O, kadr=20, kulgi=.8, koz_yum_L=1)`. Nomlar: kulgi, xafa, qosh_kotar, qosh_xafa, qosh_jahl, koz_yum (har biri _L/_R bilan ham), ogiz_och, ogiz_O, qara_x, qara_z.
 Namuna: `scene.py`.
+
+## Tana va yurish (tana.py)
+`O = tana.odam(koylak=, shim=, botinka=, soch=, doppi=)`, `r = O['skelet']`; harakatlar `tana.yurish(r)`, `tana.turish(r)`, `tana.salom(r)`; ulash `tana.ulash(r, [(harakat, boshlanish, takror, kirish, chiqish), ...])`; muhit `tana.hovli()`, yorug'lik `tana.kunduz()`. Namuna: `scene.py`.
