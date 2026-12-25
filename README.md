@@ -15,3 +15,8 @@ Oxirgi yuklangan sahna render qilinadi. Repozitoriy ochiq: bu yerdagi fayllarni 
 
 ## Haqiqiyga o'xshash modellar
 Ilovadagi "Haqiqiy model" tugmasidan qo'yilgan odam, hayvon, uy, mashina va jihozlar `modellar/` papkasidan to'liq sifatda qo'yiladi (`haqiqiy.py`). Mualliflar va litsenziyalar: `LITSENZIYALAR.md`.
+
+## Multfilm yuzi (yuz.py)
+`import yuz; O = yuz.qahramon(soch=(r,g,b), doppi=True, kiyim=(r,g,b)); sc, c = yuz.studiya(); yuz.kamera(c, .3)`
+Mimika: `yuz.mimika(O, kadr=20, kulgi=.8, koz_yum_L=1)`. Nomlar: kulgi, xafa, qosh_kotar, qosh_xafa, qosh_jahl, koz_yum (har biri _L/_R bilan ham), ogiz_och, ogiz_O, qara_x, qara_z.
+Namuna: `scene.py`.
