@@ -1,15 +1,30 @@
-"""Ovoz klonlash serveri (OmniVoice, Apache-2.0). ish.json: {"til":"uz","namuna":"namuna.wav"|null,"namuna_matn":"...","gaplar":[{"n":"001","t":"Salom","tez":1.0}],"rozilik":true}
-Faqat ovoz egasining roziligi bilan ishlaydi."""
-import json, os, sys, time, numpy as np, soundfile as sf, torch
-I = json.load(open('ish.json', encoding='utf-8')); os.makedirs('chiqish', exist_ok=True)
-if I.get('namuna') and I.get('rozilik') is not True: sys.exit("Ovoz egasining roziligi ko'rsatilmagan")
+"""Ovoz klonlash serveri (OmniVoice). Har ishda bir martalik kalit yaratiladi: ovoz namunasi va gaplar ochiq holda GitHubga tushmaydi.
+1) ochiq kalit 'ovoz-kalit' shoxiga  2) shifrlangan so'rov 'ovoz-sir' shoxidan  3) shifrlangan javob 'tayyor-ovoz' shoxiga"""
+import base64, json, os, subprocess, sys, time, numpy as np, soundfile as sf, torch
+from nacl.public import PrivateKey, PublicKey, SealedBox
+U = os.environ['MANBA']; TMP = os.environ.get('RUNNER_TEMP', '/tmp')
+def sh(*a, **k): return subprocess.run(a, capture_output=True, text=True, **k)
+def chiqar(shox, nom, b):
+    d = f'{TMP}/{shox}'; sh('rm', '-rf', d); os.makedirs(d); open(f'{d}/{nom}', 'wb').write(b); sh('git', 'init', '-q', '-b', shox, cwd=d); sh('git', 'add', '.', cwd=d)
+    sh('git', '-c', 'user.name=render', '-c', 'user.email=render@users.noreply.github.com', 'commit', '-qm', shox, cwd=d); r = sh('git', 'push', '-qf', U, shox, cwd=d); r.returncode and sys.exit('push: ' + shox)
 torch.set_num_threads(os.cpu_count() or 4); from omnivoice import OmniVoice
 t0 = time.time(); m = OmniVoice.from_pretrained('k2-fsa/OmniVoice', device_map='cpu', dtype=torch.float32); print('model yuklandi', round(time.time() - t0), 's', flush=True)
-def yoz(n, a): a = np.asarray(a).squeeze(); sf.write(f'chiqish/{n}.wav', a, 24000); return len(a) / 24000
-kw = {}; q = int(I.get('qadam', 24))
-if I.get('namuna'): kw = dict(ref_audio=I['namuna'], **({'ref_text': I['namuna_matn']} if I.get('namuna_matn') else {}))
-for g in I['gaplar']:
-    t = time.time(); k = dict(kw)
-    if g.get('namuna'): k = dict(ref_audio=g['namuna'], ref_text=g['namuna_matn'])
-    if g.get('ovoz'): k = dict(instruct=g['ovoz'])
-    a = m.generate(text=g['t'], num_step=q, **({'speed': g['tez']} if g.get('tez') else {}), **k); d = yoz(g['n'], a[0]); print(g['n'], round(d, 1), 's ovoz', round(time.time() - t), 's hisob', flush=True)
+k = PrivateKey.generate(); ish = os.environ['ISH']; chiqar('ovoz-kalit', 'kalit.json', json.dumps({'ish': ish, 'kalit': bytes(k.public_key).hex()}).encode()); print("kalit chiqdi, so'rov kutilyapti", flush=True)
+I = None
+for _ in range(120):
+    d = f'{TMP}/s'; sh('rm', '-rf', d)
+    if sh('git', 'clone', '-q', '--depth', '1', '-b', 'ovoz-sir', U, d).returncode == 0 and os.path.exists(f'{d}/{ish}.enc'):
+        I = json.loads(SealedBox(k).decrypt(open(f'{d}/{ish}.enc', 'rb').read())); break
+    time.sleep(5)
+if not I: sys.exit("so'rov kelmadi")
+if I.get('rozilik') is not True: sys.exit("ovoz egasining roziligi yo'q")
+n = f'{TMP}/namuna.wav'; open(n, 'wb').write(base64.b64decode(I['namuna'])); out = []
+for i, g in enumerate(I['gaplar']):
+    t = time.time(); a = np.asarray(m.generate(text=g['t'], ref_audio=n, ref_text=I['namuna_matn'], num_step=int(I.get('qadam', 24)))[0]).squeeze(); w = f'{TMP}/{i}.wav'; sf.write(w, a, 24000)
+    sh('ffmpeg', '-v', 'error', '-y', '-i', w, '-af', 'loudnorm=I=-18:TP=-2', '-ar', '44100', '-b:a', '96k', f'{TMP}/{i}.mp3'); out.append({**g, 'a': base64.b64encode(open(f'{TMP}/{i}.mp3', 'rb').read()).decode()}); print(i + 1, round(len(a) / 24000, 1), 's ovoz', round(time.time() - t), 's hisob', flush=True)
+if I.get('tekshir'):
+    from transformers import pipeline
+    w = pipeline('automatic-speech-recognition', 'openai/whisper-small', device='cpu')
+    for i, g in enumerate(out):
+        a, r = sf.read(f'{TMP}/{i}.wav'); import torchaudio; a = torchaudio.functional.resample(torch.tensor(a, dtype=torch.float32), r, 16000).numpy(); g['eshitildi'] = w({'raw': a, 'sampling_rate': 16000}, generate_kwargs={'language': g.get('til', 'uzbek')})['text']
+chiqar('tayyor-ovoz', f'{ish}.enc', SealedBox(PublicKey(bytes.fromhex(I['javob_kalit']))).encrypt(json.dumps({'tur': 'multfilm3d-ovoz-javob', 'ovozlar': out}, ensure_ascii=False).encode())); print('tayyor')
