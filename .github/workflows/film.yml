@@ -104,7 +104,7 @@ jobs:
           python chiz.py --ovoz
           mkdir b && python3 reja.py --royxat > kerak.txt && (cd b && sort -u ../kerak.txt | xargs -P 4 -I{} sh -c 'gh release download bolaklar -R "$GITHUB_REPOSITORY" -p {} || { sleep 20; gh release download bolaklar -R "$GITHUB_REPOSITORY" -p {}; }')
           sed "s/.*/file 'b\/&'/" kerak.txt > royxat.txt
-          ffmpeg -v error -y -f concat -safe 0 -i royxat.txt -i ovoz.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart film.mp4; ls -la film.mp4
+          ffmpeg -v error -y -f concat -safe 0 -i royxat.txt -i ovoz.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -movflags +faststart film.mp4; ls -la film.mp4
           if [ $(stat -c %s film.mp4) -gt 1950000000 ]; then
             D=$(ffprobe -v error -show_entries format=duration -of csv=p=0 film.mp4 | cut -d. -f1); B=$((14800000 / D - 192))
             ffmpeg -v error -y -i film.mp4 -c:v libx264 -preset fast -b:v ${B}k -maxrate $((B * 2))k -bufsize $((B * 3))k -c:a copy -movflags +faststart kichik.mp4 && mv kichik.mp4 film.mp4

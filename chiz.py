@@ -40,7 +40,7 @@ async def main():
                 await och(f); wh = await g.evaluate("q=>{const [w,h]=__t.size(q);__t.begin(w,h);return [w,h]}", OLCHAM); ok = ok or wh
                 glb = os.path.abspath(f'sahna-{A.bolak}.glb'); open(glb, 'wb').write(base64.b64decode(await g.evaluate("async()=>{const b=await __t.glbBlob();return await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)})}")))
                 out = os.path.abspath(f'kadr-{A.bolak}-{base}'); print('Blender chizadi:', f, lo - base, '-', hi - base, flush=True)
-                pr = await asyncio.create_subprocess_exec(sys.executable, 'render.py', '--glb', glb, '--size', str(OLCHAM), '--samples', os.environ.get('NAMUNA', '32'), '--dan', str(lo - base), '--gacha', str(hi - base), '--out', out, cwd='blender'); assert await pr.wait() == 0, 'Blender xatosi'
+                pr = await asyncio.create_subprocess_exec(sys.executable, 'render.py', '--glb', glb, '--size', str(round(OLCHAM * float(os.environ.get('MASSHTAB', 1)) / 2) * 2), '--samples', os.environ.get('NAMUNA', '32'), '--dan', str(lo - base), '--gacha', str(hi - base), '--out', out, cwd='blender'); assert await pr.wait() == 0, 'Blender xatosi'
                 for i in range(lo, hi):
                     d = base64.b64encode(open(f'{out}/{i - base:05d}.png', 'rb').read()).decode(); j = await g.evaluate("async([t,d])=>{const im=new Image();im.src='data:image/png;base64,'+d;await im.decode();__t.frame(t,im);return __t.oc.toDataURL('image/jpeg',.97).split(',')[1]}", [(i - base) / FPS, d]); ff = ff or yoz(ok); ff.stdin.write(base64.b64decode(j))
                 await g.evaluate("__t.end()")
