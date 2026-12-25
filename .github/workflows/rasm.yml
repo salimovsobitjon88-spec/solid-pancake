@@ -1,0 +1,35 @@
+name: Kompyuter versiyasi, rasm
+on:
+  push: { branches: [kompyuter], paths: ["rasmlar/**"] }
+permissions: { contents: write }
+jobs:
+  reja:
+    runs-on: ubuntu-latest
+    outputs: { l: "${{ steps.r.outputs.l }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: python3 -c "import glob,json,os;print('l='+json.dumps(sorted(os.path.basename(f)[:-5] for f in glob.glob('rasmlar/*.json'))))" >> "$GITHUB_OUTPUT"
+  rasm:
+    needs: reja
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy: { matrix: { f: "${{ fromJSON(needs.reja.outputs.l) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: requirements.txt }
+      - run: pip install -q -r requirements.txt && sudo apt-get update -qq && sudo apt-get install -y -qq fonts-roboto
+      - run: OLCHAM=1600 RASM_SIFAT=160 BRAUZER=chrome python chiz.py --rasm 0 --fayl "rasmlar/${{ matrix.f }}.json" && mv rasm.png "${{ matrix.f }}.png"
+      - uses: actions/upload-artifact@v4
+        with: { name: "r-${{ matrix.f }}", path: "*.png", retention-days: 2 }
+  yig:
+    needs: rasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "r-*", merge-multiple: true, path: /tmp/t }
+      - run: |
+          cd /tmp/t && git init -q -b tayyor-rasm && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor rasmlar"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor-rasm

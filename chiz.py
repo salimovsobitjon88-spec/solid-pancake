@@ -4,9 +4,9 @@ python chiz.py --ovoz                       butun film ovozi -> ovoz.wav
 python chiz.py --rasm 0                     bitta kadr -> rasm.png"""
 import argparse, asyncio, base64, glob, json, os, subprocess, threading, functools, http.server, time, wave
 from playwright.async_api import async_playwright
-a = argparse.ArgumentParser(); a.add_argument('--bolak', type=int, default=0); a.add_argument('--bolaklar', type=int, default=1); a.add_argument('--ovoz', action='store_true'); a.add_argument('--rasm', type=int); A = a.parse_args()
+a = argparse.ArgumentParser(); a.add_argument('--bolak', type=int, default=0); a.add_argument('--bolaklar', type=int, default=1); a.add_argument('--ovoz', action='store_true'); a.add_argument('--rasm', type=int); a.add_argument('--fayl'); A = a.parse_args()
 OLCHAM = int(os.environ.get('OLCHAM', 1080)); SIFAT = int(os.environ.get('SIFAT', 8)); FPS = 24
-L = sorted(glob.glob('loyihalar/*.json')); assert L, 'loyihalar/ papkasida loyiha yo\'q'
+L = [A.fayl] if A.fayl else sorted(glob.glob('loyihalar/*.json')); assert L, 'loyihalar/ papkasida loyiha yo\'q'
 
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *x): pass
@@ -31,7 +31,7 @@ async def main():
         for f, n in zip(L, N):
             lo, hi = max(f0, base), min(f1, base + n)
             if lo < hi:
-                await och(f); wh = await g.evaluate("([q,n])=>{const [w,h]=__t.size(q);__t.begin(w,h);__t.HQ=n;__t.SHM=n>1?4096:2048;return [w,h]}", [OLCHAM, 64 if A.rasm is not None else SIFAT])
+                await och(f); wh = await g.evaluate("([q,n])=>{const [w,h]=__t.size(q);__t.begin(w,h);__t.HQ=n;__t.SHM=n>1?4096:2048;return [w,h]}", [OLCHAM, int(os.environ.get('RASM_SIFAT', 64)) if A.rasm is not None else SIFAT])
                 ok = ok or wh
                 for i in range(lo, hi):
                     d = base64.b64decode(await g.evaluate("([t,k])=>{__t.frame(t);return __t.oc.toDataURL('image/'+k,.97).split(',')[1]}", [(i - base) / FPS, 'png' if A.rasm is not None else 'jpeg']))

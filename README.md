@@ -10,3 +10,5 @@ Telefondagi ilovaning kuchli nusxasi. Shu sahna, shu qahramonlar, lekin har bir 
 `kompyuter.html` faylini oddiy kompyuter brauzerida ham ochsa bo'ladi: u to'liq ilova.
 
 Modellarning mualliflari va litsenziyalari: `blender` shoxidagi `LITSENZIYALAR.md` va ilovaning Yordam bo'limi.
+
+Bitta rasm kerak bo'lsa loyiha `rasmlar/` papkasiga yuklanadi: birinchi kadri 160 marta chizilib, eng yuqori sifatli PNG `tayyor-rasm` shoxiga tushadi.
