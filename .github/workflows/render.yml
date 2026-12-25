@@ -23,7 +23,7 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0
       - run: pip install -q -r requirements.txt
       - run: |
-          . ./sozlama.env
+          set -a; . ./sozlama.env; set +a
           python render.py --size "$SIZE" --samples "$SAMPLES" --chunk ${{ matrix.chunk }} --chunks 8
       - uses: actions/upload-artifact@v4
         with: { name: "k-${{ matrix.chunk }}", path: frames, retention-days: 1 }
@@ -47,6 +47,6 @@ jobs:
         with: { name: multfilm, path: multfilm.mp4 }
       - name: Tayyor videoni alohida shoxga qo'yish (faqat oxirgisi saqlanadi)
         run: |
-          mkdir /tmp/t && cp multfilm.mp4 /tmp/t/ && cd /tmp/t
+          mkdir /tmp/t && cp multfilm.mp4 /tmp/t/ && { . ./sozlama.env; [ -z "$RASM" ] || cp frames/00000.png /tmp/t/rasm.png; } && cd /tmp/t
           git init -q -b tayyor && git add . && git -c user.name=render -c user.email=render@users.noreply.github.com commit -qm "Tayyor video"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tayyor

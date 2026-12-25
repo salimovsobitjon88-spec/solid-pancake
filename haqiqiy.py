@@ -6,6 +6,25 @@ CL = {'tur': 'turish', 'yur': 'yurish', 'chop': 'yugurish', 'sakra': 'sakrash', 
 
 def lin(h): return [(lambda x: x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]
 
+def trik(nt, I):
+    """to'qilgan mato: mayda ustun-ustun halqalar"""
+    c = nt.nodes.new('ShaderNodeTexCoord'); w = nt.nodes.new('ShaderNodeTexWave'); w.bands_direction = 'X'; w.inputs['Scale'].default_value = 95; w.inputs['Distortion'].default_value = .7; w.inputs['Detail'].default_value = 1; w2 = nt.nodes.new('ShaderNodeTexWave'); w2.bands_direction = 'Z'; w2.inputs['Scale'].default_value = 120; w2.inputs['Distortion'].default_value = .8
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1400; ad = nt.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; a2 = nt.nodes.new('ShaderNodeMath'); a2.operation = 'MULTIPLY_ADD'; a2.inputs[1].default_value = .5
+    for x in (w, w2, nz): nt.links.new(c.outputs['Object'], x.inputs['Vector'])
+    ad.inputs[1].default_value = .35; nt.links.new(w2.outputs[1], ad.inputs[0]); nt.links.new(w.outputs[1], ad.inputs[2]); nt.links.new(nz.outputs[0], a2.inputs[0]); nt.links.new(ad.outputs[0], a2.inputs[2])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .5; b.inputs['Distance'].default_value = .0014; nt.links.new(a2.outputs[0], b.inputs['Height']); nt.links.new(b.outputs[0], I['Normal'])
+
+def fokus(S):
+    """yaqin planda obyektiv yuzga fokuslanadi, orqa fon yumshaydi"""
+    import mathutils
+    cam = S.camera; p = cam.matrix_world.translation; fw = cam.matrix_world.to_3x3() @ mathutils.Vector((0, 0, -1)); best = None
+    for o in S.objects:
+        if o.type == 'ARMATURE' and 'head' in o.pose.bones:
+            h = o.matrix_world @ ((o.pose.bones['head'].head + o.pose.bones['head'].tail) / 2); d = (h - p).dot(fw)
+            if d > .2 and ((h - p).normalized().dot(fw) > .9) and (best is None or d < best): best = d
+    if best and best < 3.2: cam.data.dof.use_dof = True; cam.data.dof.focus_distance = max(.2, best - .085); cam.data.dof.aperture_fstop = 2.8
+    else: cam.data.dof.use_dof = False
+
 def material(m, rang):
     nt = m.node_tree; p = nt and nt.nodes.get('Principled BSDF')
     if not p: return
@@ -14,8 +33,25 @@ def material(m, rang):
         if I['Normal'].is_linked: return
         c = nt.nodes.new('ShaderNodeTexCoord'); t = nt.nodes.new('ShaderNodeTexNoise'); t.inputs['Scale'].default_value = sc; b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = st; b.inputs['Distance'].default_value = dist
         nt.links.new(c.outputs['Object'], t.inputs['Vector']); nt.links.new(t.outputs[0], b.inputs['Height']); nt.links.new(b.outputs[0], I['Normal'])
-    if n == 'REAL_teri': I['Subsurface Weight'].default_value = .18; I['Subsurface Radius'].default_value = (1, .35, .18); I['Subsurface Scale'].default_value = .006; bump(700, .25, .0006)
-    if n in ('REAL_koylak', 'REAL_shim'): bump(1100, .35, .0008); I['Sheen Weight'].default_value = .2
+    if n == 'REAL_teri':
+        I['Subsurface Weight'].default_value = .20; I['Subsurface Radius'].default_value = (1, .32, .16); I['Subsurface Scale'].default_value = .0065; I['Specular IOR Level'].default_value = .45; I['Coat Weight'].default_value = .06; I['Coat Roughness'].default_value = .28
+        c = nt.nodes.new('ShaderNodeTexCoord')
+        def tx(kind, sc, dt=2):
+            t = nt.nodes.new(kind); t.inputs['Scale'].default_value = sc
+            if 'Detail' in t.inputs: t.inputs['Detail'].default_value = dt
+            nt.links.new(c.outputs['Object'], t.inputs['Vector']); return t.outputs[0]
+        prev = None
+        for out, st, ds in ((tx('ShaderNodeTexVoronoi', 1250), .45, .0004), (tx('ShaderNodeTexNoise', 420, 5), .30, .0006), (tx('ShaderNodeTexNoise', 75, 4), .14, .0016)):
+            bn = nt.nodes.new('ShaderNodeBump'); bn.inputs['Strength'].default_value = st; bn.inputs['Distance'].default_value = ds; nt.links.new(out, bn.inputs['Height'])
+            if prev: nt.links.new(prev, bn.inputs['Normal'])
+            prev = bn.outputs[0]
+        nt.links.new(prev, I['Normal'])
+        mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .3; mr.inputs[2].default_value = .7; mr.inputs[3].default_value = .36; mr.inputs[4].default_value = .56; nt.links.new(tx('ShaderNodeTexNoise', 160, 4), mr.inputs[0]); nt.links.new(mr.outputs[0], I['Roughness'])
+    if n == 'REAL_koz': I['Roughness'].default_value = .22; I['Subsurface Weight'].default_value = .1; I['Subsurface Scale'].default_value = .002
+    if n == 'REAL_muguz':
+        N = nt.nodes; N.clear(); o = N.new('ShaderNodeOutputMaterial'); tr = N.new('ShaderNodeBsdfTransparent'); gl = N.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02; fr = N.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.38; mx = N.new('ShaderNodeMixShader')
+        nt.links.new(fr.outputs[0], mx.inputs[0]); nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o.inputs[0]); return
+    if n in ('REAL_koylak', 'REAL_shim'): trik(nt, I); I['Sheen Weight'].default_value = .25; I['Sheen Roughness'].default_value = .4
     if n == 'REAL_soch': I['Roughness'].default_value = .42; I['Specular IOR Level'].default_value = .3
     if n == 'REAL_koylak' and rang: I['Base Color'].default_value = (*[a * b for a, b in zip(lin(rang), I['Base Color'].default_value)], 1)
 
@@ -65,7 +101,7 @@ def dunyo(S, M, yer):
     W = bpy.data.worlds.new('Haqiqiy'); S.world = W; W.use_nodes = True; N = W.node_tree; sk = N.nodes.new('ShaderNodeTexSky'); sk.sun_elevation = math.radians(38); sk.sun_rotation = math.radians(-150); sk.sun_size = math.radians(1.2); sk.sun_intensity = .5
     c = N.nodes.new('ShaderNodeTexCoord'); mp = N.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, 3.2); nz = N.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.4; nz.inputs['Detail'].default_value = 9; nz.inputs['Roughness'].default_value = .58
     cr = N.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].position = .52; cr.color_ramp.elements[1].position = .72; mx = N.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[7].default_value = (7.5, 7.6, 7.9, 1); ml = N.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = .8
-    N.links.new(c.outputs['Generated'], mp.inputs[0]); N.links.new(mp.outputs[0], nz.inputs['Vector']); N.links.new(nz.outputs[0], cr.inputs[0]); N.links.new(cr.outputs[0], ml.inputs[0]); N.links.new(ml.outputs[0], mx.inputs[0]); N.links.new(sk.outputs[0], mx.inputs[6]); N.links.new(mx.outputs[2], N.nodes['Background'].inputs[0]); N.nodes['Background'].inputs[1].default_value = .12
+    N.links.new(c.outputs['Generated'], mp.inputs[0]); N.links.new(mp.outputs[0], nz.inputs['Vector']); N.links.new(nz.outputs[0], cr.inputs[0]); N.links.new(cr.outputs[0], ml.inputs[0]); N.links.new(ml.outputs[0], mx.inputs[0]); N.links.new(sk.outputs[0], mx.inputs[6]); N.links.new(mx.outputs[2], N.nodes['Background'].inputs[0]); N.nodes['Background'].inputs[1].default_value = .085
     yer.hide_render = True
     bpy.ops.mesh.primitive_plane_add(size=400); g = bpy.context.object; g.name = 'HaqiqiyYer'
     m = bpy.data.materials.new('Tuproq'); m.use_nodes = True; T = m.node_tree; pb = T.nodes['Principled BSDF']; pb.inputs['Roughness'].default_value = 1; pb.inputs['Specular IOR Level'].default_value = .1

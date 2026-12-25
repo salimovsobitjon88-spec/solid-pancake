@@ -95,7 +95,7 @@ else:
     for o in S.objects:
         if o.type == 'MESH' and o.name.startswith('qism') and len(o.data.polygons) > 200: o.data.shade_smooth()
 
-S.render.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = A.samples; C.use_adaptive_sampling = True; C.adaptive_threshold = .03
+S.render.engine = 'CYCLES'; C = S.cycles; C.device = 'CPU'; C.samples = A.samples; C.use_adaptive_sampling = True; C.adaptive_threshold = .01 if os.environ.get('RASM') else .03
 C.use_denoising = True; C.denoiser = 'OPENIMAGEDENOISE'; C.transparent_max_bounces = 24; C.max_bounces = 5; C.diffuse_bounces = 3; S.render.use_persistent_data = True
 S.view_settings.view_transform = 'AgX'
 try: S.view_settings.look = 'AgX - Medium High Contrast'
@@ -103,6 +103,10 @@ except TypeError: pass
 S.render.image_settings.file_format = 'PNG'; S.render.resolution_percentage = 100
 os.makedirs(A.out, exist_ok=True)
 fr = [A.frame] if A.frame is not None else list(range(S.frame_start, S.frame_end + 1))[A.chunk::A.chunks]
+RASM = os.environ.get('RASM', '')
+if RASM: fr = [int(RASM)] if A.chunk == 0 else []
 for f in fr:
-    S.frame_set(f); S.render.filepath = os.path.abspath(f'{A.out}/{f - S.frame_start:05d}.png'); bpy.ops.render.render(write_still=True); print('kadr', f, flush=True)
+    S.frame_set(f)
+    if M.get('haqiqiy'): haqiqiy.fokus(S)
+    S.render.filepath = os.path.abspath(f'{A.out}/{0 if RASM else f - S.frame_start:05d}.png'); bpy.ops.render.render(write_still=True); print('kadr', f, flush=True)
 with open(f'{A.out}/fps.txt', 'w') as f: f.write(str(S.render.fps))
