@@ -47,7 +47,7 @@ jobs:
       - { uses: ./.github/actions/chiz, with: { davr: 1, i: "${{ matrix.i }}", daqiqa: "${{ needs.reja.outputs.daqiqa }}", kod: "${{ needs.reja.outputs.kod }}" } }
   tekshir1:
     needs: [reja, davr1]
-    if: always() && needs.reja.result == 'success'
+    if: ${{ !cancelled() && needs.reja.result == 'success' }}
     runs-on: ubuntu-latest
     outputs: { matritsa: "${{ steps.t.outputs.matritsa }}" }
     steps:
@@ -55,7 +55,7 @@ jobs:
       - { id: t, uses: ./.github/actions/tekshir, with: { davr: 1, keyingi: 2, kod: "${{ needs.reja.outputs.kod }}" } }
   davr2:
     needs: [reja, tekshir1]
-    if: always() && needs.tekshir1.result == 'success' && needs.tekshir1.outputs.matritsa != '[]'
+    if: ${{ !cancelled() && needs.tekshir1.result == 'success' && needs.tekshir1.outputs.matritsa != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy: { fail-fast: false, matrix: { i: "${{ fromJSON(needs.tekshir1.outputs.matritsa) }}" } }
@@ -64,7 +64,7 @@ jobs:
       - { uses: ./.github/actions/chiz, with: { davr: 2, i: "${{ matrix.i }}", daqiqa: "${{ needs.reja.outputs.daqiqa }}", kod: "${{ needs.reja.outputs.kod }}" } }
   tekshir2:
     needs: [reja, tekshir1, davr2]
-    if: always() && needs.tekshir1.result == 'success'
+    if: ${{ !cancelled() && needs.tekshir1.result == 'success' }}
     runs-on: ubuntu-latest
     outputs: { matritsa: "${{ steps.t.outputs.matritsa }}" }
     steps:
@@ -72,7 +72,7 @@ jobs:
       - { id: t, uses: ./.github/actions/tekshir, with: { davr: 2, keyingi: 3, kod: "${{ needs.reja.outputs.kod }}" } }
   davr3:
     needs: [reja, tekshir2]
-    if: always() && needs.tekshir2.result == 'success' && needs.tekshir2.outputs.matritsa != '[]'
+    if: ${{ !cancelled() && needs.tekshir2.result == 'success' && needs.tekshir2.outputs.matritsa != '[]' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy: { fail-fast: false, matrix: { i: "${{ fromJSON(needs.tekshir2.outputs.matritsa) }}" } }
@@ -81,7 +81,7 @@ jobs:
       - { uses: ./.github/actions/chiz, with: { davr: 3, i: "${{ matrix.i }}", daqiqa: "${{ needs.reja.outputs.daqiqa }}", kod: "${{ needs.reja.outputs.kod }}" } }
   yigish:
     needs: [reja, tekshir2, davr3]
-    if: always() && needs.tekshir2.result == 'success'
+    if: ${{ !cancelled() && needs.tekshir2.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
