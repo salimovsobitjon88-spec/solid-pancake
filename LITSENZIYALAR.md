@@ -9,3 +9,4 @@
 | divan, stol, stul, karavot, shkaf, javon, televizor, muzlatgich, samovar, choynak, gilam, chiroq, beshik | Henry Luo, PolyInterior | MIT | o'zgarishsiz |
 | daraxt, archa, terak | Daniel Greenheck, EZ-Tree | MIT | shu dastur bilan yaratilgan |
 | uy | shu loyiha uchun yasalgan | CC0 1.0 | |
+| odam_asos (tana toʻri va shakl fayllari) | MakeHuman / MPFB jamoasi, github.com/makehumancommunity/mpfb2 | CC0 1.0 | bola nisbati, koʻz va bosh kattalashtirilgan |

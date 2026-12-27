@@ -124,8 +124,8 @@ def yasa():
     S = np.zeros_like(B); front = sm((-.2 - B[:, 1]) / .4)[:, None]; ny = np.array([0, -1, 0])
     add = lambda c, r, d: S.__iadd__(prop(B * [1, 0, 1], (c[0], 0, c[1]), (r[0], 9, r[1]))[:, None] * np.array(d) * front)
     add((0, -.2), (.2, .19), (0, -.15, .02)); add((0, -.0), (.13, .32), (0, -.07, 0)); add((0, -.17), (.11, .11), (0, -.05, .015))
-    for s in (1, -1): add((s * .115, -.235), (.09, .085), (s * .015, -.06, 0)); add((s * .05, -.29), (.045, .035), (0, .05, .03)); add((s * .52, -.3), (.34, .3), (s * .035, -.05, 0)); add((s * .4, .5), (.33, .16), (0, -.045, 0)); add((s * .3, -.5), (.1, .1), (0, .02, 0))
-    add((0, -.96), (.26, .2), (0, -.06, 0)); add((0, -.76), (.25, .07), (0, .03, 0)); add((0, -.42), (.05, .07), (0, .018, 0))
+    for s in (1, -1): add((s * .118, -.245), (.085, .080), (s * .022, -.075, -.004)); add((s * .062, -.295), (.055, .042), (0, .055, .02)); add((s * .52, -.3), (.34, .3), (s * .035, -.05, 0)); add((s * .4, .5), (.33, .16), (0, -.045, 0)); add((s * .3, -.5), (.1, .1), (0, .02, 0))
+    add((0, -.97), (.27, .19), (0, -.085, -.01)); add((0, -.33), (.045, .10), (0, .02, 0)); add((0, -.76), (.25, .07), (0, .03, 0)); add((0, -.42), (.05, .07), (0, .018, 0))
     B2 = B + S
     # --- mimikaning yuqori yuz va lab burchagi qismi: analitik, qoshga ham ishlaydi ---
     ch = lambda P, s: sm(.5 + s * P[:, 0] / .16)[:, None]
@@ -170,8 +170,8 @@ def rangla(o, P, base=np.array([.76, .37, .215]), r=None):
         bo((0, -.22), (.17, .15), (.86, .27, .18), .7)
         w = r['lab'][:, None]; C = C * (1 - w) + np.array([.62, .15, .13]) * w; w = r['kip'][:, None]; C = C * (1 - w) + np.array([.05, .02, .015]) * w
     a = o.data.color_attributes.new('rang', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[C, np.ones(len(C))].astype(np.float32).ravel())
-def koz(s, y, rang=(.13, .042, .012)):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=ER, segments=64, ring_count=48, rotation=(math.pi / 2, 0, 0)); o = bpy.context.object; bpy.ops.object.transform_apply(rotation=True); bk = bmesh.new(); bk.from_mesh(o.data); bmesh.ops.delete(bk, geom=[v for v in bk.verts if v.co.y > -ER * .52], context='VERTS'); bk.to_mesh(o.data); bk.free(); o.location = (s * EX, y, EZ); bpy.ops.object.shade_smooth(); o.name = 'koz_' + ('L' if s > 0 else 'R')
+def koz(s, y, rang=(.13, .042, .012), kes=-.52):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=ER, segments=64, ring_count=48, rotation=(math.pi / 2, 0, 0)); o = bpy.context.object; bpy.ops.object.transform_apply(rotation=True); bk = bmesh.new(); bk.from_mesh(o.data); bmesh.ops.delete(bk, geom=[v for v in bk.verts if v.co.y > ER * kes], context='VERTS'); bk.to_mesh(o.data); bk.free(); o.location = (s * EX, y, EZ); bpy.ops.object.shade_smooth(); o.name = 'koz_' + ('L' if s > 0 else 'R')
     m, b, t = mat('koz', rough=.08, Coat_Weight=1.0, Coat_Roughness=.02); c = t.nodes.new('ShaderNodeTexCoord'); sp = t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(c.outputs['Object'], sp.inputs[0])
     M = lambda op, a, bb=0: (lambda n: ([t.links.new(v, n.inputs[i]) if hasattr(v, 'links') else setattr(n.inputs[i], 'default_value', v) for i, v in enumerate((a, bb))], setattr(n, 'operation', op), n.outputs[0])[2])(t.nodes.new('ShaderNodeMath'))
     q = M('DIVIDE', M('SQRT', M('ADD', M('MULTIPLY', sp.outputs[0], sp.outputs[0]), M('MULTIPLY', sp.outputs[2], sp.outputs[2]))), ER); old = M('LESS_THAN', sp.outputs[1], 0.0); q = M('ADD', q, M('MULTIPLY', M('SUBTRACT', 1.0, old), 2.0))
@@ -210,7 +210,8 @@ def oraliq(O, nom, a, b, qiymat, yumshoq=10):
         if fc: [fc[0].keyframe_points.remove(k) for k in [k for k in fc[0].keyframe_points][::-1] if a - yumshoq < k.co.x < b + yumshoq]
         for f, v in ((a - yumshoq, x0), (a, qiymat), (b, qiymat), (b + yumshoq, x1)): c[n] = float(v); c.keyframe_insert(p, frame=f)
 def qahramon(soch=(.035, .018, .010), doppi=True, kiyim=(.10, .30, .52), ajin=0.):
-    r = yasa(); B, ey = r['B'], r['ey']; ajin and ajinla(r, ajin); O = {}; rng = np.random.default_rng(4); sirt = lambda d: np.array(r['ref'].ray_cast(V((0, 0, 0)), V(d).normalized())[0][:])
+    global TUT, OXIR; TUT = []
+    r = OXIR = yasa(); B, ey = r['B'], r['ey']; ajin and ajinla(r, ajin); O = {}; rng = np.random.default_rng(4); sirt = lambda d: np.array(r['ref'].ray_cast(V((0, 0, 0)), V(d).normalized())[0][:])
     e = np.sqrt((B[:, 0] / .262) ** 2 + ((B[:, 2] - MZ) / .082) ** 2); r['lab'] = sm((1.12 - e) / .25) * sm((-.3 - B[:, 1]) / .2) * .85; r['kip'] = np.zeros(len(B))
     for s in (1, -1):
         u, w = (B[:, 0] - s * EX) / .235, (B[:, 2] - EZ - .012) / .205; q = np.hypot(u, w); q = q + 9; r['kip'] = np.maximum(r['kip'], sm((1.1 - q) / .08) * sm((w + .05) / .3) * (np.abs(u) < 1.15) * (B[:, 1] < 0))
@@ -241,6 +242,7 @@ def qahramon(soch=(.035, .018, .010), doppi=True, kiyim=(.10, .30, .52), ajin=0.
         t = np.linspace(0, 1, 12); yo, up = [], []
         for u in t:
             a = az + eg * u * u; z = z0 + (z1 - z0) * u; c = math.sqrt(max(.02, 1 - min(.98, abs(z)) ** 2)); d = np.array([math.sin(a) * c, -math.cos(a) * c, z]); p = sirt(d); k = d / np.linalg.norm(d); yo.append(p + k * (.05 + kot * u ** 2 + .03 * math.sin(math.pi * u))); up.append(k)
+        TUT.append((np.array(yo), qal * np.sin(math.pi * np.clip(t * .82 + .16, 0, 1)) ** .75 + .002, np.array(up)))
         L.append(naycha(yo, qal * np.sin(math.pi * np.clip(t * .82 + .16, 0, 1)) ** .75 + .002, 12, .55, up, .12))
     top = .84 if doppi else .97
     for k in range(10): a = -.86 + 1.6 * k / 9; tutam(a, top, .60 + rng.uniform(-.045, .05) - .10 * (k == 9) - .06 * (k == 0), rng.uniform(.12, .16), .42 + rng.uniform(-.08, .1), .10)     # peshona: bir tomonga taralgan
