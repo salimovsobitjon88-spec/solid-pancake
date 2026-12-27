@@ -1,7 +1,7 @@
 """Haqiqiy odam: tabiiy nisbat, suratdan olingan teri, tayyor bichimli kiyim (hammasi CC0). bola.py va tanaq.py ustiga."""
 import sys, os, json, gzip, struct; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tanaq import *
-A = os.environ.get('INSON', os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/'); MAN = json.load(open(A + 'manifest.json')); PRX = {(p['kind'], p['id']): p for p in MAN['proxies']}; PRX['clothes', 'male_koylak01'] = dict(PRX['clothes', 'male_casualsuit03'], id='male_koylak01', texture='textures/clothes-male_koylak01.webp')   # sidirg'a ko'k ko'ylak, tekis bichim
+A = os.environ.get('INSON', os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/'); MAN = json.load(open(A + 'manifest.json')); PRX = {(p['kind'], p['id']): p for p in MAN['proxies']}; PRX['clothes', 'male_koylak01'] = dict(PRX['clothes', 'male_casualsuit03'], id='male_koylak01', texture='textures/clothes-male_koylak01.webp', normalTexture=None)   # sidirg'a ko'k ko'ylak, tekis bichim
 def glb(f):
     b = gzip.open(A + f).read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); d = b[28 + n:]; ty = {5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; nc = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4); pr = j['meshes'][0]['primitives'][0]
     def ac(i):
@@ -31,17 +31,16 @@ def qism(m, O, tur, nom, mt, r=None, kalit=False, silliq=1, surish=0.):
             if len(z): g = o.vertex_groups.new(name=n); [g.add([int(x)], float(W[x, k]), 'REPLACE') for x in z]
         q = o.modifiers.new('suyak', 'ARMATURE'); q.object = r; o.modifiers.move(len(o.modifiers) - 1, 0); o.parent = r
     return o, p
-def koks_tekis(m, o, kuch=1.):
-    """erkak kiyimi: ko'krakdagi do'nglik va chuqurcha yo'qoladi, yelka chizig'i saqlanadi"""
-    J = m['J']; me = o.data; n = len(me.vertices); X = np.empty(n * 3); me.vertices.foreach_get('co', X); X = X.reshape(-1, 3); sh = J['l-shoulder']; z1, z0 = sh[2] - .15, J['pelvis'][2] + 1.0; old = X[:, 1] < sh[1] + .1; w = sm((X[:, 2] - z0) / .8) * sm((z1 - X[:, 2]) / .7) * sm((sh[0] * .98 - np.abs(X[:, 0])) / .35) * old * kuch
-    E = np.array([e.vertices[:] for e in me.edges]); d = np.bincount(E.ravel(), minlength=n).clip(1)[:, None]; Y = X.copy()
-    for _ in range(160): S = np.zeros_like(Y); np.add.at(S, E[:, 0], Y[E[:, 1]]); np.add.at(S, E[:, 1], Y[E[:, 0]]); Y[:, 1] += (S / d - Y)[:, 1] * w * .9
-    # torayib ketmasin: tanadan kamida .05 tashqarida
-    bv = BVHTree.FromPolygons([V(p) for p in m['B'][:13380]], [f for f, g in zip(m['F'], m['G']) if g == 'body']); old_ = X[:, 1].copy()
-    for i in np.where(w > .02)[0]:
-        h = bv.ray_cast(V((Y[i, 0], -30, Y[i, 2])), V((0, 1, 0)))[0]
-        if h and Y[i, 1] > h.y - .06 and old_[i] <= h.y: Y[i, 1] = h.y - .06
-    me.vertices.foreach_set('co', Y.astype(np.float32).ravel()); me.update()
+def koks_tekis(m, o, kuch=1., past=None, qat=.03):
+    """erkak kiyimi: gavda qismi past darajali silliq shakl bilan qayta quriladi (ko'krak do'ngi, osti va yonidagi yoy chiziq qolmaydi). Tugma va hoshiya qalinligi saqlanadi"""
+    J = m['J']; me = o.data; n = len(me.vertices); X = np.empty(n * 3); me.vertices.foreach_get('co', X); X = X.reshape(-1, 3); sh = J['l-shoulder']; z1 = sh[2] + .15; z0 = J['pelvis'][2] + .1; gi = {g.index for g in o.vertex_groups if any(k in g.name for k in ('arm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))}; q = np.array([sum(g.weight for g in v.groups if g.group in gi) for v in me.vertices]); kl = np.array([sum(g.weight for g in v.groups if g.group in gi) for v in me.vertices]) < .30; B = m['B'][:13380]; cy = B[(np.abs(B[:, 2] - (z0 + z1) / 2) < 1.) & (np.abs(B[:, 0]) < .5)][:, 1]; cy = (cy.min() + cy.max()) / 2
+    th = np.arctan2(X[:, 0], -(X[:, 1] - cy)); R = np.hypot(X[:, 0], X[:, 1] - cy); zz = (X[:, 2] - (z0 + z1) / 2) / ((z1 - z0) / 2); G = kl & (np.abs(zz) < 1.08) & (np.abs(X[:, 0]) < sh[0] * 1.02)
+    def asos_(t, z): F = [np.ones_like(t)] + [np.cos(k * t) for k in range(1, 7)]; return np.stack([f * z ** p for f in F for p in range(3)], 1)      # chap-o'ng bir xil, balandlik bo'yicha parabola
+    w0 = np.ones(G.sum()); Ag, bg = asos_(th[G], zz[G]), R[G]
+    for _ in range(4): c = np.linalg.lstsq(Ag * w0[:, None], bg * w0, rcond=None)[0]; r = bg - Ag @ c; w0 = 1 / (1 + (r / .08) ** 2)
+    Rf = asos_(th, zz) @ c; Rf = Rf * (1 - .075 * sm((.55 - zz) / 1.1) * sm((np.cos(th) + .1) / .9)); idx = np.where(G)[0]; t = cKDTree(X[idx]); nb = t.query_ball_point(X[idx], .30); loc = np.array([R[idx[k]].mean() for k in nb]); hf = np.zeros(n); hf[idx] = np.clip(R[idx] - loc, -qat, qat); w = np.zeros(n); w[idx] = (sm((z1 - X[idx, 2]) / .75) * sm((X[idx, 2] - z0) / .5) * sm((.30 - q[idx]) / .18) * sm((2.3 - np.abs(th[idx])) / .5)) * kuch
+    for _ in range(3): E = np.array([e.vertices[:] for e in me.edges]); d = np.bincount(E.ravel(), minlength=n).clip(1); S = np.zeros(n); np.add.at(S, E[:, 0], w[E[:, 1]]); np.add.at(S, E[:, 1], w[E[:, 0]]); w = np.minimum(w, .5 * w + .5 * S / d)
+    Rn = R * (1 - w) + (Rf + hf) * w; Y = X.copy(); Y[:, 0] = Rn * np.sin(th); Y[:, 1] = cy - Rn * np.cos(th); me.vertices.foreach_set('co', Y.astype(np.float32).ravel()); me.update(); bu = np.where(kl, sm((.05 - zz) / .7) * .9, .55) * (X[:, 2] > z0 - .4); at = me.attributes.new('burma', 'FLOAT', 'POINT'); at.data.foreach_set('value', bu.astype(np.float32)); return Y
 def teri(nom, tus=(1, 1, 1), det=1.):
     """suratdan teri: kuchaytirilgan rang tafsiloti, uch xil o'lchamdagi g'ovak, joyiga qarab yog'li yaltirash ('yog' atributi). 1 birlik = 10 sm"""
     m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins2/{nom}_2k.jpg' if det > .7 else f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); c = N('ShaderNodeTexCoord').outputs['Object']
@@ -74,7 +73,8 @@ def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
         c = t.nodes.new('ShaderNodeTexCoord').outputs['Object']; W = []
         for yo, sc in (('DIAGONAL', 48.), ('Z', 70.)): w = t.nodes.new('ShaderNodeTexWave'); w.bands_direction = yo; w.inputs['Scale'].default_value = sc; w.inputs['Distortion'].default_value = .6; w.inputs['Detail'].default_value = 1; L(c, w.inputs['Vector']); W.append(w.outputs[1])
         a_ = t.nodes.new('ShaderNodeMath'); a_.operation = 'MULTIPLY'; L(W[0], a_.inputs[0]); L(W[1], a_.inputs[1]); n1 = t.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 95; n1.inputs['Detail'].default_value = 4; n2 = t.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 1.9; n2.inputs['Detail'].default_value = 6; n2.inputs['Distortion'].default_value = 1.2; [L(c, x.inputs['Vector']) for x in (n1, n2)]
-        sifat._bump(t, B, [(n2.outputs[0], .45, .09), (a_.outputs[0], .55, .004), (n1.outputs[0], .35, .004)], c)
+        mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.25, 1.25, .30); L(c, mp.inputs[0]); n3 = t.nodes.new('ShaderNodeTexNoise'); n3.inputs['Scale'].default_value = 1.15; n3.inputs['Detail'].default_value = 2.5; n3.inputs['Roughness'].default_value = .45; n3.inputs['Distortion'].default_value = .5; L(mp.outputs[0], n3.inputs['Vector']); at = t.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'burma'; bm = t.nodes.new('ShaderNodeMath'); bm.operation = 'MULTIPLY'; L(n3.outputs[0], bm.inputs[0]); L(at.outputs['Fac'], bm.inputs[1])
+        sifat._bump(t, B, [(bm.outputs[0], .85, .42), (n2.outputs[0], .20, .05), (a_.outputs[0], .55, .004), (n1.outputs[0], .35, .004)], c)
         if nq is not None: b0 = [x for x in t.nodes if x.type == 'BUMP' and not x.inputs['Normal'].links][0]; L(nq, b0.inputs['Normal'])
         r = t.nodes.new('ShaderNodeMapRange'); [setattr(r.inputs[i + 1], 'default_value', v) for i, v in enumerate((0, 1, .80, 1.12))]; L(a_.outputs[0], r.inputs[0]); r2 = t.nodes.new('ShaderNodeMapRange'); [setattr(r2.inputs[i + 1], 'default_value', v) for i, v in enumerate((.3, .7, .88, 1.10))]; L(n1.outputs[0], r2.inputs[0]); q = t.nodes.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; L(r.outputs[0], q.inputs[0]); L(r2.outputs[0], q.inputs[1]); h = t.nodes.new('ShaderNodeHueSaturation'); L(s, h.inputs['Color']); L(q.outputs[0], h.inputs['Value']); L(h.outputs[0], B.inputs['Base Color'])
     return m
