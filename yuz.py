@@ -191,8 +191,26 @@ def birlash(L):
 def kalit(o, K, B):
     o.shape_key_add(name='Basis')
     for n, d in K.items(): k = o.shape_key_add(name=n, from_mix=False); k.data.foreach_set('co', (B + d).astype(np.float32).ravel()); k.slider_max = 1.2
-def qahramon(soch=(.035, .018, .010), doppi=True, kiyim=(.10, .30, .52)):
-    r = yasa(); B, ey = r['B'], r['ey']; O = {}; rng = np.random.default_rng(4); sirt = lambda d: np.array(r['ref'].ray_cast(V((0, 0, 0)), V(d).normalized())[0][:])
+def ajinla(r, k):
+    """harakatga bog'liq ajin: burma mimika kalitining o'ziga qo'shiladi, driver bilan birga paydo bo'ladi va yo'qoladi. k: 0 bola, 1 keksa"""
+    B = r['B']; f = sm((-.25 - B[:, 1]) / .3)
+    for s, n in ((1, 'L'), (-1, 'R')):
+        yon = sm(.5 + s * B[:, 0] / .2); x = s * B[:, 0]
+        p = yon * f * sm((.72 - x) / .3) * sm((B[:, 2] - .5) / .1) * sm((1.0 - B[:, 2]) / .12); q = .5 + .5 * np.cos(2 * math.pi * (B[:, 2] + .03 * np.cos(x * 4)) / .15); r['K']['qosh_kotar_' + n][:, 1] += k * .05 * p * (q ** 3 - .25)   # peshona chiziqlari
+        q = np.exp(-((x - .075 - .12 * (B[:, 2] - .4)) / .028) ** 2) * sm((B[:, 2] - .24) / .08) * sm((.66 - B[:, 2]) / .14); r['K']['qosh_jahl_' + n][:, 1] += k * .06 * f * q      # qosh orasi
+        z = B[:, 2]; u = np.clip((z + .30) / (MZ - .08 + .30), 0, 1); cx = .20 + .21 * u ** .8; d = (x - cx); m = f * sm((-.24 - z) / .07) * sm((z - MZ + .16) / .12); r['K']['kulgi_' + n] += k * m[:, None] * (np.exp(-(d / .035) ** 2)[:, None] * [0, .055, 0] + np.exp(-((d - .085) / .07) ** 2)[:, None] * [0, -.03, 0])   # burun-lab burmasi
+        q = np.zeros(len(B))
+        for a in (-.35, 0, .35): ux, uz = x - EX - .30, z - EZ; q = np.maximum(q, np.exp(-((uz - ux * math.tan(a)) / .018) ** 2) * sm(ux / .04) * sm((.2 - ux) / .08))
+        r['K']['kulgi_' + n][:, 1] += k * .02 * q * sm((-.05 - B[:, 1]) / .3)     # ko'z cheti
+def oraliq(O, nom, a, b, qiymat, yumshoq=10):
+    """tayyor mimika ustiga: a..b kadrlarda bitta mimikani qiymatga yumshoq o'tkazadi va qaytaradi"""
+    c = O['boshqaruv']; L = [n for n in c.keys() if n == nom or n[:-2] == nom]
+    for n in L:
+        p = '["%s"]' % n; fc = [f for l in c.animation_data.action.layers for st in l.strips for cb in st.channelbags for f in cb.fcurves if f.data_path == p] if c.animation_data and c.animation_data.action else []; g = (lambda f: fc[0].evaluate(f)) if fc else (lambda f, v=float(c[n]): v); x0, x1 = g(a - yumshoq), g(b + yumshoq)
+        if fc: [fc[0].keyframe_points.remove(k) for k in [k for k in fc[0].keyframe_points][::-1] if a - yumshoq < k.co.x < b + yumshoq]
+        for f, v in ((a - yumshoq, x0), (a, qiymat), (b, qiymat), (b + yumshoq, x1)): c[n] = float(v); c.keyframe_insert(p, frame=f)
+def qahramon(soch=(.035, .018, .010), doppi=True, kiyim=(.10, .30, .52), ajin=0.):
+    r = yasa(); B, ey = r['B'], r['ey']; ajin and ajinla(r, ajin); O = {}; rng = np.random.default_rng(4); sirt = lambda d: np.array(r['ref'].ray_cast(V((0, 0, 0)), V(d).normalized())[0][:])
     e = np.sqrt((B[:, 0] / .262) ** 2 + ((B[:, 2] - MZ) / .082) ** 2); r['lab'] = sm((1.12 - e) / .25) * sm((-.3 - B[:, 1]) / .2) * .85; r['kip'] = np.zeros(len(B))
     for s in (1, -1):
         u, w = (B[:, 0] - s * EX) / .235, (B[:, 2] - EZ - .012) / .205; q = np.hypot(u, w); q = q + 9; r['kip'] = np.maximum(r['kip'], sm((1.1 - q) / .08) * sm((w + .05) / .3) * (np.abs(u) < 1.15) * (B[:, 1] < 0))
