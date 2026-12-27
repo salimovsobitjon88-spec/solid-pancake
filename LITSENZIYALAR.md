@@ -16,3 +16,5 @@ Teri, koʻz, qosh, kiprik, tish, soch, kiyim, poyabzal: MakeHuman va hamjamiyat 
 
 ## inson_asos/joy (mebel, CC BY 4.0: video tavsifida muallif koʻrsatiladi)
 Manba: KhronosGroup/glTF-Sample-Assets. SheenWoodLeatherSofa, DiffuseTransmissionPlant, LightsPunctualLamp: © Darmstadt Graphics Group. AnisotropyBarnLamp, ChairDamaskPurplegold: © Wayfair. SheenChair, DiffuseTransmissionTeacup: asl README ga qarang. HDR: Poly Haven, CC0.
+
+- **MediaPipe face_landmarker.task** (Google, Apache 2.0): videodan yuz harakatini oʻqish.

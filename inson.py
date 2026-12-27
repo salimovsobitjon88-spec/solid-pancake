@@ -12,6 +12,9 @@ def rasm(t, yo, rangsiz=False):
     n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(A + yo, check_existing=True); n.interpolation = 'Cubic'
     if rangsiz: n.image.colorspace_settings.name = 'Non-Color'
     return n
+def asl_(o):                                       # tinch holatdagi joy: g'ovak va to'qima harakatda sirpanmaydi
+    X = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get('co', X); a = o.data.attributes.get('asl') or o.data.attributes.new('asl', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', X)
+def asl_c(t): a = t.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'asl'; return a.outputs['Vector']
 def yangi(nom):
     m = bpy.data.materials.new(nom); m.use_nodes = True; return m, m.node_tree, m.node_tree.nodes['Principled BSDF']
 def qism(m, O, tur, nom, mt, r=None, kalit=False, silliq=1, surish=0.):
@@ -43,15 +46,15 @@ def koks_tekis(m, o, kuch=1., past=None, qat=.03):
     Rn = R * (1 - w) + (Rf + hf) * w; Y = X.copy(); Y[:, 0] = Rn * np.sin(th); Y[:, 1] = cy - Rn * np.cos(th); me.vertices.foreach_set('co', Y.astype(np.float32).ravel()); me.update(); ql = sm((q - .55) / .45) * sm((sh[2] - 1.0 - X[:, 2]) / 1.2); bu = np.maximum(sm((.05 - zz) / .7) * .9 * (1 - ql), .5 * ql) * sm((X[:, 2] - z0 + .4) / .3)
     for _ in range(12): S = np.zeros(n); np.add.at(S, E[:, 0], bu[E[:, 1]]); np.add.at(S, E[:, 1], bu[E[:, 0]]); bu = .4 * bu + .6 * S / d
     at = me.attributes.new('burma', 'FLOAT', 'POINT'); at.data.foreach_set('value', bu.astype(np.float32)); return Y
-def teri(nom, tus=(1, 1, 1), det=1.):
+def teri(nom, tus=(1, 1, 1), det=1., m_=None):
     """suratdan teri: kuchaytirilgan rang tafsiloti, uch xil o'lchamdagi g'ovak, joyiga qarab yog'li yaltirash ('yog' atributi). 1 birlik = 10 sm"""
-    m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins2/{nom}_2k.jpg' if det > .7 else f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); c = N('ShaderNodeTexCoord').outputs['Object']
+    m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins2/{nom}_2k.jpg' if det > .7 else f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); c = asl_c(t)
     def ov(sc, sm_=.3): v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = sc; v.feature = 'SMOOTH_F1'; v.inputs['Smoothness'].default_value = sm_; L(c, v.inputs['Vector']); return v.outputs[0]
     def sh(sc, d=4): v = N('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = sc; v.inputs['Detail'].default_value = d; L(c, v.inputs['Vector']); return v.outputs[0]
     def mr(x, a, b, p, q): r = N('ShaderNodeMapRange'); [setattr(r.inputs[i + 1], 'default_value', v) for i, v in enumerate((a, b, p, q))]; L(x, r.inputs[0]); return r.outputs[0]
     v1, v2 = ov(85), ov(190); n1, n2, n3 = sh(420, 2), sh(30, 5), sh(6, 6); h = N('ShaderNodeHueSaturation'); L(mx.outputs[2], h.inputs['Color']); po = mr(v1, .0, .35, 1 - .14 * det, 1.03); k = N('ShaderNodeMath'); k.operation = 'MULTIPLY'; L(po, k.inputs[0]); L(mr(n2, .3, .7, .95, 1.05), k.inputs[1]); h.inputs['Saturation'].default_value = .86; L(k.outputs[0], h.inputs['Value']); L(h.outputs[0], I['Base Color'])
     I['Subsurface Weight'].default_value = 1.; I['Subsurface Radius'].default_value = (1., .32, .17); I['Subsurface Scale'].default_value = .011; I['Specular IOR Level'].default_value = .5; I['Coat Weight'].default_value = .0; I['Diffuse Roughness'].default_value = .3
-    bw = N('ShaderNodeRGBToBW'); L(g.outputs[0], bw.inputs[0]); sifat._bump(t, B, [(n3, .25, .02), (bw.outputs[0], .7 * det, .012), (n2, .5 * det, .004), (v1, .85 * det, .0034), (v2, .7 * det, .0016), (n1, .5 * det, .0010)], c)
+    bw = N('ShaderNodeRGBToBW'); L(g.outputs[0], bw.inputs[0]); aj = [(__import__('mimik_v').ajin_mat(m_, t, B, c, L), 1., .022)] if m_ else []; sifat._bump(t, B, aj + [(n3, .25, .02), (bw.outputs[0], .7 * det, .012), (n2, .5 * det, .004), (v1, .85 * det, .0034), (v2, .7 * det, .0016), (n1, .5 * det, .0010)], c)
     at = N('ShaderNodeAttribute'); at.attribute_name = 'yog'; r = N('ShaderNodeMath'); r.operation = 'ADD'; L(mr(at.outputs['Fac'], 0, 1, .56, .33), r.inputs[0]); L(mr(v2, 0, .5, .08, -.05), r.inputs[1]); L(r.outputs[0], I['Roughness']); return m
 def yog(o, m, use):                                # peshona, burun, iyak va lab yog'liroq
     P = m['B'][use]; X = np.c_[np.abs(P[:, 0]), P[:, 1:]]; e, r = m['koz'][1]; bn, lb = m['burun'], m['lab']; w = .75 * g_(X, (.1, bn[1] + .15, e[2] + .55), (.45, .5, .28)) + .9 * g_(X, (0, bn[1], bn[2] + .05), (.17, .3, .25)) + .45 * g_(X, (0, lb[1], lb[2] - .32), (.2, .3, .14)) + .35 * g_(X, (e[0] + .1, e[1], bn[2] + .15), (.25, .4, .18)); w = np.maximum(w, .85 * m['labw'][use]); a = o.data.attributes.new('yog', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.clip(w, 0, 1).astype(np.float32))
@@ -72,7 +75,7 @@ def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
     nq = None
     if p.get('normalTexture') and nm: n = t.nodes.new('ShaderNodeNormalMap'); n.inputs[0].default_value = nm; L(rasm(t, p['normalTexture'], True).outputs[0], n.inputs[1]); nq = n.outputs[0]; L(nq, B.inputs['Normal'])
     if tur == 'clothes' and nom[:5] != 'shoes':          # ip to'qimasi, tolasi va mayda g'ijim
-        c = t.nodes.new('ShaderNodeTexCoord').outputs['Object']; W = []
+        c = asl_c(t); W = []
         for yo, sc in (('DIAGONAL', 48.), ('Z', 70.)): w = t.nodes.new('ShaderNodeTexWave'); w.bands_direction = yo; w.inputs['Scale'].default_value = sc; w.inputs['Distortion'].default_value = .6; w.inputs['Detail'].default_value = 1; L(c, w.inputs['Vector']); W.append(w.outputs[1])
         a_ = t.nodes.new('ShaderNodeMath'); a_.operation = 'MULTIPLY'; L(W[0], a_.inputs[0]); L(W[1], a_.inputs[1]); n1 = t.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 95; n1.inputs['Detail'].default_value = 4; n2 = t.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 1.9; n2.inputs['Detail'].default_value = 6; n2.inputs['Distortion'].default_value = 1.2; [L(c, x.inputs['Vector']) for x in (n1, n2)]
         mp = t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.25, 1.25, .30); L(c, mp.inputs[0]); n3 = t.nodes.new('ShaderNodeTexNoise'); n3.inputs['Scale'].default_value = 1.15; n3.inputs['Detail'].default_value = 2.5; n3.inputs['Roughness'].default_value = .45; n3.inputs['Distortion'].default_value = .5; L(mp.outputs[0], n3.inputs['Vector']); at = t.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'burma'; bm = t.nodes.new('ShaderNodeMath'); bm.operation = 'MULTIPLY'; L(n3.outputs[0], bm.inputs[0]); L(at.outputs['Fac'], bm.inputs[1])
@@ -83,13 +86,13 @@ def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
 def inson(X):
     """X: m=model parametrlari, teri, koz, soch, mel, kiy=[kiyim nomlari], soqol..."""
     rg = np.random.default_rng(X.get('sid', 7)); mk = dict(X['m']); q_ = X.get('asim', 1.); mk['nishon'] = list(mk.get('nishon', ())) + [(f"asym/asym-{n}-{rg.integers(1, k + 1)}-{rg.choice(['l', 'r'])}", q_ * rg.uniform(.25, .5)) for n, k in (('brown', 2), ('cheek', 2), ('eye', 8), ('jaw', 3), ('mouth', 2), ('nose', 4), ('temple', 2), ('ear', 4))]
-    m = bogim(belgi(model(tabiiy=True, **mk))); O = {}; r = O['suyak'] = suyak(m); yop = set()
+    m = bogim(belgi(model(tabiiy=True, **mk))); __import__('mimik_v').shakllar(m); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
-        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
     for n in X.get('kiy', ()) if X.get('oyoq_yop') else ():
         if n[:5] == 'shoes': b = bmesh.new(); b.from_mesh(O[n].data); zt = m['J']['l-ankle'][2] + .35; bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > zt], context='VERTS'); b.to_mesh(O[n].data); b.free()     # shim ichidagi paypoq
     if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())
-    T = teri(X['teri'], X.get('tteri', (1, 1, 1)), X.get('det', .45 if X['m'].get('yosh', {}).get('child', 0) > .5 else 1.)); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; yog(o, m, use); o.modifiers.new('s', 'SUBSURF').render_levels = 2
+    T = teri(X['teri'], X.get('tteri', (1, 1, 1)), X.get('det', .45 if X['m'].get('yosh', {}).get('child', 0) > .5 else 1.), m); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; asl_(o); yog(o, m, use); o.modifiers.new('s', 'SUBSURF').render_levels = 2
     W = m['W'][use]; W = W / (W.sum(1, keepdims=True) + 1e-9)
     for k, n in enumerate(m['WN']):
         z = np.where(W[:, k] > .003)[0]
@@ -112,6 +115,8 @@ def mim(O, **k):
     for x in O.values():
         if x and getattr(x.data, 'shape_keys', None):
             for q in x.data.shape_keys.key_blocks[1:]: q.value = k.get(q.name, 0)
+    mi = __import__('mimik_v'); nt = mi._tugun()
+    if nt: [setattr(nt.nodes[a].outputs[0], 'default_value', v) for a, v in mi.ajin_kuch({**k, **{a[2:]: v for a, v in k.items() if a[:2] == 'a_'}}, k.get('ajin', 1.)).items()]
 
 def turish(r, f=None):
     """erkin turish: qo'llar yonda erkin osilgan"""

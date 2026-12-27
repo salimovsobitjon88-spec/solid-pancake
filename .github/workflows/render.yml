@@ -2,7 +2,7 @@ name: Blender render
 on:
   push:
     branches: [blender]
-    paths: [scene.glb, scene.py, scene.txt, sozlama.env]
+    paths: [scene.glb, scene.py, scene.txt, sozlama.env, '*.py', 'mimika.json', 'inson_asos/**', 'odam_asos/**']
 concurrency: { group: render, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
