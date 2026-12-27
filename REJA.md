@@ -1,0 +1,14 @@
+# Oʻrganish tartibi (2026-12-27 dan)
+
+Foydalanuvchi talabi: shoshilmaslik, har videoni sinchiklab oʻrganish, natija videodagidan ham sifatliroq boʻlishiga intilish, faqat mukammal usul skillga kiradi. Muddat 10-20 kun boʻlishi mumkin.
+
+Har dars uchun:
+1. Gapining toʻliq matni oʻqiladi (oʻrtasi tashlab ketilmaydi).
+2. Kadrlar zich olinadi, har muhim bosqich va sozlama qiymati katta kadrdan oʻqiladi.
+3. Usul kodda takrorlanadi.
+4. Natija darsdagi yakuniy kadr bilan yonma-yon, bir xil burchak va yorugʻlikda solishtiriladi.
+5. Kamchiliklar roʻyxati yoziladi va tuzatiladi; kerak boʻlsa bir necha marta.
+6. Harakatda (video) ham tekshiriladi. Shundan keyingina holat = mukammal, soʻng skillga taklif.
+
+Holatlar (royxat.json): navbatda, yuzaki, jarayonda, mukammal, dars emas.
+Plastilin belgilari: silliq bir xil rang, yumaloq qirra, bir xil yaltirash, sochi yaxlit, dogʻ va yeyilish yoʻqligi.

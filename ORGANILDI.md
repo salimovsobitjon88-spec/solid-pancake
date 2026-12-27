@@ -1,4 +1,6 @@
-# Oʻrganilgan darslar
+# Darslar holati
+
+Quyidagilar faqat birinchi marta, yuzaki koʻrilgan. "Mukammal" deb REJA.md dagi 6 bosqichdan oʻtgandagina yoziladi.
 
 - **yuz, topologiya, mimika, ajin**: 53338 53349 53363 53575
 - **tana qutidan**: 53577
