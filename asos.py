@@ -18,10 +18,16 @@ def tgt(n, N):
         p = l.split(); d[int(p[0])] = [float(x) for x in p[1:4]]
     return d
 sm = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))
-def yasa(yosh='child', jins='male', irq=(.55, .45, 0), qosh=(), bosh=1.32, koz=1.6, vazn='averagemuscle-averageweight'):
-    P0, UV, F, FU, G = obj(); N = len(P0); P = P0.copy(); idx = lambda *n: np.unique([i for f, g in zip(F, G) if g in n for i in f])
-    for r, w in zip(('asian', 'caucasian', 'african'), irq):
-        if w: P += w * tgt(f'macrodetails/{r}-{jins}-{yosh}', N)
-    P += tgt(f'macrodetails/universal-{jins}-{yosh}-{vazn}', N)
+def yasa(yosh={'child': 1.}, erkak=1., irq=(.55, .45, 0), qosh=(), vazn=0., mushak=0.):
+    """yosh: {'baby','child','young','old': ulush}; erkak 0..1; vazn, mushak -1..1. Shakllar aralashtiriladi"""
+    P0, UV, F, FU, G = obj(); N = len(P0); P = P0.copy(); idx = lambda *n: np.unique([i for f, g in zip(F, G) if g in n for i in f]); q = lambda v, nm: {('min' if v < 0 else 'max') + nm: abs(v), 'average' + nm: 1 - abs(v)}
+    for y, wy in yosh.items():
+        for j, wj in (('male', erkak), ('female', 1 - erkak)):
+            if wy * wj < 1e-3: continue
+            for r, w in zip(('asian', 'caucasian', 'african'), irq):
+                if w: P += w * wy * wj * tgt(f'macrodetails/{r}-{j}-{y}', N)
+            for m, wm in q(mushak, 'muscle').items():
+                for v, wv in q(vazn, 'weight').items():
+                    if wm * wv > 1e-3: P += wm * wv * wy * wj * tgt(f'macrodetails/universal-{j}-{y}-{m}-{v}', N)
     for n, w in qosh: P += w * tgt(n, N)
     return P, UV, F, FU, G, N, idx
