@@ -35,3 +35,4 @@ def kam(f, p, n, ln):
 c.data.dof.use_dof = True; c.data.dof.aperture_fstop = .45
 kam(1, (7, Y - 40, z * .72), (0, -4, z * .56), 52); kam(f1, (5, Y - 32, z * .86), (0, Y, z * .72), 48); kam(f1 + 24, (3.5, Y - 21, z * .97), (0, Y, z * .90), 55); kam(144, (3, Y - 19, z * .98), (0, Y, z * .92), 60)
 sc.frame_set(1)
+# yangi koʻrinish: tolali soch
