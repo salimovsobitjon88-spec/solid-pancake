@@ -2,13 +2,13 @@ import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path
 from inson import *
 K_=dict(uzun=True,uz=2.4,K=22,kot=.02,tut=.5,rad=.0008)
 ODAM={
-'erkak':dict(m=dict(yosh={'young':.8,'old':.2},irq=(.1,.9,0),mushak=.15,nishon=[('chin/chin-width-incr',.25),('nose/nose-scale-vert-incr',.15)]),teri='young_caucasian_male',tola='culturalibre_hair_02',to=dict(uz=.29,yon_uz=.13),mel=.80,qiz=.45,qosh=10,qz=1.3,qr=(.045,.026,.015),koz='brown',oyoq_yop=1,kiy=['male_casualsuit01','shoes01']),
+'erkak':dict(m=dict(yosh={'young':.8,'old':.2},irq=(.1,.9,0),mushak=.15,nishon=[('chin/chin-width-incr',.25),('nose/nose-scale-vert-incr',.15)]),teri='young_caucasian_male',tola='short04',to=dict(uz=.52,yon_uz=.13,kot=.13,orqa=True,tut=.5),mel=.78,qiz=.45,qosh=10,qz=1.3,qr=(.045,.026,.015),koz='brown',oyoq_yop=1,kiy=['male_casualsuit01','shoes01']),
 'ayol':dict(m=dict(yosh={'young':1.},erkak=0.,irq=(.05,.95,0)),teri='young_caucasian_female',tola='sonntag78_junglebook_hair',to=dict(K_,uz=2.8),mel=.55,qiz=.5,qosh=1,qz=1.3,qr=(.07,.042,.025),koz='green',kiy=['female_elegantsuit01','shoes03']),
-'bobo':dict(m=dict(yosh={'old':1.},irq=(0,1.,0),vazn=.2),teri='old_caucasian_male',tola='short04',to=dict(uz=.50,yon_uz=.22,kot=.07,orqa=True),oq=(.46,.48,.52),mel=.12,qiz=0.,qosh=12,qz=1.5,koz='lightblue',oyoq_yop=1,kiy=['male_elegantsuit01','shoes04']),
-'buvi':dict(m=dict(yosh={'old':1.},erkak=0.,irq=(0,1.,0),vazn=.25),teri='old_caucasian_female',tola='rehmanpolanski_hair_bun_brown',to=dict(uz=.5,yon_uz=.4,kot=.03,orqa=True,tut=.35),oq=(.55,.56,.58),mel=.10,qiz=0.,qosh=1,qz=1.1,koz='bluegreen',kiy=['female_elegantsuit01','shoes03'],tus={'female_elegantsuit01':(.75,.85,1.)}),
+'bobo':dict(m=dict(yosh={'old':1.},irq=(0,1.,0),vazn=.2),teri='old_caucasian_male',tola='short04',to=dict(uz=.50,yon_uz=.22,kot=.07,orqa=True),oq=(.50,.49,.47),mel=.12,qiz=0.,qosh=9,qz=1.2,qr=(.36,.34,.31),koz='lightblue',oyoq_yop=1,kiy=['male_elegantsuit01','shoes04']),
+'buvi':dict(m=dict(yosh={'old':1.},erkak=0.,irq=(0,1.,0),vazn=.25),teri='old_caucasian_female',tola='rehmanpolanski_hair_bun_brown',to=dict(uz=.5,yon_uz=.4,kot=.03,orqa=True,tut=.35),oq=(.58,.565,.54),mel=.10,qiz=0.,qosh=1,qz=.9,qr=(.30,.26,.22),koz='bluegreen',kiy=['female_elegantsuit01','shoes03'],tus={'female_elegantsuit01':(.75,.85,1.)}),
 'ota':dict(m=dict(yosh={'young':.45,'old':.55},irq=(.0,.35,.65),mushak=.2,vazn=.2),teri='middleage_african_male',tola='short04',to=dict(uz=.07,yon_uz=.05,kot=.05,tut=.2),mel=1.,qiz=.1,qosh=10,qz=1.5,qr=(.012,.009,.007),koz='brown',oyoq_yop=1,kiy=['male_casualsuit05','shoes04']),
 'ona':dict(m=dict(yosh={'young':.6,'old':.4},erkak=0.,irq=(.05,.95,0),vazn=.1),teri='middleage_caucasian_female',tola='long01',to=dict(K_,uz=3.0,K=26),mel=.38,qiz=.35,qosh=4,qz=1.1,qr=(.10,.065,.04),koz='brownlight',kiy=['toigo_female_double-breasted_suit','shoes03']),
-'bola':dict(m=dict(yosh={'child':1.},irq=(0,1.,0)),teri='young_caucasian_male2',tola='short02',to=dict(uz=.27,yon_uz=.15,tut=.28,kot=.06),mel=.33,qiz=.4,qosh=4,qz=.8,qr=(.12,.075,.045),koz='blue',oyoq_yop=1,kiy=['male_casualsuit06','shoes06']),
+'bola':dict(m=dict(yosh={'child':1.},irq=(0,1.,0)),teri='young_caucasian_male2',tola='culturalibre_hair_02',to=dict(uz=.24,yon_uz=.13,tut=.35,kot=.07),mel=.33,qiz=.4,qosh=4,qz=.8,qr=(.12,.075,.045),koz='blue',oyoq_yop=1,kiy=['male_casualsuit06','shoes06']),
 'qiz':dict(m=dict(yosh={'child':1.},erkak=0.,irq=(.0,1.,0)),teri='young_caucasian_female2',tola='ponytail01',to=dict(K_,uz=2.0),mel=.45,qiz=.7,qosh=1,qz=.8,qr=(.11,.062,.035),koz='green',oyoq_yop=1,kiy=['female_casualsuit01','shoes05'])}
 def portret(n,fayl,W=560,H=680,sp=48,burch=.35,uz=13,lens=85,dz=-.25,mimi=None,butun=False):
     bpy.ops.wm.read_factory_settings(use_empty=True);m,O=inson(ODAM[n]);r=O['suyak'];turish(r);mim(O,**(mimi or dict(kulgi=.18)));sc,c=yuz.studiya(W,H,sp);sifat.yorug(sc,'courtyard',.36,120);z=m['koz'][1][0][2]
@@ -20,6 +20,6 @@ def portret(n,fayl,W=560,H=680,sp=48,burch=.35,uz=13,lens=85,dz=-.25,mimi=None,b
         for l in sc.objects:
             if l.type=='LIGHT':l.location*=1.8;l.data.energy*=4;l.data.size*=2
     else: t=V((0,0,z+dz));c.data.lens=lens
-    c.location=t+V((math.sin(burch)*uz,-math.cos(burch)*uz,.2));c.rotation_euler=(t-c.location).to_track_quat('-Z','Y').to_euler();bpy.context.view_layer.update();e=m['koz'][1][0];c.data.dof.use_dof=not butun;c.data.dof.focus_distance=(V(e)-c.location).length;c.data.dof.aperture_fstop=1.1
+    c.location=t+V((math.sin(burch)*uz,-math.cos(burch)*uz,.2));c.rotation_euler=(t-c.location).to_track_quat('-Z','Y').to_euler();bpy.context.view_layer.update();sc.cycles.denoising_prefilter='ACCURATE';sc.cycles.use_adaptive_sampling=False;e=m['koz'][1][0];c.data.dof.use_dof=not butun;c.data.dof.focus_distance=(V(e)-c.location).length;c.data.dof.aperture_fstop=1.8
     sc.view_settings.use_white_balance=True;sc.view_settings.white_balance_temperature=5900;sc.render.filepath=fayl;bpy.ops.render.render(write_still=True);return m,O
 if __name__=='__main__': portret(ARG[1],f'/tmp/p_{ARG[1]}{"_b" if len(ARG)>2 else ""}.png',butun=len(ARG)>2,**(dict(W=300,H=600,sp=20) if len(ARG)>2 else {}))

@@ -45,7 +45,14 @@ def yog(o, m, use):                                # peshona, burun, iyak va lab
     P = m['B'][use]; X = np.c_[np.abs(P[:, 0]), P[:, 1:]]; e, r = m['koz'][1]; bn, lb = m['burun'], m['lab']; w = .75 * g_(X, (.1, bn[1] + .15, e[2] + .55), (.45, .5, .28)) + .9 * g_(X, (0, bn[1], bn[2] + .05), (.17, .3, .25)) + .45 * g_(X, (0, lb[1], lb[2] - .32), (.2, .3, .14)) + .35 * g_(X, (e[0] + .1, e[1], bn[2] + .15), (.25, .4, .18)); w = np.maximum(w, .85 * m['labw'][use]); a = o.data.attributes.new('yog', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.clip(w, 0, 1).astype(np.float32))
 def koz(m, O, rang='brown', r=None):
     k, t, B = yangi('koz'); g = rasm(t, f'eyes/{rang}.webp'); L = t.links.new; L(g.outputs[0], B.inputs['Base Color']); B.inputs['Roughness'].default_value = .25; B.inputs['Subsurface Weight'].default_value = .15; B.inputs['Subsurface Scale'].default_value = .01; gl = t.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02; tr = t.nodes.new('ShaderNodeBsdfTransparent'); fr = t.nodes.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.376; bf = t.nodes.new('ShaderNodeNewGeometry'); mf = t.nodes.new('ShaderNodeMath'); mf.operation = 'SUBTRACT'; mf.use_clamp = True; L(fr.outputs[0], mf.inputs[0]); L(bf.outputs['Backfacing'], mf.inputs[1]); B.inputs['Specular IOR Level'].default_value = 0; hx = t.nodes.new('ShaderNodeHueSaturation'); hx.inputs['Value'].default_value = .80; hx.inputs['Saturation'].default_value = .95 if rang[:5] == 'brown' else .45; L(g.outputs[0], hx.inputs['Color']); L(hx.outputs[0], B.inputs['Base Color'])
-    a = t.nodes.new('ShaderNodeMixShader'); L(mf.outputs[0], a.inputs[0]); L(tr.outputs[0], a.inputs[1]); L(gl.outputs[0], a.inputs[2]); a2 = t.nodes.new('ShaderNodeMixShader'); L(mf.outputs[0], a2.inputs[0]); L(B.outputs[0], a2.inputs[1]); L(gl.outputs[0], a2.inputs[2]); q = t.nodes.new('ShaderNodeMixShader'); L(g.outputs[1], q.inputs[0]); L(a.outputs[0], q.inputs[1]); L(a2.outputs[0], q.inputs[2]); L(q.outputs[0], t.nodes['Material Output'].inputs[0]); return qism(m, O, 'eyes', 'high-poly', k, r)[0]
+    a = t.nodes.new('ShaderNodeMixShader'); L(mf.outputs[0], a.inputs[0]); L(tr.outputs[0], a.inputs[1]); L(gl.outputs[0], a.inputs[2]); a2 = t.nodes.new('ShaderNodeMixShader'); L(mf.outputs[0], a2.inputs[0]); L(B.outputs[0], a2.inputs[1]); L(gl.outputs[0], a2.inputs[2]); q = t.nodes.new('ShaderNodeMixShader'); L(g.outputs[1], q.inputs[0]); L(a.outputs[0], q.inputs[1]); L(a2.outputs[0], q.inputs[2]); L(q.outputs[0], t.nodes['Material Output'].inputs[0]); o = qism(m, O, 'eyes', 'high-poly', k, r)[0]; P = np.array([v.co[:] for v in o.data.vertices]); K = {}
+    for n, ax, an in (('qara_x', 2, .42), ('qara_z', 0, -.30)):
+        D = np.zeros_like(P)
+        for sd in (1, -1): i = P[:, 0] * sd > 0; q = P[i]; c0 = (q.max(0) + q.min(0)) / 2; R = np.array(M.Rotation(an, 3, 'Z' if ax == 2 else 'X')); D[i] = (q - c0) @ R.T + c0 - q
+        K[n] = D
+    yuz.kalit(o, K, P)
+    for q in o.data.shape_keys.key_blocks[1:]: q.slider_min = -1.; q.value = 0
+    return o
 def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
     p = PRX[tur, nom]; m, t, B = yangi(nom); L = t.links.new; g = rasm(t, p['texture']); s = g.outputs[0]
     if tus: x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*tus, 1); L(s, x.inputs[6]); s = x.outputs[2]
@@ -77,7 +84,8 @@ def inson(X):
         n = X['hsoch']; hr = X.get('hr', (.10, .065, .045)); k = rasmli('hair', n, hr, .58, True, 1., .22); q = qism(m, O, 'hair', n, k, r, False, 1)[0]
         z = k.node_tree; b = z.nodes['Principled BSDF']; b.inputs['Anisotropic'].default_value = .6; b.inputs['Subsurface Weight'].default_value = 0; ad = z.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.use_clamp = True; ad.inputs[1].default_value = 1.5; ad.inputs[2].default_value = -.15; al = b.inputs['Alpha'].links[0].from_socket; z.links.new(al, ad.inputs[0]); z.links.new(ad.outputs[0], b.inputs['Alpha'])
     if X.get('soch'): soch(m, O, sifat.soch_mat(X['mel'], X.get('qiz', .3)), X['soch'], X.get('ns', 90000), **X.get('so', {}))
-    [bogla(O[k], m, r) for k in O if k.startswith('soch')]
+    if X.get('tuk', 1): tuk(m, O)
+    [bogla(O[k], m, r) for k in O if k.startswith('soch') or k == 'tuk']
     m['tag_z'] = min((v.co.z for k in X.get('kiy', ()) for v in O[k].data.vertices), default=m['B'][:13380, 2].min()); return m, O
 def mim(O, **k):
     for x in O.values():
@@ -85,10 +93,8 @@ def mim(O, **k):
             for q in x.data.shape_keys.key_blocks[1:]: q.value = k.get(q.name, 0)
 
 def turish(r, f=None):
-    """erkin turish: qo'llar yonda, tirsak sal bukilgan, og'irlik bir oyoqda"""
-    for s, n in ((1, 'l'), (-1, 'r')):
-        bur(r, 'clavicle_' + n, 0, s * 5, 0, f); bur(r, 'upperarm_' + n, 13, s * 34, 0, f); bur(r, 'lowerarm_' + n, 5, s * 2, 0, f); bur(r, 'hand_' + n, 0, s * 3, 0, f); barmoq(r, n, .22, .25, f); bur(r, 'thigh_' + n, 0, s * 4, 0, f); bur(r, 'foot_' + n, 0, s * -4, s * 5, f)
-
+    """erkin turish: qo'llar yonda erkin osilgan"""
+    for s, n in ((1, 'l'), (-1, 'r')): qol_osma(r, n, 2. if n == 'l' else -1., f); bur(r, 'thigh_' + n, 0, s * 4, 0, f); bur(r, 'foot_' + n, 0, s * -4, s * 5, f)
 def mimk(O, f, **k):
     """mimika kaliti: aytilmagan ifodalar 0 bo'ladi"""
     for x in O.values():
@@ -103,3 +109,13 @@ def qol(r, n, T, dirs, f=None, tirsak=(1.2, .4, -1.), bukil=.12):
     q = R2.inverted() @ R3; e = v2.normalized(); tw = (R3 @ bas(fd, nk)).col[1]; w0 = (R2 @ bas(fd, nk)).col[1]; ax = (T - K).normalized(); a = (w0 - ax * w0.dot(ax)); b_ = (tw - ax * tw.dot(ax)); an = math.atan2(ax.dot(a.cross(b_)), a.dot(b_)); R2 = M.Rotation(an * .6, 3, ax) @ R2
     for b, G, P in ((U, R1, Rc), (L, R2, R1), (H, R3, R2)): B = b.matrix_local.to_3x3(); q = r.pose.bones[b.name]; q.rotation_quaternion = (B.inverted() @ P.inverted() @ G @ B).to_quaternion(); f is not None and q.keyframe_insert('rotation_quaternion', frame=f)
     barmoq(r, n, bukil, .1, f)
+
+def tuk(m, O, soni=26000, sid=4):
+    """yuzdagi mayin tuk: chetdan yorug'lik tushganda ko'rinadi"""
+    B = m['B']; rng = np.random.default_rng(sid); e, r = m['koz'][1]; F = np.array([f for f, g in zip(m['F'], m['G']) if g == 'body']); c = B[F].mean(1); lb = m['lab']; k = (c[:, 2] > m['chin'] - .25) & (c[:, 2] < e[2] + .75) & (c[:, 1] < e[1] + .95) & (np.hypot((np.abs(c[:, 0]) - e[0]) / (r * 1.9), (c[:, 2] - e[2]) / (r * 1.4)) > 1) & (m['labw'][F].max(1) < .3) & (np.hypot(c[:, 0] / .16, (c[:, 2] - m['burun'][2] + .1) / .1) > 1); F = F[k]
+    A_ = np.linalg.norm(np.cross(B[F[:, 2]] - B[F[:, 0]], B[F[:, 3]] - B[F[:, 1]]), axis=1); i = rng.choice(len(F), soni, p=A_ / A_.sum()); u, v = rng.random((2, soni, 1)); f = F[i]; P = (B[f[:, 0]] * (1 - u) + B[f[:, 1]] * u) * (1 - v) + (B[f[:, 3]] * (1 - u) + B[f[:, 2]] * u) * v; n = np.cross(B[f[:, 2]] - B[f[:, 0]], B[f[:, 3]] - B[f[:, 1]]); n /= np.linalg.norm(n, axis=1, keepdims=True); n *= np.sign((n * (P - [0, e[1] + .8, e[2] - .2])).sum(1, keepdims=True))
+    d = np.stack([np.sign(P[:, 0]) * .5, np.full(soni, .35), np.full(soni, -.8)], 1) + rng.normal(0, .25, (soni, 3)); d -= n * (d * n).sum(1, keepdims=True); d /= np.linalg.norm(d, axis=1, keepdims=True); l = rng.uniform(.012, .030, (soni, 1, 1)); t = np.linspace(0, 1, 4)[None, :, None]; O['tuk'] = sifat.tolalar('tuk', P[:, None] + l * (t * d[:, None] * .85 + n[:, None] * .5 * t * (1 - .5 * t)), .00016 * np.array([1, .8, .5, .1]), sifat.soch_mat(.10, .4, 'tuk_m'))
+
+def qol_osma(r, n, a=3., f=None, yozil=.965, yon=.13, bukil=.24):
+    """qo'l yelkadan erkin osilgan: a gradus (+ orqaga, - oldinga), barmoqlar pastga, kaft songa qaragan"""
+    A = r.data.bones; s = 1 if n == 'l' else -1; U, L, H = (A[k + n] for k in ('upperarm_', 'lowerarm_', 'hand_')); l = (L.head_local - U.head_local).length + (H.head_local - L.head_local).length; an = math.radians(a); d = V((s * yon, math.sin(an), -math.cos(an))).normalized(); T = U.head_local + d * l * yozil; old = min(0, a) * .012; qol(r, n, T, ((-s * .05, math.sin(an) - .22 + old, -1), (-s, .30, 0)), f, tirsak=(.35, 1., -.1), bukil=bukil)
