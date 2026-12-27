@@ -31,16 +31,21 @@ def qism(m, O, tur, nom, mt, r=None, kalit=False, silliq=1, surish=0.):
             if len(z): g = o.vertex_groups.new(name=n); [g.add([int(x)], float(W[x, k]), 'REPLACE') for x in z]
         q = o.modifiers.new('suyak', 'ARMATURE'); q.object = r; o.modifiers.move(len(o.modifiers) - 1, 0); o.parent = r
     return o, p
-def teri(nom, tus=(1, 1, 1), teskin=.0):
-    """suratdan teri: rang, teshikcha va yog'li yaltirash. O'lcham: 1 birlik = 10 sm"""
-    m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); L(mx.outputs[2], I['Base Color'])
-    I['Subsurface Weight'].default_value = 1.; I['Subsurface Radius'].default_value = (1., .35, .20); I['Subsurface Scale'].default_value = .018; I['Specular IOR Level'].default_value = .42; I['Coat Weight'].default_value = .05; I['Coat Roughness'].default_value = .25
-    c = N('ShaderNodeTexCoord').outputs['Object']; v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 75; v.feature = 'SMOOTH_F1'; n1 = N('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 240; n1.inputs['Detail'].default_value = 3; n2 = N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; n2.inputs['Detail'].default_value = 6; [L(c, x.inputs['Vector']) for x in (v, n1, n2)]
-    bw = N('ShaderNodeRGBToBW'); L(g.outputs[0], bw.inputs[0]); sifat._bump(t, B, [(bw.outputs[0], .35, .02), (v.outputs[0], .16, .006), (n1.outputs[0], .16, .003)], c)
-    r = N('ShaderNodeMapRange'); r.inputs[1].default_value = .3; r.inputs[2].default_value = .7; r.inputs[3].default_value = .40; r.inputs[4].default_value = .56; L(n2.outputs[0], r.inputs[0]); L(r.outputs[0], I['Roughness']); return m
+def teri(nom, tus=(1, 1, 1), det=1.):
+    """suratdan teri: kuchaytirilgan rang tafsiloti, uch xil o'lchamdagi g'ovak, joyiga qarab yog'li yaltirash ('yog' atributi). 1 birlik = 10 sm"""
+    m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins2/{nom}_2k.jpg' if det > .7 else f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); c = N('ShaderNodeTexCoord').outputs['Object']
+    def ov(sc, sm_=.3): v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = sc; v.feature = 'SMOOTH_F1'; v.inputs['Smoothness'].default_value = sm_; L(c, v.inputs['Vector']); return v.outputs[0]
+    def sh(sc, d=4): v = N('ShaderNodeTexNoise'); v.inputs['Scale'].default_value = sc; v.inputs['Detail'].default_value = d; L(c, v.inputs['Vector']); return v.outputs[0]
+    def mr(x, a, b, p, q): r = N('ShaderNodeMapRange'); [setattr(r.inputs[i + 1], 'default_value', v) for i, v in enumerate((a, b, p, q))]; L(x, r.inputs[0]); return r.outputs[0]
+    v1, v2 = ov(85), ov(190); n1, n2, n3 = sh(420, 2), sh(30, 5), sh(6, 6); h = N('ShaderNodeHueSaturation'); L(mx.outputs[2], h.inputs['Color']); po = mr(v1, .0, .35, 1 - .14 * det, 1.03); k = N('ShaderNodeMath'); k.operation = 'MULTIPLY'; L(po, k.inputs[0]); L(mr(n2, .3, .7, .95, 1.05), k.inputs[1]); h.inputs['Saturation'].default_value = .86; L(k.outputs[0], h.inputs['Value']); L(h.outputs[0], I['Base Color'])
+    I['Subsurface Weight'].default_value = 1.; I['Subsurface Radius'].default_value = (1., .32, .17); I['Subsurface Scale'].default_value = .011; I['Specular IOR Level'].default_value = .5; I['Coat Weight'].default_value = .0; I['Diffuse Roughness'].default_value = .3
+    bw = N('ShaderNodeRGBToBW'); L(g.outputs[0], bw.inputs[0]); sifat._bump(t, B, [(n3, .25, .02), (bw.outputs[0], .7 * det, .012), (n2, .5 * det, .004), (v1, .85 * det, .0034), (v2, .7 * det, .0016), (n1, .5 * det, .0010)], c)
+    at = N('ShaderNodeAttribute'); at.attribute_name = 'yog'; r = N('ShaderNodeMath'); r.operation = 'ADD'; L(mr(at.outputs['Fac'], 0, 1, .56, .33), r.inputs[0]); L(mr(v2, 0, .5, .08, -.05), r.inputs[1]); L(r.outputs[0], I['Roughness']); return m
+def yog(o, m, use):                                # peshona, burun, iyak va lab yog'liroq
+    P = m['B'][use]; X = np.c_[np.abs(P[:, 0]), P[:, 1:]]; e, r = m['koz'][1]; bn, lb = m['burun'], m['lab']; w = .75 * g_(X, (.1, bn[1] + .15, e[2] + .55), (.45, .5, .28)) + .9 * g_(X, (0, bn[1], bn[2] + .05), (.17, .3, .25)) + .45 * g_(X, (0, lb[1], lb[2] - .32), (.2, .3, .14)) + .35 * g_(X, (e[0] + .1, e[1], bn[2] + .15), (.25, .4, .18)); w = np.maximum(w, .85 * m['labw'][use]); a = o.data.attributes.new('yog', 'FLOAT', 'POINT'); a.data.foreach_set('value', np.clip(w, 0, 1).astype(np.float32))
 def koz(m, O, rang='brown', r=None):
-    k, t, B = yangi('koz'); g = rasm(t, f'eyes/{rang}.webp'); L = t.links.new; L(g.outputs[0], B.inputs['Base Color']); B.inputs['Roughness'].default_value = .25; B.inputs['Subsurface Weight'].default_value = .15; B.inputs['Subsurface Scale'].default_value = .01; gl = t.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02; tr = t.nodes.new('ShaderNodeBsdfTransparent'); fr = t.nodes.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.376
-    a = t.nodes.new('ShaderNodeMixShader'); L(fr.outputs[0], a.inputs[0]); L(tr.outputs[0], a.inputs[1]); L(gl.outputs[0], a.inputs[2]); a2 = t.nodes.new('ShaderNodeMixShader'); L(fr.outputs[0], a2.inputs[0]); L(B.outputs[0], a2.inputs[1]); L(gl.outputs[0], a2.inputs[2]); q = t.nodes.new('ShaderNodeMixShader'); L(g.outputs[1], q.inputs[0]); L(a.outputs[0], q.inputs[1]); L(a2.outputs[0], q.inputs[2]); L(q.outputs[0], t.nodes['Material Output'].inputs[0]); return qism(m, O, 'eyes', 'high-poly', k, r)[0]
+    k, t, B = yangi('koz'); g = rasm(t, f'eyes/{rang}.webp'); L = t.links.new; L(g.outputs[0], B.inputs['Base Color']); B.inputs['Roughness'].default_value = .25; B.inputs['Subsurface Weight'].default_value = .15; B.inputs['Subsurface Scale'].default_value = .01; gl = t.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02; tr = t.nodes.new('ShaderNodeBsdfTransparent'); fr = t.nodes.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.376; bf = t.nodes.new('ShaderNodeNewGeometry'); mf = t.nodes.new('ShaderNodeMath'); mf.operation = 'SUBTRACT'; mf.use_clamp = True; L(fr.outputs[0], mf.inputs[0]); L(bf.outputs['Backfacing'], mf.inputs[1]); B.inputs['Specular IOR Level'].default_value = 0; hx = t.nodes.new('ShaderNodeHueSaturation'); hx.inputs['Value'].default_value = .80; hx.inputs['Saturation'].default_value = .95 if rang[:5] == 'brown' else .45; L(g.outputs[0], hx.inputs['Color']); L(hx.outputs[0], B.inputs['Base Color'])
+    a = t.nodes.new('ShaderNodeMixShader'); L(mf.outputs[0], a.inputs[0]); L(tr.outputs[0], a.inputs[1]); L(gl.outputs[0], a.inputs[2]); a2 = t.nodes.new('ShaderNodeMixShader'); L(mf.outputs[0], a2.inputs[0]); L(B.outputs[0], a2.inputs[1]); L(gl.outputs[0], a2.inputs[2]); q = t.nodes.new('ShaderNodeMixShader'); L(g.outputs[1], q.inputs[0]); L(a.outputs[0], q.inputs[1]); L(a2.outputs[0], q.inputs[2]); L(q.outputs[0], t.nodes['Material Output'].inputs[0]); return qism(m, O, 'eyes', 'high-poly', k, r)[0]
 def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
     p = PRX[tur, nom]; m, t, B = yangi(nom); L = t.links.new; g = rasm(t, p['texture']); s = g.outputs[0]
     if tus: x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*tus, 1); L(s, x.inputs[6]); s = x.outputs[2]
@@ -49,13 +54,14 @@ def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
     return m
 def inson(X):
     """X: m=model parametrlari, teri, koz, soch, mel, kiy=[kiyim nomlari], soqol..."""
-    m = bogim(belgi(model(tabiiy=True, **X['m']))); O = {}; r = O['suyak'] = suyak(m); yop = set()
+    rg = np.random.default_rng(X.get('sid', 7)); mk = dict(X['m']); q_ = X.get('asim', 1.); mk['nishon'] = list(mk.get('nishon', ())) + [(f"asym/asym-{n}-{rg.integers(1, k + 1)}-{rg.choice(['l', 'r'])}", q_ * rg.uniform(.25, .5)) for n, k in (('brown', 2), ('cheek', 2), ('eye', 8), ('jaw', 3), ('mouth', 2), ('nose', 4), ('temple', 2), ('ear', 4))]
+    m = bogim(belgi(model(tabiiy=True, **mk))); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
         qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
     for n in X.get('kiy', ()) if X.get('oyoq_yop') else ():
         if n[:5] == 'shoes': b = bmesh.new(); b.from_mesh(O[n].data); zt = m['J']['l-ankle'][2] + .35; bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > zt], context='VERTS'); b.to_mesh(O[n].data); b.free()     # shim ichidagi paypoq
     if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())
-    T = teri(X['teri'], X.get('tteri', (1, 1, 1))); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; o.modifiers.new('s', 'SUBSURF').render_levels = 2
+    T = teri(X['teri'], X.get('tteri', (1, 1, 1)), X.get('det', .45 if X['m'].get('yosh', {}).get('child', 0) > .5 else 1.)); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; yog(o, m, use); o.modifiers.new('s', 'SUBSURF').render_levels = 2
     W = m['W'][use]; W = W / (W.sum(1, keepdims=True) + 1e-9)
     for k, n in enumerate(m['WN']):
         z = np.where(W[:, k] > .003)[0]
@@ -65,10 +71,13 @@ def inson(X):
     for tur, n, c in (('eyebrows', 'eyebrow%03d' % X.get('qosh', 1), X.get('qr', (.03, .018, .011) if X['mel'] > .3 else (.25, .22, .19))), ('eyelashes', 'eyelashes%02d' % X.get('kiprik', 1), (.012, .008, .006))):
         k, t, Bq = yangi(n); g = rasm(t, PRX[tur, n]['texture']); Bq.inputs['Base Color'].default_value = (*c, 1); Bq.inputs['Roughness'].default_value = .55; Bq.inputs['Specular IOR Level'].default_value = .2; e = t.nodes.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.use_clamp = True; e.inputs[1].default_value = X.get('qz', 1.) if tur == 'eyebrows' else 1.; t.links.new(g.outputs[1], e.inputs[0]); t.links.new(e.outputs[0], Bq.inputs['Alpha']); q = qism(m, O, tur, n, k, r, True, 1)[0]; q.visible_shadow = tur != 'eyebrows'
     if 'soqol' in X: soqol(m, O, sifat.soch_mat(X.get('smel', X['mel']), .25, 'soqol_m'), **X['soqol']); [bogla(O[k], m, r) for k in O if 'soqol' in k]
-    if X.get('hsoch'):
+    if X.get('tola'):
+        import tola; hm = sifat.soch_mat(X['mel'], X.get('qiz', .35)); q = next(n for n in hm.node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED'); 'oq' in X and (setattr(q, 'parametrization', 'COLOR'), setattr(q.inputs['Color'], 'default_value', (*X['oq'], 1))); tola.tolali(m, O, X['tola'], hm, **X.get('to', {}))
+    if X.get('hsoch') and not X.get('tola'):
         n = X['hsoch']; hr = X.get('hr', (.10, .065, .045)); k = rasmli('hair', n, hr, .58, True, 1., .22); q = qism(m, O, 'hair', n, k, r, False, 1)[0]
         z = k.node_tree; b = z.nodes['Principled BSDF']; b.inputs['Anisotropic'].default_value = .6; b.inputs['Subsurface Weight'].default_value = 0; ad = z.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.use_clamp = True; ad.inputs[1].default_value = 1.5; ad.inputs[2].default_value = -.15; al = b.inputs['Alpha'].links[0].from_socket; z.links.new(al, ad.inputs[0]); z.links.new(ad.outputs[0], b.inputs['Alpha'])
-    if X.get('soch'): soch(m, O, sifat.soch_mat(X['mel'], X.get('qiz', .3)), X['soch'], X.get('ns', 90000), **X.get('so', {})); [bogla(O[k], m, r) for k in O if k.startswith('soch')]
+    if X.get('soch'): soch(m, O, sifat.soch_mat(X['mel'], X.get('qiz', .3)), X['soch'], X.get('ns', 90000), **X.get('so', {}))
+    [bogla(O[k], m, r) for k in O if k.startswith('soch')]
     m['tag_z'] = min((v.co.z for k in X.get('kiy', ()) for v in O[k].data.vertices), default=m['B'][:13380, 2].min()); return m, O
 def mim(O, **k):
     for x in O.values():

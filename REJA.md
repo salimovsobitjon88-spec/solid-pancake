@@ -21,3 +21,6 @@ Bitta qahramon emas, KOʻNIKMA: YouTube uchun har safar yangi gʻoya va yangi qa
 
 ## 2026-12-27: yoʻnalish oʻzgardi
 Foydalanuvchi: "aktyorlar real hayotdagi odamdek koʻrinishda chiqsin". Asosiy modul endi `inson.py` (multfilm nisbati emas, tabiiy). Navbat: qoʻl va turish, soch qalinligi, mimika va gapirish, yurish videosi, oʻzbekcha kiyim (doʻppi, chopon, atlas, roʻmol), buvi va qiz, keyin yana yangi yuzlar.
+
+## 2026-12-27 (kech): amerikalik tomoshabin
+Foydalanuvchi: milliy kiyim shart emas, videolar amerikaliklar uchun; odam qoʻgʻirchoqqa oʻxshamasin, iloji boricha mukammal. `tola.py`: tayyor soch bichimidan haqiqiy tolalar. Navbat: yangi soch va teri bilan harakat videosi, turish va qoʻl, haqiqiy joylar (uy, koʻcha, ofis).
