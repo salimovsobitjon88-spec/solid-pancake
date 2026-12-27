@@ -1,7 +1,7 @@
 name: Film render
 on:
-  push: { branches: [film] }
-concurrency: { group: film, cancel-in-progress: false }
+  push: { branches: [film-render] }
+concurrency: { group: film-render, cancel-in-progress: false }
 permissions: { contents: write, actions: read }
 env: { GH_TOKEN: "${{ github.token }}" }
 jobs:
@@ -27,7 +27,7 @@ jobs:
         env: { NOM: "${{ steps.k.outputs.nom }}" }
         run: |
           mkdir -p klip kadr; gh release download "film-$NOM" -p '*.mp4' -D klip -R $GITHUB_REPOSITORY 2>/dev/null || echo "hali klip yoʻq"; rm -f klip/film*.mp4
-          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=film&per_page=5" -q '.workflow_runs[].id'); do
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=film-render&per_page=5" -q '.workflow_runs[].id'); do
             [ $id = $GITHUB_RUN_ID ] && continue; gh run download $id -R $GITHUB_REPOSITORY -p 'kadr-*' -D eski 2>/dev/null && break || true; done
           [ -d eski ] && for d in $(ls eski | sort); do cp eski/$d/* kadr/ 2>/dev/null || true; done; ls klip | wc -l; ls kadr | wc -l
       - id: r
@@ -91,6 +91,6 @@ jobs:
       - name: Release'ga qoʻyish (telefonda shu yerdan yuklab olinadi)
         run: |
           T="film-${{ needs.reja.outputs.nom }}"; R=$GITHUB_REPOSITORY
-          gh release view $T -R $R >/dev/null 2>&1 || gh release create $T -R $R --target film --title "Film: ${{ needs.reja.outputs.nom }}" --notes "Tayyor film: film.mp4. Qolgan mp4 fayllar sahna kliplari, keyingi renderda qayta ishlatiladi."
+          gh release view $T -R $R >/dev/null 2>&1 || gh release create $T -R $R --target film-render --title "Film: ${{ needs.reja.outputs.nom }}" --notes "Tayyor film: film.mp4. Qolgan mp4 fayllar sahna kliplari, keyingi renderda qayta ishlatiladi."
           ls klip/*.mp4 film*.mp4 hisobot.json 2>/dev/null | xargs -r gh release upload $T -R $R --clobber
           [ -f film.mp4 ] && gh release delete-asset $T film-chala.mp4 -y -R $R 2>/dev/null || true
