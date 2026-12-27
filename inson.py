@@ -46,6 +46,14 @@ def koks_tekis(m, o, kuch=1., past=None, qat=.03):
     Rn = R * (1 - w) + (Rf + hf) * w; Y = X.copy(); Y[:, 0] = Rn * np.sin(th); Y[:, 1] = cy - Rn * np.cos(th); me.vertices.foreach_set('co', Y.astype(np.float32).ravel()); me.update(); ql = sm((q - .55) / .45) * sm((sh[2] - 1.0 - X[:, 2]) / 1.2); bu = np.maximum(sm((.05 - zz) / .7) * .9 * (1 - ql), .5 * ql) * sm((X[:, 2] - z0 + .4) / .3)
     for _ in range(12): S = np.zeros(n); np.add.at(S, E[:, 0], bu[E[:, 1]]); np.add.at(S, E[:, 1], bu[E[:, 0]]); bu = .4 * bu + .6 * S / d
     at = me.attributes.new('burma', 'FLOAT', 'POINT'); at.data.foreach_set('value', bu.astype(np.float32)); return Y
+def burmali(m, o, nom, kuch=1., qalin=.035):
+    """mato.py hisoblagan haqiqiy burma + chetlarga qalinlik"""
+    p = os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/' + 'joy/burma_' + nom + '.npy'
+    if os.path.exists(p) and not os.environ.get('BURMASIZ'):
+        import mato; D = np.load(p).astype(float); mato.tayyor(o)
+        if len(D) == len(o.data.vertices): X = mato.co(o.data); o.data.vertices.foreach_set('co', (X + D * kuch).astype(np.float32).ravel()); o.data.update(); [setattr(q, 'use_smooth', True) for q in o.data.polygons]
+        else: print('BURMA MOS EMAS', nom, len(D), len(o.data.vertices))
+        so = o.modifiers.new('qalin', 'SOLIDIFY'); so.thickness = qalin; so.offset = -1; so.use_even_offset = False; q = o.modifiers.new('s2', 'SUBSURF'); q.render_levels = 1; q.levels = 0
 def teri(nom, tus=(1, 1, 1), det=1., m_=None):
     """suratdan teri: kuchaytirilgan rang tafsiloti, uch xil o'lchamdagi g'ovak, joyiga qarab yog'li yaltirash ('yog' atributi). 1 birlik = 10 sm"""
     m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins2/{nom}_2k.jpg' if det > .7 else f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); c = asl_c(t)
@@ -88,7 +96,7 @@ def inson(X):
     rg = np.random.default_rng(X.get('sid', 7)); mk = dict(X['m']); q_ = X.get('asim', 1.); mk['nishon'] = list(mk.get('nishon', ())) + [(f"asym/asym-{n}-{rg.integers(1, k + 1)}-{rg.choice(['l', 'r'])}", q_ * rg.uniform(.25, .5)) for n, k in (('brown', 2), ('cheek', 2), ('eye', 8), ('jaw', 3), ('mouth', 2), ('nose', 4), ('temple', 2), ('ear', 4))]
     m = bogim(belgi(model(tabiiy=True, **mk))); __import__('mimik_v').shakllar(m); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
-        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); burmali(m, O[n], n); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
     for n in X.get('kiy', ()) if X.get('oyoq_yop') else ():
         if n[:5] == 'shoes': b = bmesh.new(); b.from_mesh(O[n].data); zt = m['J']['l-ankle'][2] + .35; bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > zt], context='VERTS'); b.to_mesh(O[n].data); b.free()     # shim ichidagi paypoq
     if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())

@@ -20,3 +20,8 @@ Jami: 61 ta. Navbatda: 182 ta.
 ## Mimikani videodan olish (dars 53338, 28.12.2026)
 - `namunalar/yuzol.py`: video -> mimika.json (52 yuz koeffitsiyenti, bosh burilishi). `mimik_v.qoy` uni qahramonga kadr kalitlari qilib yozadi.
 - Ajin (peshona, koʻz cheti, burun-lab) mimika kuchiga bogʻlangan bump. Naqsh `asl` atributida, teri harakatlanganda sirpanmaydi.
+
+## Haqiqiy mato (dars 53582 + Cloth, 28.12.2026)
+- `mato.py`: koʻylak ichkariga 1 sm surilgan nusxasi ustida osiladi, mato 5% kattaroq olinadi, ortiqchasi burma boʻladi. Natija bir marta hisoblanib `burma_*.npy` ga yoziladi, shuning uchun 8 ta mashinada bir xil chiqadi.
+- Shim alohida orol: qotiriladi va toʻsiq boʻladi. Yoqa, yelka, tugma chizigʻi va manjet ushlab turiladi.
+- Chetlarga qalinlik: Solidify 3,5 mm, keyin Subdivision.
