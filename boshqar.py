@@ -74,7 +74,10 @@ def chiqar(**k):
 
 
 def reja(n):
-    r = reja_oqi(); q = qolgan(r); M = bol(q, n) if q else []
+    r = reja_oqi(); kerak = {f"{k['id']}-{k['belgi']}" for k in r["kadrlar"]}
+    for y in glob.glob(KADR + "/*.png") + glob.glob(KADR + "/vaqt-*.txt"):          # eski ko'rinishdagi kadrlar yig'ilib qolmasin
+        if "-".join(os.path.basename(y).replace("vaqt-", "").split("-")[:2]) not in kerak: os.remove(y)
+    q = qolgan(r); M = bol(q, n) if q else []
     json.dump(M, open(JOY + "/ish.json", "w")); soni = sum(len(f) for _, f, _ in q); jami = sum(k["soni"] for k in r["kadrlar"])
     chiqar(matritsa=json.dumps(list(range(len(M)))), qoldi=soni)
     print(f"jami {jami} kadr, qoldi {soni}, mashina {len(M)}:", [sum(len(f) for _, f in m) for m in M]); return M
