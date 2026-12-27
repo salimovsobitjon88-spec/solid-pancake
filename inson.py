@@ -1,7 +1,7 @@
 """Haqiqiy odam: tabiiy nisbat, suratdan olingan teri, tayyor bichimli kiyim (hammasi CC0). bola.py va tanaq.py ustiga."""
 import sys, os, json, gzip, struct; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tanaq import *
-A = os.environ.get('INSON', os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/'); MAN = json.load(open(A + 'manifest.json')); PRX = {(p['kind'], p['id']): p for p in MAN['proxies']}
+A = os.environ.get('INSON', os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/'); MAN = json.load(open(A + 'manifest.json')); PRX = {(p['kind'], p['id']): p for p in MAN['proxies']}; PRX['clothes', 'male_koylak01'] = dict(PRX['clothes', 'male_casualsuit03'], id='male_koylak01', texture='textures/clothes-male_koylak01.webp')   # sidirg'a ko'k ko'ylak, tekis bichim
 def glb(f):
     b = gzip.open(A + f).read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); d = b[28 + n:]; ty = {5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; nc = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4); pr = j['meshes'][0]['primitives'][0]
     def ac(i):

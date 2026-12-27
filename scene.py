@@ -26,6 +26,7 @@ for fr in range(f1 + 9, 145, 6):
 [bpy.data.objects.remove(l) for l in list(sc.objects) if l.type == 'LIGHT']; mehmonxona(sc)
 z = m['koz'][1][0][2] - m['tag_z']; Y = xy.y; X = xy.x; sc.view_settings.exposure = .05
 l = bpy.data.lights.new('yuz', 'AREA'); l.size = 9; l.energy = 700; l.color = (1, .93, .84); q = bpy.data.objects.new('yuz', l); q.location = (X - 13, Y - 15, z + 5); q.rotation_euler = (V((X, Y, z - 1)) - q.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(q)
+l = bpy.data.lights.new('soch', 'AREA'); l.size = 5; l.energy = 1500; l.color = (1, .95, .88); q = bpy.data.objects.new('soch', l); q.location = (X + 7, Y + 9, z + 8); q.rotation_euler = (V((X, Y, z + .8)) - q.location).to_track_quat('-Z', 'Y').to_euler(); q.visible_camera = False; sc.collection.objects.link(q)
 def kam(f, p, n, ln):
     c.location = p; c.rotation_euler = (V(n) - V(p)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = ln; [c.keyframe_insert(q, frame=f) for q in ('location', 'rotation_euler')]; c.data.keyframe_insert('lens', frame=f); c.data.dof.focus_distance = (V((X, Y, z)) - V(p)).length if f > 1 else (V((8, 13, z)) - V(p)).length; c.data.dof.keyframe_insert('focus_distance', frame=f)
 c.data.dof.use_dof = True; c.data.dof.aperture_fstop = .40; c.data.clip_end = 3000; f2 = f1 + 24

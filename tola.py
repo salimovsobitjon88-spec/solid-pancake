@@ -15,7 +15,7 @@ def _xarita(Q, uv, F, N):                          # UV -> 3D joy xaritasi
 def _yonalish(nom, N):
     g = cv2.imread(A + PRX['hair', nom]['texture'], -1); al = g[..., 3].astype(np.float32) / 255 if g.shape[2] == 4 else np.ones(g.shape[:2], np.float32); q = cv2.cvtColor(g[..., :3], cv2.COLOR_BGR2GRAY).astype(np.float32) / 255 * al; q = q - cv2.GaussianBlur(q, (0, 0), 6); gx, gy = cv2.Sobel(q, 5, 1, 0), cv2.Sobel(q, 5, 0, 1); S = [cv2.GaussianBlur(x, (0, 0), 9) for x in (gx * gx, gy * gy, gx * gy)]; an = .5 * np.arctan2(2 * S[2], S[0] - S[1]) + PI / 2; c2, s2 = np.cos(2 * an), np.sin(2 * an); ko = np.sqrt((S[0] - S[1]) ** 2 + 4 * S[2] ** 2) / (S[0] + S[1] + 1e-6); rs = lambda x: cv2.resize(x, (N, N), interpolation=cv2.INTER_AREA)
     c2, s2 = rs(cv2.GaussianBlur(c2 * ko, (0, 0), 5)), rs(cv2.GaussianBlur(s2 * ko, (0, 0), 5)); an = .5 * np.arctan2(s2, c2); return np.stack([np.cos(an), np.sin(an)], -1), rs(al), rs(q)
-def tolali(m, O, nom, hm, soni=110000, uz=.36, yon_uz=.16, kot=.10, rad=.00075, tut=.45, jing=.0, sid=1, uzun=False, orqa=False, K=12, chet=13.):
+def tolali(m, O, nom, hm, soni=110000, uz=.36, yon_uz=.16, kot=.10, rad=.00075, tut=.45, jing=.0, sid=1, uzun=False, orqa=False, K=12, chet=13., xil=.2):
     """uz: tepada tola uzunligi, yon_uz: chakkada; kot: ko'tarilish; tut: tutamlanish; uzun=True: lentalar oxirigacha"""
     p = PRX['hair', nom]; a, F = glb(p['file']); Q = _moslash(m, p, a); uv = a['TEXCOORD_0']; n = len(uv); rng = np.random.default_rng(sid); D, al, _ = _yonalish(nom, 512); _, lb = connected_components(coo_matrix((np.ones(len(F) * 3), (F.ravel(), np.roll(F, 1, 1).ravel())), (n, n)), False); cn = np.bincount(lb); e, r_ = m['koz'][1]; H = m['B'][:13380]; H = H[H[:, 2] > e[2]]; top = H[:, 2].max(); mk = np.array([0, (H[:, 1].min() + H[:, 1].max()) / 2, e[2] + .35])
     bv = BVHTree.FromPolygons([V(x) for x in m['B'][:13380]], [f for f, g in zip(m['F'], m['G']) if g == 'body']); parts = []; ar = []
@@ -33,10 +33,10 @@ def tolali(m, O, nom, hm, soni=110000, uz=.36, yon_uz=.16, kot=.10, rad=.00075, 
         k = int(soni * w)
         if k < 5: continue
         ij = rng.choice(N * N, k, p=(A_ / A_.sum()).ravel()); y, x = (ij // N + rng.random(k) - .5), (ij % N + rng.random(k) - .5); at = lambda Z, y, x: Z[np.clip(np.round(y).astype(int), 0, N - 1), np.clip(np.round(x).astype(int), 0, N - 1)]
-        p0 = at(Pm, y, x); zt = np.clip((p0[:, 2] - e[2] - .15) / (top - e[2] - .25), 0, 1); l = (yon_uz + (uz - yon_uz) * sm(zt)) * rng.uniform(.75, 1.15, k) * at(DS, y, x); l = l if not uzun else np.full(k, uz) * rng.uniform(.8, 1.1, k); st = l / (K - 1); X = np.zeros((k, K, 3)); cur = p0.copy(); tirik = np.ones(k, bool); v3 = np.zeros((k, 3)); off = rng.normal(0, .012 if not uzun else .03, k) - (.02 if not uzun else 0)
+        p0 = at(Pm, y, x); zt = np.clip((p0[:, 2] - e[2] - .15) / (top - e[2] - .25), 0, 1); l = (yon_uz + (uz - yon_uz) * sm(zt)) * rng.uniform(1.0 - xil - .05, 1.0 + xil - .05, k) * at(DS, y, x); l = l if not uzun else np.full(k, uz) * rng.uniform(.8, 1.1, k); st = l / (K - 1); X = np.zeros((k, K, 3)); cur = p0.copy(); tirik = np.ones(k, bool); v3 = np.zeros((k, 3)); off = rng.normal(0, .012 if not uzun else .03, k) - (.02 if not uzun else 0)
         # oldindan ma'lum oqim: tepada oldga, yonda va orqada pastga
         rel = p0 - mk; pr = np.stack([rel[:, 0] * .25, np.where(rel[:, 1] < .2, -.8, .3) * sm(zt), -1.1 + .8 * sm(zt)], 1); pr = np.tile([0, 0, -1.], (k, 1)) if uzun else pr
-        if orqa: pr = np.stack([rel[:, 0] * .3, 1.2 * sm(zt + .2), -.9 * (1 - sm(zt))], 1)
+        if orqa: pr = np.stack([rel[:, 0] * .3 + .8 * sm(zt), 1.2 * sm(zt + .2), -.9 * (1 - sm(zt))], 1)
         for j in range(K):
             X[:, j] = cur + at(nr, y, x) * (off + kot * (j / (K - 1)) ** 1.3 * sm(zt + .25))[:, None]; d = at(D, y, x); pu, pv = at(Pu, y, x), at(Pv, y, x); d3 = pu * d[:, :1] + pv * d[:, 1:]; ref = np.where(np.abs(v3).sum(1, keepdims=True) > 0, v3, pr); sg = np.sign((d3 * ref).sum(1)); sg[sg == 0] = 1; sp = np.linalg.norm(d3, axis=1) + 1e-6; du = d * (sg / sp * st)[:, None]; ny, nx = y + du[:, 1] * (N - 1), x + du[:, 0] * (N - 1); ok = at(ich, ny, nx) & tirik; nv = d3 * (sg / sp)[:, None]; v3 = np.where(ok[:, None], np.where(np.abs(v3).sum(1, keepdims=True) > 0, v3 * .5 + nv * .5, nv), v3 * .97 + np.array([0, 0, -.06])); y, x = np.where(ok, ny, y), np.where(ok, nx, x); cur = np.where(ok[:, None], at(Pm, y, x) * .7 + (cur + v3 * st[:, None]) * .3, cur + v3 * (st * (.10 if uzun else 1.))[:, None]); tirik &= ok | (j < 2)
         C.append(X); L_.append(l)
@@ -47,6 +47,6 @@ def tolali(m, O, nom, hm, soni=110000, uz=.36, yon_uz=.16, kot=.10, rad=.00075, 
     for nc, kk in ((max(300, k // 45), .55), (max(80, k // 420), .7)):
         ci = rng.choice(k, nc, replace=False); mid = X[:, K // 2]; _, j = cKDTree(mid[ci]).query(mid + rng.normal(0, .008, mid.shape)); w = (tut * kk * sm(t * 1.25) * rng.uniform(.4, 1.2, (k, 1)))[..., None]; X = X * (1 - w) + (X[ci][j] + (X[:, :1] - X[ci][j][:, :1]) * .55) * w
     if jing: f = rng.uniform(0, 6.3, (max(80, k // 200), 3))[cKDTree(X[rng.choice(k, max(80, k // 200), replace=False), 0]).query(X[:, 0])[1]]; s = t[None] * np.linalg.norm(np.diff(X, axis=1), axis=-1).sum(1)[:, None]; X += jing * t[None, :, None] * np.stack([np.sin(s * 9 + f[:, :1]), np.cos(s * 9 + f[:, 1:2]), np.sin(s * 7 + f[:, 2:])], -1)
-    X += (t ** 1.4)[None, :, None] * rng.normal(0, .009, (k, 1, 3)); y = rng.random(k) < .02; X[y] += (t ** 2)[None, :, None] * rng.normal(0, .05, (y.sum(), 1, 3))
+    X += (t ** 1.4)[None, :, None] * rng.normal(0, .009 + .05 * max(0, xil - .2), (k, 1, 3)); y = rng.random(k) < .02; X[y] += (t ** 2)[None, :, None] * rng.normal(0, .05, (y.sum(), 1, 3))
     for i in np.where((X[:, :, 2] > e[2] - 1.).any(1))[0][:0]: pass
     O['sochlar'] = sifat.tolalar('sochlar', X, rad * np.interp(t, [0, .6, 1], [1, .95, .12]), hm); return X
