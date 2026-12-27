@@ -18,3 +18,6 @@ Bitta qahramon emas, KOʻNIKMA: YouTube uchun har safar yangi gʻoya va yangi qa
 - Koʻz juda katta boʻlmasin: tabiiyga yaqin, faqat sal kattaroq.
 - Koʻnikma sinovi: bitta kod bilan kamida 6 xil qahramon (oʻgʻil bola, qiz bola, ota, ona, bobo, buvi), soʻng hayvon. Ular bir-biriga oʻxshab qolmasligi kerak.
 - Har biri yaqin planda, yurishda va mimikada tekshiriladi.
+
+## 2026-12-27: yoʻnalish oʻzgardi
+Foydalanuvchi: "aktyorlar real hayotdagi odamdek koʻrinishda chiqsin". Asosiy modul endi `inson.py` (multfilm nisbati emas, tabiiy). Navbat: qoʻl va turish, soch qalinligi, mimika va gapirish, yurish videosi, oʻzbekcha kiyim (doʻppi, chopon, atlas, roʻmol), buvi va qiz, keyin yana yangi yuzlar.

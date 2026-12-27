@@ -10,3 +10,6 @@
 | daraxt, archa, terak | Daniel Greenheck, EZ-Tree | MIT | shu dastur bilan yaratilgan |
 | uy | shu loyiha uchun yasalgan | CC0 1.0 | |
 | odam_asos (tana toʻri va shakl fayllari) | MakeHuman / MPFB jamoasi, github.com/makehumancommunity/mpfb2 | CC0 1.0 | bola nisbati, koʻz va bosh kattalashtirilgan |
+
+## inson_asos (haqiqiy odam)
+Teri, koʻz, qosh, kiprik, tish, soch, kiyim, poyabzal: MakeHuman va hamjamiyat materiallari, CC0 1.0. Manba: github.com/abdulrehman043/humanforge (assets/human). Mualliflar roʻyxati: inson_asos/LICENSE.ASSETS.md. `male_casualsuit06` futbolkasidan yozuv olib tashlangan.

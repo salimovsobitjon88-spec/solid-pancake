@@ -1,0 +1,77 @@
+"""Haqiqiy odam: tabiiy nisbat, suratdan olingan teri, tayyor bichimli kiyim (hammasi CC0). bola.py va tanaq.py ustiga."""
+import sys, os, json, gzip, struct; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tanaq import *
+A = os.environ.get('INSON', os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/'); MAN = json.load(open(A + 'manifest.json')); PRX = {(p['kind'], p['id']): p for p in MAN['proxies']}
+def glb(f):
+    b = gzip.open(A + f).read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); d = b[28 + n:]; ty = {5121: 'u1', 5122: 'i2', 5123: 'u2', 5125: 'u4', 5126: 'f4'}; nc = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4); pr = j['meshes'][0]['primitives'][0]
+    def ac(i):
+        a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; t = np.dtype(ty[a['componentType']]); k = nc[a['type']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); st = v.get('byteStride', t.itemsize * k)
+        r = np.lib.stride_tricks.as_strided(np.frombuffer(d, 'u1')[o:], (a['count'], st)) if 0 else np.stack([np.frombuffer(d, 'u1', t.itemsize * k, o + st * i) for i in range(a['count'])]); r = np.ascontiguousarray(r).view(t).reshape(-1, k); return r / np.iinfo(t).max if a.get('normalized') else r
+    return {k: ac(i) for k, i in pr['attributes'].items()}, ac(pr['indices']).reshape(-1, 3).astype(int)
+def rasm(t, yo, rangsiz=False):
+    n = t.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(A + yo, check_existing=True); n.interpolation = 'Cubic'
+    if rangsiz: n.image.colorspace_settings.name = 'Non-Color'
+    return n
+def yangi(nom):
+    m = bpy.data.materials.new(nom); m.use_nodes = True; return m, m.node_tree, m.node_tree.nodes['Principled BSDF']
+def qism(m, O, tur, nom, mt, r=None, kalit=False, silliq=1, surish=0.):
+    """tayyor qism (kiyim, tish, qosh...) shu odamning tanasiga moslanadi: uchta tayanch nuqta + o'lchamga mos siljish"""
+    p = PRX[tur, nom]; a, F = glb(p['file']); R = a['_REFS'].astype(int); w = a['_REFW']; of = a['_OFFS'] * 10; B = m['B']; MH = np.stack([B[:, 0], B[:, 2], -B[:, 1]], 1); s = np.array([abs(MH[x, k] - MH[y, k]) / (d * 10) for k, (x, y, d) in enumerate(p['scale'])])
+    Q = (MH[R] * w[..., None]).sum(1) + of * s; Q = np.stack([Q[:, 0], -Q[:, 2], Q[:, 1]], 1); _, i0, inv = np.unique(np.c_[R, np.round(np.c_[w, of], 5)], axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); f = inv[F]; ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f, F = f[ok], F[ok]; o = O[nom] = yuz.obj(nom, Q[i0], f.tolist(), mt)
+    uv = a['TEXCOORD_0'][F].reshape(-1, 2).copy(); uv[:, 1] = 1 - uv[:, 1]; o.data.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.astype(np.float32).ravel()); W = (m['W'][R[i0]] * w[i0][..., None]).sum(1) if 'W' in m else None
+    if kalit: K = {k: (d[R[i0]] * w[i0][..., None]).sum(1) for k, d in m['K'].items()}; yuz.kalit(o, {k: d for k, d in K.items() if np.abs(d).max() > 1e-4}, Q[i0])
+    b = bmesh.new() if not kalit else None
+    if b: b.from_mesh(o.data); bmesh.ops.join_triangles(b, faces=b.faces[:], angle_face_threshold=.7, angle_shape_threshold=.7); b.to_mesh(o.data); b.free()
+    if silliq: o.modifiers.new('s', 'SUBSURF').render_levels = silliq
+    if r is not None:
+        W = np.clip(W, 0, 1); W /= W.sum(1, keepdims=True) + 1e-9
+        for k, n in enumerate(m['WN']):
+            z = np.where(W[:, k] > .003)[0]
+            if len(z): g = o.vertex_groups.new(name=n); [g.add([int(x)], float(W[x, k]), 'REPLACE') for x in z]
+        q = o.modifiers.new('suyak', 'ARMATURE'); q.object = r; o.modifiers.move(len(o.modifiers) - 1, 0); o.parent = r
+    return o, p
+def teri(nom, tus=(1, 1, 1), teskin=.0):
+    """suratdan teri: rang, teshikcha va yog'li yaltirash. O'lcham: 1 birlik = 10 sm"""
+    m, t, B = yangi('teri'); L = t.links.new; N = t.nodes.new; I = B.inputs; g = rasm(t, f'skins/{nom}_2k.webp'); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tus, 1); L(g.outputs[0], mx.inputs[6]); L(mx.outputs[2], I['Base Color'])
+    I['Subsurface Weight'].default_value = 1.; I['Subsurface Radius'].default_value = (1., .35, .20); I['Subsurface Scale'].default_value = .018; I['Specular IOR Level'].default_value = .42; I['Coat Weight'].default_value = .05; I['Coat Roughness'].default_value = .25
+    c = N('ShaderNodeTexCoord').outputs['Object']; v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 75; v.feature = 'SMOOTH_F1'; n1 = N('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 240; n1.inputs['Detail'].default_value = 3; n2 = N('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 7; n2.inputs['Detail'].default_value = 6; [L(c, x.inputs['Vector']) for x in (v, n1, n2)]
+    bw = N('ShaderNodeRGBToBW'); L(g.outputs[0], bw.inputs[0]); sifat._bump(t, B, [(bw.outputs[0], .35, .02), (v.outputs[0], .16, .006), (n1.outputs[0], .16, .003)], c)
+    r = N('ShaderNodeMapRange'); r.inputs[1].default_value = .3; r.inputs[2].default_value = .7; r.inputs[3].default_value = .40; r.inputs[4].default_value = .56; L(n2.outputs[0], r.inputs[0]); L(r.outputs[0], I['Roughness']); return m
+def koz(m, O, rang='brown', r=None):
+    k, t, B = yangi('koz'); g = rasm(t, f'eyes/{rang}.webp'); L = t.links.new; L(g.outputs[0], B.inputs['Base Color']); B.inputs['Roughness'].default_value = .25; B.inputs['Subsurface Weight'].default_value = .15; B.inputs['Subsurface Scale'].default_value = .01; gl = t.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = .02; tr = t.nodes.new('ShaderNodeBsdfTransparent'); fr = t.nodes.new('ShaderNodeFresnel'); fr.inputs[0].default_value = 1.376
+    a = t.nodes.new('ShaderNodeMixShader'); L(fr.outputs[0], a.inputs[0]); L(tr.outputs[0], a.inputs[1]); L(gl.outputs[0], a.inputs[2]); a2 = t.nodes.new('ShaderNodeMixShader'); L(fr.outputs[0], a2.inputs[0]); L(B.outputs[0], a2.inputs[1]); L(gl.outputs[0], a2.inputs[2]); q = t.nodes.new('ShaderNodeMixShader'); L(g.outputs[1], q.inputs[0]); L(a.outputs[0], q.inputs[1]); L(a2.outputs[0], q.inputs[2]); L(q.outputs[0], t.nodes['Material Output'].inputs[0]); return qism(m, O, 'eyes', 'high-poly', k, r)[0]
+def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
+    p = PRX[tur, nom]; m, t, B = yangi(nom); L = t.links.new; g = rasm(t, p['texture']); s = g.outputs[0]
+    if tus: x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*tus, 1); L(s, x.inputs[6]); s = x.outputs[2]
+    L(s, B.inputs['Base Color']); B.inputs['Roughness'].default_value = dag; B.inputs['Specular IOR Level'].default_value = yalt; B.inputs['Sheen Weight'].default_value = tukli; shaffof and L(g.outputs[1], B.inputs['Alpha'])
+    if p.get('normalTexture') and nm: n = t.nodes.new('ShaderNodeNormalMap'); n.inputs[0].default_value = nm; L(rasm(t, p['normalTexture'], True).outputs[0], n.inputs[1]); L(n.outputs[0], B.inputs['Normal'])
+    return m
+def inson(X):
+    """X: m=model parametrlari, teri, koz, soch, mel, kiy=[kiyim nomlari], soqol..."""
+    m = bogim(belgi(model(tabiiy=True, **X['m']))); O = {}; r = O['suyak'] = suyak(m); yop = set()
+    for n in X.get('kiy', ()):
+        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+    T = teri(X['teri'], X.get('tteri', (1, 1, 1))); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; o.modifiers.new('s', 'SUBSURF').render_levels = 2
+    W = m['W'][use]; W = W / (W.sum(1, keepdims=True) + 1e-9)
+    for k, n in enumerate(m['WN']):
+        z = np.where(W[:, k] > .003)[0]
+        if len(z): g = o.vertex_groups.new(name=n); [g.add([int(x)], float(W[x, k]), 'REPLACE') for x in z]
+    q = o.modifiers.new('suyak', 'ARMATURE'); q.object = r; o.modifiers.move(len(o.modifiers) - 1, 0); o.parent = r
+    koz(m, O, X.get('koz', 'brown'), r); qism(m, O, 'teeth', 'teeth_base', rasmli('teeth', 'teeth_base', dag=.15, yalt=.5), r, True, 0); qism(m, O, 'tongue', 'tongue01', rasmli('tongue', 'tongue01', dag=.3, yalt=.5), r, True, 1)
+    for tur, n, c in (('eyebrows', 'eyebrow%03d' % X.get('qosh', 1), X.get('qr', (.03, .018, .011) if X['mel'] > .3 else (.25, .22, .19))), ('eyelashes', 'eyelashes%02d' % X.get('kiprik', 1), (.012, .008, .006))):
+        k, t, Bq = yangi(n); g = rasm(t, PRX[tur, n]['texture']); Bq.inputs['Base Color'].default_value = (*c, 1); Bq.inputs['Roughness'].default_value = .55; Bq.inputs['Specular IOR Level'].default_value = .2; e = t.nodes.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.use_clamp = True; e.inputs[1].default_value = X.get('qz', 1.) if tur == 'eyebrows' else 1.; t.links.new(g.outputs[1], e.inputs[0]); t.links.new(e.outputs[0], Bq.inputs['Alpha']); q = qism(m, O, tur, n, k, r, True, 1)[0]; q.visible_shadow = tur != 'eyebrows'
+    if 'soqol' in X: soqol(m, O, sifat.soch_mat(X.get('smel', X['mel']), .25, 'soqol_m'), **X['soqol']); [bogla(O[k], m, r) for k in O if 'soqol' in k]
+    if X.get('hsoch'):
+        n = X['hsoch']; hr = X.get('hr', (.10, .065, .045)); k = rasmli('hair', n, hr, .42, True, 1., .5); q = qism(m, O, 'hair', n, k, r, False, 1)[0]
+        z = k.node_tree; b = z.nodes['Principled BSDF']; b.inputs['Anisotropic'].default_value = .6; b.inputs['Subsurface Weight'].default_value = 0; ad = z.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.use_clamp = True; ad.inputs[1].default_value = 1.5; ad.inputs[2].default_value = -.15; al = b.inputs['Alpha'].links[0].from_socket; z.links.new(al, ad.inputs[0]); z.links.new(ad.outputs[0], b.inputs['Alpha'])
+    if X.get('soch'): soch(m, O, sifat.soch_mat(X['mel'], X.get('qiz', .3)), X['soch'], X.get('ns', 90000), **X.get('so', {})); [bogla(O[k], m, r) for k in O if k.startswith('soch')]
+    m['tag_z'] = min((v.co.z for k in X.get('kiy', ()) for v in O[k].data.vertices), default=m['B'][:13380, 2].min()); return m, O
+def mim(O, **k):
+    for x in O.values():
+        if x and getattr(x.data, 'shape_keys', None):
+            for q in x.data.shape_keys.key_blocks[1:]: q.value = k.get(q.name, 0)
+
+def turish(r, f=None):
+    """erkin turish: qo'llar yonda, tirsak sal bukilgan, og'irlik bir oyoqda"""
+    for s, n in ((1, 'l'), (-1, 'r')):
+        bur(r, 'clavicle_' + n, 0, s * 5, 0, f); bur(r, 'upperarm_' + n, 5, s * 37, 0, f); bur(r, 'lowerarm_' + n, -3, s * 7, 0, f); bur(r, 'hand_' + n, 0, s * 3, 0, f); barmoq(r, n, .22, .25, f); bur(r, 'thigh_' + n, 0, s * 4, 0, f); bur(r, 'foot_' + n, 0, s * -4, s * 5, f)
