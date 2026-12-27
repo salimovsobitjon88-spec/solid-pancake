@@ -1,0 +1,20 @@
+name: Chizish
+inputs: { davr: { required: true }, i: { required: true }, daqiqa: { required: true }, kod: { required: true } }
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with: { ref: "${{ inputs.kod }}", path: kod }
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.13", cache: pip, cache-dependency-path: talablar.txt }
+    - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 && pip install -q -r talablar.txt
+      shell: bash
+    - uses: actions/download-artifact@v4
+      with: { name: "ish-${{ inputs.davr }}" }
+    - run: FILM_KOD=$PWD/kod timeout -s INT $(( ${{ inputs.daqiqa }} + 15 ))m python boshqar.py chiz ${{ inputs.i }} ${{ inputs.daqiqa }} || echo "::warning::${{ inputs.i }}-mashina toʻxtadi, qolgani keyingi davrda chiziladi"
+      shell: bash
+    - run: find kadr -name '*.tmp.png' -delete 2>/dev/null || true
+      shell: bash
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with: { name: "kadr-${{ inputs.davr }}-${{ inputs.i }}", path: kadr, retention-days: 3, compression-level: 0, if-no-files-found: ignore }

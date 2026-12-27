@@ -1,0 +1,29 @@
+name: Tekshirish
+inputs: { davr: { required: true }, keyingi: { required: true }, kod: { required: true }, oxirgi: { default: "" } }
+outputs:
+  matritsa: { value: "${{ steps.r.outputs.matritsa }}" }
+  qoldi: { value: "${{ steps.r.outputs.qoldi }}" }
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with: { ref: "${{ inputs.kod }}", path: kod, sparse-checkout: "*.py\nnamunalar/*.py", sparse-checkout-cone-mode: false }
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.13" }
+    - run: pip install -q opencv-python-headless numpy
+      shell: bash
+    - { uses: actions/download-artifact@v4, with: { pattern: "klip", path: ".", merge-multiple: true } }
+    # tartib muhim: qayta chizilgan kadr eskisining ustiga yoziladi
+    - { uses: actions/download-artifact@v4, with: { pattern: "kadr-0-*", path: kadr, merge-multiple: true } }
+    - { uses: actions/download-artifact@v4, with: { pattern: "kadr-1-*", path: kadr, merge-multiple: true } }
+    - { uses: actions/download-artifact@v4, with: { pattern: "kadr-2-*", path: kadr, merge-multiple: true } }
+    - { uses: actions/download-artifact@v4, with: { pattern: "kadr-3-*", path: kadr, merge-multiple: true } }
+    - { uses: actions/download-artifact@v4, with: { pattern: "ish-${{ inputs.davr }}", path: ".", merge-multiple: true } }
+    - id: r
+      shell: bash
+      run: |
+        export FILM_KOD=$PWD/kod; mkdir -p kadr klip
+        python boshqar.py tekshir ${{ inputs.oxirgi }}
+        python boshqar.py reja $(python -c "import json;print(json.load(open('film.json')).get('mashina',8))")
+    - uses: actions/upload-artifact@v4
+      with: { name: "ish-${{ inputs.keyingi }}", path: "ish.json\nshubhali.json", retention-days: 3 }

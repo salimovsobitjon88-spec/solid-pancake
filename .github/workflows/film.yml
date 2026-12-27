@@ -1,0 +1,96 @@
+name: Film render
+on:
+  push: { branches: [film] }
+concurrency: { group: film, cancel-in-progress: false }
+permissions: { contents: write, actions: read }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  reja:
+    runs-on: ubuntu-latest
+    outputs:
+      matritsa: ${{ steps.r.outputs.matritsa }}
+      kod: ${{ steps.k.outputs.kod }}
+      daqiqa: ${{ steps.k.outputs.daqiqa }}
+      nom: ${{ steps.k.outputs.nom }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: blender, path: kod, sparse-checkout: "*.py\nnamunalar/*.py", sparse-checkout-cone-mode: false }
+      - id: k
+        run: |
+          python3 - >> $GITHUB_OUTPUT <<'P'
+          import json,re;r=json.load(open('film.json'));n=r['nom'];assert re.fullmatch(r'[a-z0-9_-]+',n)
+          print('nom='+n);print('daqiqa=%d'%min(330,int(r.get('daqiqa',320))))
+          P
+          echo "kod=$(git -C kod rev-parse HEAD)" >> $GITHUB_OUTPUT
+      - name: Oldin tayyor boʻlgan klip va kadrlarni olish
+        env: { NOM: "${{ steps.k.outputs.nom }}" }
+        run: |
+          mkdir -p klip kadr; gh release download "film-$NOM" -p '*.mp4' -D klip -R $GITHUB_REPOSITORY 2>/dev/null || echo "hali klip yoʻq"; rm -f klip/film*.mp4
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=film&per_page=5" -q '.workflow_runs[].id'); do
+            [ $id = $GITHUB_RUN_ID ] && continue; gh run download $id -R $GITHUB_REPOSITORY -p 'kadr-*' -D eski 2>/dev/null && break || true; done
+          [ -d eski ] && for d in $(ls eski | sort); do cp eski/$d/* kadr/ 2>/dev/null || true; done; ls klip | wc -l; ls kadr | wc -l
+      - id: r
+        run: FILM_KOD=$PWD/kod python3 boshqar.py reja $(python3 -c "import json;print(json.load(open('film.json')).get('mashina',8))")
+      - run: touch klip/.bor kadr/.bor; echo '[]' > shubhali.json
+      - { uses: actions/upload-artifact@v4, with: { name: klip, path: "klip\nfilm.json", retention-days: 3, include-hidden-files: true } }
+      - { uses: actions/upload-artifact@v4, with: { name: kadr-0-0, path: kadr, retention-days: 3, compression-level: 0, include-hidden-files: true } }
+      - { uses: actions/upload-artifact@v4, with: { name: ish-1, path: "ish.json\nshubhali.json", retention-days: 3 } }
+  davr1:
+    needs: reja
+    if: needs.reja.outputs.matritsa != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy: { fail-fast: false, matrix: { i: "${{ fromJSON(needs.reja.outputs.matritsa) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: ./.github/actions/chiz, with: { davr: 1, i: "${{ matrix.i }}", daqiqa: "${{ needs.reja.outputs.daqiqa }}", kod: "${{ needs.reja.outputs.kod }}" } }
+  tekshir1:
+    needs: [reja, davr1]
+    if: always() && needs.reja.result == 'success'
+    runs-on: ubuntu-latest
+    outputs: { matritsa: "${{ steps.t.outputs.matritsa }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - { id: t, uses: ./.github/actions/tekshir, with: { davr: 1, keyingi: 2, kod: "${{ needs.reja.outputs.kod }}" } }
+  davr2:
+    needs: [reja, tekshir1]
+    if: always() && needs.tekshir1.result == 'success' && needs.tekshir1.outputs.matritsa != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy: { fail-fast: false, matrix: { i: "${{ fromJSON(needs.tekshir1.outputs.matritsa) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: ./.github/actions/chiz, with: { davr: 2, i: "${{ matrix.i }}", daqiqa: "${{ needs.reja.outputs.daqiqa }}", kod: "${{ needs.reja.outputs.kod }}" } }
+  tekshir2:
+    needs: [reja, tekshir1, davr2]
+    if: always() && needs.tekshir1.result == 'success'
+    runs-on: ubuntu-latest
+    outputs: { matritsa: "${{ steps.t.outputs.matritsa }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - { id: t, uses: ./.github/actions/tekshir, with: { davr: 2, keyingi: 3, kod: "${{ needs.reja.outputs.kod }}" } }
+  davr3:
+    needs: [reja, tekshir2]
+    if: always() && needs.tekshir2.result == 'success' && needs.tekshir2.outputs.matritsa != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy: { fail-fast: false, matrix: { i: "${{ fromJSON(needs.tekshir2.outputs.matritsa) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - { uses: ./.github/actions/chiz, with: { davr: 3, i: "${{ matrix.i }}", daqiqa: "${{ needs.reja.outputs.daqiqa }}", kod: "${{ needs.reja.outputs.kod }}" } }
+  yigish:
+    needs: [reja, tekshir2, davr3]
+    if: always() && needs.tekshir2.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - { uses: ./.github/actions/tekshir, with: { davr: 3, keyingi: 4, kod: "${{ needs.reja.outputs.kod }}", oxirgi: oxirgi } }
+      - run: FILM_KOD=$PWD/kod python boshqar.py yig
+      - name: Release'ga qoʻyish (telefonda shu yerdan yuklab olinadi)
+        run: |
+          T="film-${{ needs.reja.outputs.nom }}"; R=$GITHUB_REPOSITORY
+          gh release view $T -R $R >/dev/null 2>&1 || gh release create $T -R $R --target film --title "Film: ${{ needs.reja.outputs.nom }}" --notes "Tayyor film: film.mp4. Qolgan mp4 fayllar sahna kliplari, keyingi renderda qayta ishlatiladi."
+          ls klip/*.mp4 film*.mp4 hisobot.json 2>/dev/null | xargs -r gh release upload $T -R $R --clobber
+          [ -f film.mp4 ] && gh release delete-asset $T film-chala.mp4 -y -R $R 2>/dev/null || true
