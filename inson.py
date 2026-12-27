@@ -52,6 +52,8 @@ def inson(X):
     m = bogim(belgi(model(tabiiy=True, **X['m']))); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
         qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+    for n in X.get('kiy', ()) if X.get('oyoq_yop') else ():
+        if n[:5] == 'shoes': b = bmesh.new(); b.from_mesh(O[n].data); zt = m['J']['l-ankle'][2] + .35; bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > zt], context='VERTS'); b.to_mesh(O[n].data); b.free()     # shim ichidagi paypoq
     if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())
     T = teri(X['teri'], X.get('tteri', (1, 1, 1))); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; o.modifiers.new('s', 'SUBSURF').render_levels = 2
     W = m['W'][use]; W = W / (W.sum(1, keepdims=True) + 1e-9)
@@ -88,7 +90,7 @@ def qol(r, n, T, dirs, f=None, tirsak=(1.2, .4, -1.), bukil=.12):
     A = r.data.bones; s = 1 if n == 'l' else -1; C, U, L, H = (A[k + n] for k in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_')); bur(r, C.name, 0, s * 2, 0, f); Rc = M.Rotation(math.radians(s * 2), 3, 'Y'); S = C.head_local + Rc @ (U.head_local - C.head_local); l1 = (L.head_local - U.head_local).length; l2 = (H.head_local - L.head_local).length; d = V(T) - S; dl = min(d.length, (l1 + l2) * .998); d.normalize(); al = math.acos(max(-1, min(1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl)))); p = V((tirsak[0] * s, tirsak[1], tirsak[2])); p = (p - d * p.dot(d)).normalized(); K = S + (d * math.cos(al) + p * math.sin(al)) * l1; T = S + d * dl
     def bas(x, z): x = x.normalized(); z = (z - x * z.dot(x)).normalized(); return M((x, z, x.cross(z))).transposed()
     v1 = L.head_local - U.head_local; v2 = H.head_local - L.head_local; h0 = v1.cross(v2); h1 = (K - S).cross(T - K); R1 = bas(K - S, h1) @ bas(v1, h0).transposed(); R2 = bas(T - K, h1) @ bas(v2, h0).transposed()
-    fd = A['middle_01_' + n].tail_local - H.head_local; nk = (A['index_01_' + n].head_local - H.head_local).cross(A['pinky_01_' + n].head_local - H.head_local) * s; R3 = bas(V(dirs[0]), V(dirs[1])) @ bas(fd, nk).transposed()
+    fd = A['middle_01_' + n].tail_local - H.head_local; nk = (A['index_01_' + n].head_local - H.head_local).cross(A['pinky_01_' + n].head_local - H.head_local) * -s; R3 = bas(V(dirs[0]), V(dirs[1])) @ bas(fd, nk).transposed()
     q = R2.inverted() @ R3; e = v2.normalized(); tw = (R3 @ bas(fd, nk)).col[1]; w0 = (R2 @ bas(fd, nk)).col[1]; ax = (T - K).normalized(); a = (w0 - ax * w0.dot(ax)); b_ = (tw - ax * tw.dot(ax)); an = math.atan2(ax.dot(a.cross(b_)), a.dot(b_)); R2 = M.Rotation(an * .6, 3, ax) @ R2
     for b, G, P in ((U, R1, Rc), (L, R2, R1), (H, R3, R2)): B = b.matrix_local.to_3x3(); q = r.pose.bones[b.name]; q.rotation_quaternion = (B.inverted() @ P.inverted() @ G @ B).to_quaternion(); f is not None and q.keyframe_insert('rotation_quaternion', frame=f)
     barmoq(r, n, bukil, .1, f)

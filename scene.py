@@ -23,7 +23,7 @@ bpy.ops.mesh.primitive_plane_add(size=900); bpy.context.object.data.materials.ap
 z = m['koz'][1][0][2] - m['tag_z']; Y = xy.y
 for l in sc.objects:
     if l.type == 'LIGHT':
-        k = l.name.split('.')[0]; l.location = V(l.location) * 5 + V((0, Y * .75, z)); l.data.size = 5 if k == 'asosiy' else 9; l.data.energy = {'asosiy': 5200, 'toldiruvchi': 300, 'kontur': 3600}[k]; l.data.color = {'asosiy': (1, .94, .86), 'toldiruvchi': (.88, .93, 1), 'kontur': (1, .92, .82)}[k]
+        k = l.name.split('.')[0]; l.location = V(l.location) * 5 + V((0, Y * .75, z)); l.data.size = 5 if k == 'asosiy' else 9; l.data.energy = {'asosiy': 4100, 'toldiruvchi': 300, 'kontur': 3600}[k]; l.data.color = {'asosiy': (1, .94, .86), 'toldiruvchi': (.88, .93, 1), 'kontur': (1, .92, .82)}[k]
 def kam(f, p, n, ln):
     c.location = p; c.rotation_euler = (V(n) - V(p)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = ln; [c.keyframe_insert(q, frame=f) for q in ('location', 'rotation_euler')]; c.data.keyframe_insert('lens', frame=f); c.data.dof.focus_distance = (V((0, r.location.y, z)) - V(p)).length if f > 1 else (V((0, 0, z)) - V(p)).length; c.data.dof.keyframe_insert('focus_distance', frame=f)
 c.data.dof.use_dof = True; c.data.dof.aperture_fstop = .45
