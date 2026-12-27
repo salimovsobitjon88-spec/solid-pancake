@@ -165,6 +165,7 @@ def tekshir(oxirgi=False):
 
 
 def ff(*a): subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, a)], check=True)
+def olcham(y): return tuple(int(x) for x in subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", y], capture_output=True, text=True, check=True).stdout.strip().strip(",").split(","))
 def davom(y): return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", y], capture_output=True, text=True, check=True).stdout)
 
 
@@ -180,7 +181,14 @@ def yig():
     toliq = len(bor) == len(r["kadrlar"]); nom = JOY + ("/film.mp4" if toliq else "/film-chala.mp4")
     if not toliq and os.path.exists(JOY + "/film.mp4"): os.remove(JOY + "/film.mp4")
     if bor:
-        lst = JOY + "/royxat.txt"; open(lst, "w").write("".join(f"file '{klip(k)}'\n" for k in bor)); ff("-f", "concat", "-safe", 0, "-i", lst, "-c", "copy", JOY + "/ovozsiz.mp4")
+        W, B = max((olcham(klip(k)) for k in bor), key=lambda o: o[0] * o[1]); manba = []
+        for k in bor:                                   # o'lchami boshqa sahna filmnikiga moslanadi
+            y = klip(k)
+            if olcham(y) != (W, B):
+                y = JOY + f"/moslangan-{k['id']}.mp4"; print("o'lchami moslandi:", k["id"], olcham(klip(k)), "->", (W, B))
+                ff("-i", klip(k), "-vf", f"scale={W}:{B}:force_original_aspect_ratio=decrease:flags=lanczos,pad={W}:{B}:(ow-iw)/2:(oh-ih)/2,setsar=1", "-c:v", "libx264", "-crf", 14, "-pix_fmt", "yuv420p", "-video_track_timescale", 90000, y)
+            manba.append(y)
+        lst = JOY + "/royxat.txt"; open(lst, "w").write("".join(f"file '{y}'\n" for y in manba)); ff("-f", "concat", "-safe", 0, "-i", lst, "-c", "copy", JOY + "/ovozsiz.mp4")
         t = 0.; kir, fl = [], []
         for k in bor:
             if k.get("ovoz"): kir += ["-i", JOY + "/" + k["ovoz"]]; ms = round(t * 1000); fl.append(f"[{len(kir)//2}:a]atrim=0:{k['soni']/fps},adelay={ms}|{ms}[a{len(fl)}]")
