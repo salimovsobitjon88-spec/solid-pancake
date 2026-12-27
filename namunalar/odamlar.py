@@ -1,9 +1,9 @@
 import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))));ARG,sys.argv=sys.argv,['t']
 from inson import *
-ODAM={'erkak':dict(m=dict(yosh={'young':.8,'old':.2},irq=(.4,.6,0),mushak=.15,nishon=[('chin/chin-width-incr',.25),('nose/nose-scale-vert-incr',.15)]),teri='young_caucasian_male',hsoch='culturalibre_hair_02',so=dict(L=(.42,.40,.07,.09),dir=(.45,.9,.1),kot=.75,tut=.38,rad=.0008,chakka=.30),ns=130000,mel=.93,kiy=['male_casualsuit01','shoes01'],qosh=5,qz=1.4),
+ODAM={'erkak':dict(m=dict(yosh={'young':.8,'old':.2},irq=(.4,.6,0),mushak=.15,nishon=[('chin/chin-width-incr',.25),('nose/nose-scale-vert-incr',.15)]),teri='young_caucasian_male',hsoch='culturalibre_hair_02',so=dict(L=(.42,.40,.07,.09),dir=(.45,.9,.1),kot=.75,tut=.38,rad=.0008,chakka=.30),ns=130000,mel=.93,kiy=['male_casualsuit01','shoes01'],oyoq_yop=1,qosh=10,qz=1.3),
 'ayol':dict(m=dict(yosh={'young':1.},erkak=0.,irq=(.45,.55,0)),teri='young_caucasian_female',hsoch='culturalibre_hair_01',so=dict(rad=.0008,tut=.35),ns=130000,mel=.92,kiy=['female_elegantsuit01','shoes03'],qosh=1,qz=1.3),
-'bobo':dict(m=dict(yosh={'old':1.},irq=(.4,.6,0),vazn=.2),teri='old_caucasian_male',hsoch='short04',hr=(.62,.60,.57),so=dict(rad=.0008),ns=60000,mel=.08,kiy=['male_elegantsuit01','shoes04'],qosh=12,qz=1.5),
-'bola':dict(m=dict(yosh={'child':1.},irq=(.45,.55,0)),teri='young_caucasian_male2',hsoch='short01',so=dict(L=(.42,.42,.12,.13),rad=.0008,tut=.36),ns=130000,mel=.92,kiy=['male_casualsuit06','shoes06'],qosh=5,qz=.9)}
+'bobo':dict(m=dict(yosh={'old':1.},irq=(.4,.6,0),vazn=.2),teri='old_caucasian_male',hsoch='short04',hr=(.62,.60,.57),so=dict(rad=.0008),ns=60000,mel=.08,oyoq_yop=1,kiy=['male_elegantsuit01','shoes04'],qosh=12,qz=1.5),
+'bola':dict(m=dict(yosh={'child':1.},irq=(.45,.55,0)),teri='young_caucasian_male2',hsoch='short02',so=dict(L=(.42,.42,.12,.13),rad=.0008,tut=.36),ns=130000,mel=.92,oyoq_yop=1,kiy=['male_casualsuit06','shoes06'],qosh=5,qz=.9)}
 def portret(n,fayl,W=560,H=680,sp=48,burch=.35,uz=13,lens=85,dz=-.25,mimi=None,butun=False):
     bpy.ops.wm.read_factory_settings(use_empty=True);m,O=inson(ODAM[n]);r=O['suyak'];turish(r);mim(O,**(mimi or dict(kulgi=.18)));sc,c=yuz.studiya(W,H,sp);sifat.yorug(sc,'courtyard',.55,120);z=m['koz'][1][0][2]
     for l in list(sc.objects):

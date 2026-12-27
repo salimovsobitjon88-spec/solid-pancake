@@ -1,24 +1,31 @@
-"""Yurish namunasi: bola yurib keladi, to'xtaydi, qo'l silkiydi"""
-import sys, os, math; sys.path.insert(0, os.getcwd())
-import bpy, yuz, tana
-from mathutils import Vector as V
-bpy.ops.wm.read_factory_settings(use_empty=True)
-O = tana.odam(); r = O['skelet']; tana.hovli(); sc, c = tana.kunduz(1280, 720, 24); sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 156
-yu, tu, sa = tana.yurish(r), tana.turish(r), tana.salom(r)
-tana.ulash(r, [(yu, 1, 3, 0, 0), (tu, 68, 3, 10, 0), (sa, 82, 1, 5, 5)])
-bur = math.radians(-24); yon = V((math.sin(bur), -math.cos(bur), 0)); v = 2 * tana.S / 12; oxir = V((0, -.5, 0))
-def joy(f, d, b):
-    r.location = oxir - yon * d; r.rotation_euler[2] = b; r.keyframe_insert('location', frame=f); r.keyframe_insert('rotation_euler', frame=f)
-joy(1, v * 72, bur); joy(69, v * 4, bur); joy(77, 0, bur * .45); joy(86, 0, .0)
-for l in r.animation_data.action.layers if r.animation_data.action else []:
-    for st in l.strips:
-        for cb in st.channelbags:
-            for fc in cb.fcurves:
-                for k in fc.keyframe_points[:1]: k.interpolation = 'LINEAR'
-n = dict(kulgi=.35, koz_yum=.05)
-for f, k in [(1, n), (30, n), (33, dict(n, koz_yum=1)), (36, n), (40, dict(n, qara_x=-.8)), (46, dict(n, qara_x=-.8)), (50, dict(n, koz_yum=1)), (54, n), (76, n), (84, dict(kulgi=.9, qosh_kotar=.8, koz_yum=.05)), (90, dict(kulgi=.8, ogiz_och=.75, qosh_kotar=.8)), (95, dict(kulgi=.7, ogiz_och=.35, qosh_kotar=.6)), (100, dict(ogiz_O=.8, qosh_kotar=.6, kulgi=.2)), (106, dict(kulgi=1, koz_yum=.15, qosh_kotar=.3)), (122, dict(kulgi=1, koz_yum=.15, qosh_kotar=.3)), (125, dict(kulgi=1, koz_yum=1)), (128, dict(kulgi=1, koz_yum=.1)), (156, dict(kulgi=.8, koz_yum=.08))]: yuz.mimika(O, kadr=f, **k)
-def kam(f, p, m, lens):
-    c.location = p; c.rotation_euler = (V(m) - V(p)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = lens
-    for q in ('location', 'rotation_euler'): c.keyframe_insert(q, frame=f)
-    c.data.keyframe_insert('lens', frame=f)
-kam(1, (2.6, -16, -2.9), (1.3, 3, -2.3), 42); kam(72, (1.0, -14.2, -2.5), (.1, -.5, -1.75), 44); kam(156, (.4, -12.6, -1.7), (0, -.5, -1.15), 48)
+"""Erkak yurib keladi, to'xtaydi, qo'lini ko'ksiga qo'yib salom beradi"""
+import sys, os; sys.path[:0] = [p for p in (os.getcwd(), os.path.join(os.getcwd(), 'namunalar')) if os.path.isdir(p)]; sys.argv = ['t']
+from inson import *
+try: from odamlar import ODAM
+except ImportError: from p1 import ODAM
+bpy.ops.wm.read_factory_settings(use_empty=True); m, O = inson(ODAM['erkak']); r = O['suyak']; r.location.z = -m['tag_z']; J = m['J']; TO = 66
+sc, c = yuz.studiya(1280, 720, 40); sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 144; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .4; sifat.yorug(sc, 'courtyard', .75, 120)
+yurish(r, m, 1, 3, joy=(0, 0), yon=0., kuch=.92, tugash=TO); f1 = TO + 1; xy = r.location.copy(); r.animation_data_create()
+def tur(f, egil=0, bosh=0):
+    turish(r, f)
+    for n in ('l', 'r'): bur(r, 'calf_' + n, 0, 0, 0, f); bur(r, 'ball_' + n, 0, 0, 0, f)
+    for b, x in (('pelvis', 0), ('spine_01', egil * .4), ('spine_02', egil * .35), ('spine_03', egil * .25), ('neck_01', bosh * .4), ('head', bosh * .6)): bur(r, b, x, 0, 0, f)
+    p = r.pose.bones['pelvis']; p.location = (0, 0, 0); p.keyframe_insert('location', frame=f)
+tur(f1 + 9); tur(f1 + 13)
+kx = V((-.10, J['spine-1'][1] if 'spine-1' in J else -.6, 0)); ch = m['B'][:13380]; zc = m['yelka'][2] - .95; old = ch[(np.abs(ch[:, 0] - .35) < .25) & (np.abs(ch[:, 2] - zc) < .2)][:, 1].min()
+for f, e, b in ((f1 + 26, 7, 3), (f1 + 40, 7, 4), (f1 + 52, 1, -1), (f1 + 77, 0, 0)):
+    tur(f, e, b); f < f1 + 77 and qol(r, 'r', (-.42, old - .20, zc - .05), ((1, .12, .28), (0, 1, 0)), f)
+mk = dict(kulgi=.12)
+for f, k in ((1, mk), (24, mk), (27, dict(mk, koz_yum_L=1, koz_yum_R=1)), (30, mk), (60, mk), (76, dict(kulgi=.6)), (80, dict(kulgi=.55, koz_yum_L=1, koz_yum_R=1)), (84, dict(kulgi=.6, qosh_kotar=.35)), (92, dict(kulgi=.5, ogiz_och=.35)), (95, dict(kulgi=.45, ogiz_och=.10)), (98, dict(kulgi=.4, ogiz_och=.32)), (101, dict(kulgi=.35, ogiz_O=.45)), (104, dict(kulgi=.45, ogiz_och=.08)), (107, dict(kulgi=.45, ogiz_och=.36)), (110, dict(kulgi=.5, ogiz_och=.06)), (113, dict(kulgi=.4, ogiz_O=.4)), (117, dict(kulgi=.65, ogiz_och=.05)), (124, dict(kulgi=.8, koz_yum_L=.1, koz_yum_R=.1)), (128, dict(kulgi=.8, koz_yum_L=1, koz_yum_R=1)), (132, dict(kulgi=.75)), (144, dict(kulgi=.7))): mimk(O, f, **k)
+# yer: beton plita, choklari bilan
+pm, t, Bp = yangi('yer'); N = t.nodes.new; L = t.links.new; tc = N('ShaderNodeTexCoord').outputs['Object']; br = N('ShaderNodeTexBrick'); br.offset = .5; br.inputs['Scale'].default_value = 1.; br.inputs['Brick Width'].default_value = 6; br.inputs['Row Height'].default_value = 6; br.inputs['Mortar Size'].default_value = .035; br.inputs['Color1'].default_value = (.36, .30, .24, 1); br.inputs['Color2'].default_value = (.29, .245, .20, 1); br.inputs['Mortar'].default_value = (.07, .06, .05, 1); L(tc, br.inputs['Vector']); no = N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 1.6; no.inputs['Detail'].default_value = 12; no.inputs['Roughness'].default_value = .68; L(tc, no.inputs['Vector']); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'OVERLAY'; mx.inputs[0].default_value = .75; L(br.outputs[0], mx.inputs[6]); L(no.outputs[0], mx.inputs[7]); L(mx.outputs[2], Bp.inputs['Base Color']); Bp.inputs['Roughness'].default_value = .82; sifat._bump(t, Bp, [(no.outputs[0], .4, .08), (br.outputs[1], -.6, .05)], tc)
+bpy.ops.mesh.primitive_plane_add(size=900); bpy.context.object.data.materials.append(pm)
+z = m['koz'][1][0][2] - m['tag_z']; Y = xy.y
+for l in sc.objects:
+    if l.type == 'LIGHT':
+        k = l.name.split('.')[0]; l.location = V(l.location) * 5 + V((0, Y * .75, z)); l.data.size = 5 if k == 'asosiy' else 9; l.data.energy = {'asosiy': 5200, 'toldiruvchi': 300, 'kontur': 3600}[k]; l.data.color = {'asosiy': (1, .94, .86), 'toldiruvchi': (.88, .93, 1), 'kontur': (1, .92, .82)}[k]
+def kam(f, p, n, ln):
+    c.location = p; c.rotation_euler = (V(n) - V(p)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = ln; [c.keyframe_insert(q, frame=f) for q in ('location', 'rotation_euler')]; c.data.keyframe_insert('lens', frame=f); c.data.dof.focus_distance = (V((0, r.location.y, z)) - V(p)).length if f > 1 else (V((0, 0, z)) - V(p)).length; c.data.dof.keyframe_insert('focus_distance', frame=f)
+c.data.dof.use_dof = True; c.data.dof.aperture_fstop = .45
+kam(1, (7, Y - 40, z * .72), (0, -4, z * .56), 52); kam(f1, (5, Y - 32, z * .86), (0, Y, z * .72), 48); kam(f1 + 24, (3.5, Y - 21, z * .97), (0, Y, z * .90), 55); kam(144, (3, Y - 19, z * .98), (0, Y, z * .92), 60)
+sc.frame_set(1)

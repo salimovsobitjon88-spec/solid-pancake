@@ -18,6 +18,7 @@ def qism(m, O, tur, nom, mt, r=None, kalit=False, silliq=1, surish=0.):
     """tayyor qism (kiyim, tish, qosh...) shu odamning tanasiga moslanadi: uchta tayanch nuqta + o'lchamga mos siljish"""
     p = PRX[tur, nom]; a, F = glb(p['file']); R = a['_REFS'].astype(int); w = a['_REFW']; of = a['_OFFS'] * 10; B = m['B']; MH = np.stack([B[:, 0], B[:, 2], -B[:, 1]], 1); s = np.array([abs(MH[x, k] - MH[y, k]) / (d * 10) for k, (x, y, d) in enumerate(p['scale'])])
     Q = (MH[R] * w[..., None]).sum(1) + of * s; Q = np.stack([Q[:, 0], -Q[:, 2], Q[:, 1]], 1); _, i0, inv = np.unique(np.c_[R, np.round(np.c_[w, of], 5)], axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); f = inv[F]; ok = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2]); f, F = f[ok], F[ok]; o = O[nom] = yuz.obj(nom, Q[i0], f.tolist(), mt)
+    if nom == 'male_casualsuit01': u = a['TEXCOORD_0'][F].mean(1); t_ = ~(((u[:, 0] < .32) & (u[:, 1] > .07) & (u[:, 1] < .31)) | ((u[:, 0] > .72) & (u[:, 0] < .89) & (u[:, 1] > .115) & (u[:, 1] < .2))); f, F = f[t_], F[t_]; bpy.data.objects.remove(o); o = O[nom] = yuz.obj(nom, Q[i0], f.tolist(), mt)   # ichidagi ortiqcha poyabzal
     uv = a['TEXCOORD_0'][F].reshape(-1, 2).copy(); uv[:, 1] = 1 - uv[:, 1]; o.data.uv_layers.new(name='UVMap').data.foreach_set('uv', uv.astype(np.float32).ravel()); W = (m['W'][R[i0]] * w[i0][..., None]).sum(1) if 'W' in m else None
     if kalit: K = {k: (d[R[i0]] * w[i0][..., None]).sum(1) for k, d in m['K'].items()}; yuz.kalit(o, {k: d for k, d in K.items() if np.abs(d).max() > 1e-4}, Q[i0])
     b = bmesh.new() if not kalit else None
@@ -51,6 +52,7 @@ def inson(X):
     m = bogim(belgi(model(tabiiy=True, **X['m']))); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
         qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+    if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())
     T = teri(X['teri'], X.get('tteri', (1, 1, 1))); G = m['G']; F0, FU0 = m['F'], m['FU']; keep = [i for i, g in enumerate(G) if g != 'body' or not all(v in yop for v in F0[i])]; mm = dict(m, F=[F0[i] for i in keep], FU=[FU0[i] for i in keep], G=[G[i] for i in keep]); o, use = bolak('tana', mm, ['body'], T); O['bosh'] = o; o.modifiers.new('s', 'SUBSURF').render_levels = 2
     W = m['W'][use]; W = W / (W.sum(1, keepdims=True) + 1e-9)
     for k, n in enumerate(m['WN']):
@@ -62,7 +64,7 @@ def inson(X):
         k, t, Bq = yangi(n); g = rasm(t, PRX[tur, n]['texture']); Bq.inputs['Base Color'].default_value = (*c, 1); Bq.inputs['Roughness'].default_value = .55; Bq.inputs['Specular IOR Level'].default_value = .2; e = t.nodes.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.use_clamp = True; e.inputs[1].default_value = X.get('qz', 1.) if tur == 'eyebrows' else 1.; t.links.new(g.outputs[1], e.inputs[0]); t.links.new(e.outputs[0], Bq.inputs['Alpha']); q = qism(m, O, tur, n, k, r, True, 1)[0]; q.visible_shadow = tur != 'eyebrows'
     if 'soqol' in X: soqol(m, O, sifat.soch_mat(X.get('smel', X['mel']), .25, 'soqol_m'), **X['soqol']); [bogla(O[k], m, r) for k in O if 'soqol' in k]
     if X.get('hsoch'):
-        n = X['hsoch']; hr = X.get('hr', (.10, .065, .045)); k = rasmli('hair', n, hr, .42, True, 1., .5); q = qism(m, O, 'hair', n, k, r, False, 1)[0]
+        n = X['hsoch']; hr = X.get('hr', (.10, .065, .045)); k = rasmli('hair', n, hr, .58, True, 1., .22); q = qism(m, O, 'hair', n, k, r, False, 1)[0]
         z = k.node_tree; b = z.nodes['Principled BSDF']; b.inputs['Anisotropic'].default_value = .6; b.inputs['Subsurface Weight'].default_value = 0; ad = z.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.use_clamp = True; ad.inputs[1].default_value = 1.5; ad.inputs[2].default_value = -.15; al = b.inputs['Alpha'].links[0].from_socket; z.links.new(al, ad.inputs[0]); z.links.new(ad.outputs[0], b.inputs['Alpha'])
     if X.get('soch'): soch(m, O, sifat.soch_mat(X['mel'], X.get('qiz', .3)), X['soch'], X.get('ns', 90000), **X.get('so', {})); [bogla(O[k], m, r) for k in O if k.startswith('soch')]
     m['tag_z'] = min((v.co.z for k in X.get('kiy', ()) for v in O[k].data.vertices), default=m['B'][:13380, 2].min()); return m, O
@@ -74,4 +76,19 @@ def mim(O, **k):
 def turish(r, f=None):
     """erkin turish: qo'llar yonda, tirsak sal bukilgan, og'irlik bir oyoqda"""
     for s, n in ((1, 'l'), (-1, 'r')):
-        bur(r, 'clavicle_' + n, 0, s * 5, 0, f); bur(r, 'upperarm_' + n, 5, s * 37, 0, f); bur(r, 'lowerarm_' + n, -3, s * 7, 0, f); bur(r, 'hand_' + n, 0, s * 3, 0, f); barmoq(r, n, .22, .25, f); bur(r, 'thigh_' + n, 0, s * 4, 0, f); bur(r, 'foot_' + n, 0, s * -4, s * 5, f)
+        bur(r, 'clavicle_' + n, 0, s * 5, 0, f); bur(r, 'upperarm_' + n, 13, s * 34, 0, f); bur(r, 'lowerarm_' + n, 5, s * 2, 0, f); bur(r, 'hand_' + n, 0, s * 3, 0, f); barmoq(r, n, .22, .25, f); bur(r, 'thigh_' + n, 0, s * 4, 0, f); bur(r, 'foot_' + n, 0, s * -4, s * 5, f)
+
+def mimk(O, f, **k):
+    """mimika kaliti: aytilmagan ifodalar 0 bo'ladi"""
+    for x in O.values():
+        if x and getattr(x.data, 'shape_keys', None):
+            for q in x.data.shape_keys.key_blocks[1:]: q.value = k.get(q.name, 0); q.keyframe_insert('value', frame=f)
+def qol(r, n, T, dirs, f=None, tirsak=(1.2, .4, -1.), bukil=.12):
+    """qo'l T nuqtaga boradi (skelet fazosida). dirs=(barmoqlar yo'nalishi, kaft qaragan tomon)"""
+    A = r.data.bones; s = 1 if n == 'l' else -1; C, U, L, H = (A[k + n] for k in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_')); bur(r, C.name, 0, s * 2, 0, f); Rc = M.Rotation(math.radians(s * 2), 3, 'Y'); S = C.head_local + Rc @ (U.head_local - C.head_local); l1 = (L.head_local - U.head_local).length; l2 = (H.head_local - L.head_local).length; d = V(T) - S; dl = min(d.length, (l1 + l2) * .998); d.normalize(); al = math.acos(max(-1, min(1, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl)))); p = V((tirsak[0] * s, tirsak[1], tirsak[2])); p = (p - d * p.dot(d)).normalized(); K = S + (d * math.cos(al) + p * math.sin(al)) * l1; T = S + d * dl
+    def bas(x, z): x = x.normalized(); z = (z - x * z.dot(x)).normalized(); return M((x, z, x.cross(z))).transposed()
+    v1 = L.head_local - U.head_local; v2 = H.head_local - L.head_local; h0 = v1.cross(v2); h1 = (K - S).cross(T - K); R1 = bas(K - S, h1) @ bas(v1, h0).transposed(); R2 = bas(T - K, h1) @ bas(v2, h0).transposed()
+    fd = A['middle_01_' + n].tail_local - H.head_local; nk = (A['index_01_' + n].head_local - H.head_local).cross(A['pinky_01_' + n].head_local - H.head_local) * s; R3 = bas(V(dirs[0]), V(dirs[1])) @ bas(fd, nk).transposed()
+    q = R2.inverted() @ R3; e = v2.normalized(); tw = (R3 @ bas(fd, nk)).col[1]; w0 = (R2 @ bas(fd, nk)).col[1]; ax = (T - K).normalized(); a = (w0 - ax * w0.dot(ax)); b_ = (tw - ax * tw.dot(ax)); an = math.atan2(ax.dot(a.cross(b_)), a.dot(b_)); R2 = M.Rotation(an * .6, 3, ax) @ R2
+    for b, G, P in ((U, R1, Rc), (L, R2, R1), (H, R3, R2)): B = b.matrix_local.to_3x3(); q = r.pose.bones[b.name]; q.rotation_quaternion = (B.inverted() @ P.inverted() @ G @ B).to_quaternion(); f is not None and q.keyframe_insert('rotation_quaternion', frame=f)
+    barmoq(r, n, bukil, .1, f)
