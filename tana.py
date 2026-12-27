@@ -22,7 +22,7 @@ def mato(n, rang, qat=60, kuch=.12):
     m, b, t = mat(n, rang, .85, Sheen_Weight=.35, Specular_IOR_Level=.25); c = t.nodes.new('ShaderNodeTexCoord'); w = [t.nodes.new('ShaderNodeTexWave') for _ in range(2)]; ad = t.nodes.new('ShaderNodeMath'); bp = t.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = kuch; bp.inputs['Distance'].default_value = .01
     for i, (q, d) in enumerate(zip(w, 'XZ')): q.bands_direction = d; q.inputs['Scale'].default_value = qat; t.links.new(c.outputs['Object'], q.inputs['Vector']); t.links.new(q.outputs['Fac'], ad.inputs[i])
     t.links.new(ad.outputs[0], bp.inputs['Height']); t.links.new(bp.outputs[0], b.inputs['Normal']); return m
-def kiyimlar(koylak, shim, oyoq_k, teri):
+def kiyimlar(koylak, shim, oyoq_k, teri, kalta_yeng=False, shorti=False, kamar=None):
     O = {}; j = J
     def fk(P):
         A = np.abs(P * [1, 1, 1]); A = np.stack([A[..., 0], P[..., 1], P[..., 2]], -1)
@@ -30,10 +30,25 @@ def kiyimlar(koylak, shim, oyoq_k, teri):
         q = qosh(kapsula(A, j['yelka'], j['tirsak'], .225, .2), kapsula(A, j['tirsak'], j['bilak'] * .93 + j['tirsak'] * .07, .2, .185), .05); d = qosh(d, q, .16)
         a, b = j['tirsak'], j['bilak']; u = (b - a) / np.linalg.norm(b - a); t = (A - a) @ u; L = np.linalg.norm(b - a); rr = np.linalg.norm(A - a - t[..., None] * u, axis=-1); d = np.minimum(d, np.maximum(rr - .205, np.abs(t - L * .95) - .055))   # manjet
         d = np.maximum(d, -(A[..., 2] + 3.12)); s = np.sin(A[..., 2] * 17 + A[..., 0] * 9) * .008 * sm((np.abs(A[..., 2] + 2.5) - .1) / .4); return d + s
+    yb, sb = j['yelka'] * .28 + j['tirsak'] * .72, -3.86; yu = (j['tirsak'] - j['yelka']) / np.linalg.norm(j['tirsak'] - j['yelka'])
+    fk0 = fk
+    if kalta_yeng:                             # yeng tirsakdan yuqorida kesiladi, cheti kengroq; qo'l alohida teri
+        def fk(P):
+            A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); t = (A - yb) @ yu; return np.maximum(qosh(fk0(P), kapsula(A, j['yelka'] * .6 + yb * .4, yb, .22, .262), .05), np.where(A[..., 0] > .5, t, -9))
+        def fq(P): A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); return np.maximum(qosh(kapsula(A, j['yelka'], j['tirsak'], .17, .15), kapsula(A, j['tirsak'], j['bilak'] * 1.04 - j['tirsak'] * .04, .155, .118), .05), -((A - yb) @ yu + .2))
+        O['qol_teri'] = haykal('qol_teri', fq, (-1.75, -.75, -3.35), (1.75, .95, -1.4), .025, teri)
+    if kamar: fk1 = fk; fk = lambda P: np.maximum(fk1(P), -(P[..., 2] + 2.90))   # ko'ylak shim ichiga
     O['koylak'] = haykal('koylak', fk, (-1.75, -.75, -3.25), (1.75, .95, -1.4), .03, koylak)
     def fs(P):
         A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); d = qosh(ell(A, (0, Y0, -3.02), (.52, .43, .36)), qosh(kapsula(A, j['son'], j['tizza'], .29, .235), kapsula(A, j['tizza'], j['toviq'] + [0, 0, .08], .235, .215), .06), .12)
         d = np.maximum(d, -(A[..., 2] + 4.62)); return d + np.sin(A[..., 2] * 22) * .006 * sm((-4.1 - A[..., 2]) / .3)
+    if shorti:
+        fs0 = fs
+        def fs(P): A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); return np.maximum(qosh(fs0(P), kapsula(A, j['son'], j['tizza'], .30, .315), .05), sb - A[..., 2])
+        def ff(P): A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); t = j['tizza']; return np.maximum(qosh(qosh(kapsula(A, j['son'], t, .22, .165), kapsula(A, t, j['toviq'] + [0, 0, .02], .165, .115), .06), ell(A, t * .7 + j['toviq'] * .3 + [0, .05, 0], (.165, .175, .3)), .08), A[..., 2] - sb - .25)
+        O['oyoq_teri'] = haykal('oyoq_teri', ff, (-.75, -.5, -4.95), (.75, .8, -3.5), .025, teri)
+        def fp(P): A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); return np.maximum(kapsula(A, j['tizza'], j['toviq'], .20, .15), np.abs(A[..., 2] - j['toviq'][2] - .13) - .13)
+        O['paypoq'] = haykal('paypoq', fp, (-.75, -.5, -4.95), (.75, .8, -4.3), .02, mato('paypoq', (.82, .82, .8), 120, .3))
     O['shim'] = haykal('shim', fs, (-.75, -.5, -4.75), (.75, .8, -2.5), .028, shim)
     def fo(P):
         A = np.stack([np.abs(P[..., 0]), P[..., 1], P[..., 2]], -1); t = j['toviq']; d = qosh(kapsula(A, t + [0, .06, -.1], (.33, Y0 - .5, -4.83), .2, .19), kapsula(A, t + [0, .02, -.12], t + [0, .0, .08], .19, .2), .08); return np.maximum(d, -(A[..., 2] - YER - .06))
@@ -53,8 +68,33 @@ def kiyimlar(koylak, shim, oyoq_k, teri):
     # yoqa va tugmalar
     N = 48; pr = [(.40, -1.66), (.455, -1.62), (.47, -1.54), (.445, -1.47), (.40, -1.49), (.38, -1.56)]; O['yoqa'] = obj('yoqa', [(r * math.cos(b), r * .98 * math.sin(b) + Y0 + .02, z - .06 * math.cos(b - math.pi / 2) * -1 * (-1)) for r, z in pr for b in np.linspace(0, 2 * math.pi, N, endpoint=False)], [[i * N + k, i * N + (k + 1) % N, (i + 1) * N + (k + 1) % N, (i + 1) * N + k] for i in range(len(pr) - 1) for k in range(N)], koylak); O['yoqa'].modifiers.new('s', 'SUBSURF').render_levels = 2
     from mathutils.bvhtree import BVHTree
-    bv = BVHTree.FromObject(O['koylak'], bpy.context.evaluated_depsgraph_get()); tm = mat('tugma', (.9, .87, .8), .3)[0]
-    for i in range(4):
+    if kamar:                                  # kamar: gavda kesimi bo'yicha halqa + to'qa + halqachalar
+        gr = bpy.context.evaluated_depsgraph_get(); gr.update(); bs = [BVHTree.FromObject(O[x], gr) for x in ('koylak', 'shim')]; zk = -2.90; N = 96; hal = []
+        for i in range(N):
+            b = 2 * math.pi * i / N; d = V((math.cos(b), math.sin(b), 0)); best = 0
+            for dz in (-.05, .0, .05):
+                for t in bs: h = t.ray_cast(V((0, Y0, zk + dz)) + d * .68, -d)[0]; best = max(best, (V((h.x, h.y - Y0, 0))).length if h else 0)
+            hal.append(best)
+        hal = np.array(hal); [hal.__setitem__(slice(None), (hal * 2 + np.roll(hal, 1) + np.roll(hal, -1)) / 4) for _ in range(4)]; km = mat('kamar', kamar, .4, Coat_Weight=.3)[0]; te = mat('toqa', (.75, .55, .2), .22, Metallic=1.)[0]
+        nq = lambda i, g, z: (math.cos(2 * math.pi * i / N) * (hal[i % N] + g), math.sin(2 * math.pi * i / N) * (hal[i % N] + g) + Y0, z); pr = [(-.03, -.062), (.022, -.066), (.034, -.052), (.034, .052), (.022, .066), (-.03, .062)]
+        O['kamar'] = obj('kamar', [nq(i, g, zk + z) for g, z in pr for i in range(N)], [[a * N + i, a * N + (i + 1) % N, (a + 1) * N + (i + 1) % N, (a + 1) * N + i] for a in range(5) for i in range(N)], km)
+        yb0 = Y0 - hal[72] - .045; L = []
+        def quti(x, y, z, a, b, c): return [(x + sx * a / 2, y + sy * b / 2, z + sz * c / 2) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        for x, z, a, c in ((-.11, 0, .03, .19), (.11, 0, .03, .19), (0, .08, .25, .03), (0, -.08, .25, .03), (.045, 0, .16, .02)): L.append(quti(x, yb0, zk + z, a, .035, c))
+        v, f = yuz.birlash(L); O['toqa'] = obj('toqa', v, f, te, False); w = O['toqa'].modifiers.new('b', 'BEVEL'); w.width = .009; w.segments = 3; L = []
+        for i in (62, 82, 48, 0, 34, 14, 24): p = np.array(nq(i, .045, zk)); b = 2 * math.pi * i / N; q_, f = quti(0, 0, 0, .02, .055, .2); L.append(([(p[0] + x * math.cos(b) - y * math.sin(b), p[1] + x * math.sin(b) + y * math.cos(b), p[2] + z) for x, y, z in q_], f))
+        v, f = yuz.birlash(L); O['halqacha'] = obj('halqacha', v, f, shim, False); w = O['halqacha'].modifiers.new('b', 'BEVEL'); w.width = .006; w.segments = 2
+    bv = BVHTree.FromObject(O['koylak'], bpy.context.evaluated_depsgraph_get())
+    if kalta_yeng:                             # polo yoqa: bo'yindan ko'krakka qayrilgan ikki qanot
+        N = 40; vs = []; bpy.data.objects.remove(O.pop('yoqa'))
+        for i in range(N + 1):
+            t = i / N; b = -math.pi / 2 + .16 + (2 * math.pi - .32) * t; old = min(t, 1 - t); uch = float(sm(1 - old / .13)); eni = .16 + .06 * uch
+            for k, (r_, z_) in enumerate(((.385, -1.60), (.40, -1.50), (.425, -1.475), (.45, -1.50))): vs.append((r_ * math.cos(b), r_ * .98 * math.sin(b) + Y0 + .02, z_ - .05 * uch))
+            for k in (.35, .7, 1.):
+                r_ = .45 + eni * k; b2 = b + (.10 if t < .5 else -.10) * uch * k * 1.5; x, y = r_ * math.cos(b2), r_ * .98 * math.sin(b2) + Y0 + .02; h = bv.ray_cast(V((x, y, -.6)), V((0, 0, -1)))[0]; z = (h.z if h else -1.7) + .028; vs.append((x, y, max(min(z + .02 * (1 - k), -1.50 - .02 * k), -1.60 - k * (.10 + .20 * uch))))
+        O['yoqa'] = obj('yoqa', vs, [[i * 7 + k, i * 7 + 7 + k, i * 7 + 8 + k, i * 7 + 1 + k] for i in range(N) for k in range(6)], koylak); w = O['yoqa'].modifiers.new('q', 'SOLIDIFY'); w.thickness = .024; w.offset = 0; O['yoqa'].modifiers.new('s', 'SUBSURF').render_levels = 2
+    tm = mat('tugma', (.9, .87, .8), .3)[0]
+    for i in range(2 if kalta_yeng else 3 if kamar else 4):
         z = -1.92 - .29 * i; h = bv.ray_cast(V((0, -3, z)), V((0, 1, 0)))[0]; bpy.ops.mesh.primitive_uv_sphere_add(radius=.042, location=h, scale=(1, .45, 1), segments=20, ring_count=10); b = bpy.context.object; bpy.ops.object.shade_smooth(); b.data.materials.append(tm); b.name = 'tugma%d' % i; O[b.name] = b
     return O
 # ---------- suyaklar ----------
@@ -97,11 +137,12 @@ def ogirlik(o, r, suyak, kes=.16, auto=False):
     if 's' in o.modifiers: o.modifiers.move(len(o.modifiers) - 1, 0)          # Armature Subdivision'dan oldin
 def suyakka(o, r, b):
     w = o.matrix_world.copy(); o.parent = r; o.parent_type = 'BONE'; o.parent_bone = b; B = r.data.bones[b]; o.matrix_parent_inverse = (r.matrix_world @ B.matrix_local @ M.Translation((0, B.length, 0))).inverted()
-def odam(koylak=(.10, .30, .52), shim=(.20, .15, .10), botinka=(.16, .055, .022), **k):
+def odam(koylak=(.10, .30, .52), shim=(.20, .15, .10), botinka=(.16, .055, .022), kalta_yeng=False, shorti=False, kamar=None, **k):
     O = yuz.qahramon(**k); bpy.data.objects.remove(O.pop('tana')); bpy.context.view_layer.update(); teri = O['bosh'].data.materials[0]; bosh = [n for n in O if n not in ('boyin', 'boshqaruv')]
-    K = kiyimlar(mato('koylak_m', koylak), mato('shim_m', shim, 90, .2), mat('botinka', botinka, .45, Coat_Weight=.15)[0], teri); r = skelet(); LR = lambda *a: [x + q for x in a for q in ('.L', '.R')]
+    K = kiyimlar(mato('koylak_m', koylak), mato('shim_m', shim, 90, .2), mat('botinka', botinka, .45, Coat_Weight=.15)[0], teri, kalta_yeng, shorti, kamar); r = skelet(); LR = lambda *a: [x + q for x in a for q in ('.L', '.R')]
     ogirlik(K['koylak'], r, ['tos', 'bel', 'kokrak'] + LR('yelka', 'qol1', 'qol2'), .2); ogirlik(K['shim'], r, ['tos'] + LR('son', 'boldir'), .16); ogirlik(K['botinka'], r, LR('tovon', 'uch'), .08); ogirlik(K['tag'], r, LR('tovon', 'uch'), .08); ogirlik(K['panja'], r, LR('kaft'), .1); ogirlik(K['yoqa'], r, ['kokrak', 'boyin'], .5)
-    for v in O['boyin'].data.vertices: pass
+    for n, b_, q_ in (('qol_teri', LR('yelka', 'qol1', 'qol2'), .2), ('oyoq_teri', LR('son', 'boldir'), .16), ('paypoq', LR('boldir', 'tovon'), .1), ('kamar', ['tos'], .1), ('halqacha', ['tos'], .1), ('toqa', ['tos'], .1)):
+        if n in K: ogirlik(K[n], r, b_, q_); n[-4:] == 'teri' and yuz.rangla(K[n], np.array([v.co[:] for v in K[n].data.vertices]))
     b = O['boyin']; m = b.modifiers.new('skelet', 'ARMATURE'); m.object = r; b.parent = r; b.modifiers.move(len(b.modifiers) - 1, 0); Z = np.array([v.co.z for v in b.data.vertices]); Z += TEP * sm((Z + 1.7) / .6); [setattr(v.co, 'z', z) for v, z in zip(b.data.vertices, Z)]; w1 = sm((Z + 1.68) / .2); w2 = sm((Z + 1.5) / .25)
     for n, w in (('kokrak', 1 - w1), ('boyin', w1 * (1 - w2)), ('bosh', w1 * w2)):
         g = b.vertex_groups.new(name=n); [g.add([i], float(x), 'REPLACE') for i, x in enumerate(w)]

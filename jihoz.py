@@ -43,6 +43,7 @@ def nay(yo, r, m=None, n=12, yopiq=False):     # yo'l bo'ylab naycha
     for i, p in enumerate(yo): s.points[i].co = (*p, 1); s.points[i].radius = 1 if np.isscalar(r) else r[i]
     o = bpy.data.objects.new('n', c); bpy.context.collection.objects.link(o); g = bpy.context.evaluated_depsgraph_get(); g.update(); d = bpy.data.meshes.new_from_object(o.evaluated_get(g)); bpy.data.objects.remove(o); q = bpy.data.objects.new('n', d); bpy.context.collection.objects.link(q); d.polygons.foreach_set('use_smooth', [True] * len(d.polygons)); m and d.materials.append(m); return q
 def bir(nom, L, joy=(0, 0, 0), bur=0., k=1.):  # qismlarni bitta obyektga yig'ish
+    if any(o.data.uv_layers for o in L) and not L[0].data.uv_layers: L[0].data.uv_layers.new(name='UVMap')      # join faqat birinchisidagi UV qatlamini saqlaydi
     for o in bpy.context.selected_objects: o.select_set(False)
     for o in L: o.select_set(True)
     bpy.context.view_layer.objects.active = L[0]; len(L) > 1 and bpy.ops.object.join(); o = L[0]; o.name = nom; o.select_set(False); o.location = joy; o.rotation_euler[2] = bur; o.scale = (k,) * 3; return o
