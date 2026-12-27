@@ -1,9 +1,30 @@
 {
  "nom": "sinov",
- "size": 360, "namuna": 8, "fps": 24,
- "mashina": 8, "daqiqa": 320,
+ "size": 360,
+ "namuna": 8,
+ "fps": 24,
+ "mashina": 8,
+ "daqiqa": 1,
  "kadrlar": [
-  {"id": "k1", "sahna": "sahnalar/koptok.py", "dan": 1, "gacha": 24},
-  {"id": "k2", "sahna": "sahnalar/koptok2.py", "dan": 1, "gacha": 24}
+  {
+   "id": "k1",
+   "sahna": "sahnalar/koptok.py",
+   "dan": 1,
+   "gacha": 24
+  },
+  {
+   "id": "k2",
+   "sahna": "sahnalar/koptok2.py",
+   "dan": 1,
+   "gacha": 24
+  },
+  {
+   "id": "k3",
+   "sahna": "sahnalar/yuz_sinov.py",
+   "dan": 1,
+   "gacha": 40,
+   "size": 540,
+   "namuna": 24
+  }
  ]
 }
