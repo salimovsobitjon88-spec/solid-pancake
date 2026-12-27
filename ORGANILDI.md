@@ -25,3 +25,9 @@ Jami: 61 ta. Navbatda: 182 ta.
 - `mato.py`: koʻylak ichkariga 1 sm surilgan nusxasi ustida osiladi, mato 5% kattaroq olinadi, ortiqchasi burma boʻladi. Natija bir marta hisoblanib `burma_*.npy` ga yoziladi, shuning uchun 8 ta mashinada bir xil chiqadi.
 - Shim alohida orol: qotiriladi va toʻsiq boʻladi. Yoqa, yelka, tugma chizigʻi va manjet ushlab turiladi.
 - Chetlarga qalinlik: Solidify 3,5 mm, keyin Subdivision.
+
+## Tabiat va koʻcha (28.12.2026)
+- **Koʻlmak (53665):** `namunalar/kolmak.py`. Uch holat: quruq, nam (rang 2 barobar toʻq, chegarasi keskin), suv (Roughness 0.02, normal tekis). Balandlik shovqinga OVERLAY bilan qoʻshiladi, suv chokka yigʻiladi.
+- **Oʻt (53370):** har bargga Translucent (yorugʻlik oʻtadi), rangi sal toʻyinganroq; pastda quruq barglar; Musgrave boʻyicha toʻp-toʻp sepiladi, 3-4 xil nusxa.
+- **Katta manzara (53384):** togʻ uch qatlam (oldi, oʻrta, orqa), odam boʻyi bilan masshtab tekshiriladi, mox normalning Z qiymatiga qarab tekis joyda chiqadi.
+- **Yorugʻlik (52975):** yorugʻlik 3 manba: HDRI, chiroq, yonuvchi sirt; aks sakrashi rang olib keladi.
