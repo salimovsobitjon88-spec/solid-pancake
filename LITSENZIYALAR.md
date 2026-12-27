@@ -13,3 +13,6 @@
 
 ## inson_asos (haqiqiy odam)
 Teri, koʻz, qosh, kiprik, tish, soch, kiyim, poyabzal: MakeHuman va hamjamiyat materiallari, CC0 1.0. Manba: github.com/abdulrehman043/humanforge (assets/human). Mualliflar roʻyxati: inson_asos/LICENSE.ASSETS.md. `male_casualsuit06` futbolkasidan yozuv olib tashlangan.
+
+## inson_asos/joy (mebel, CC BY 4.0: video tavsifida muallif koʻrsatiladi)
+Manba: KhronosGroup/glTF-Sample-Assets. SheenWoodLeatherSofa, DiffuseTransmissionPlant, LightsPunctualLamp: © Darmstadt Graphics Group. AnisotropyBarnLamp, ChairDamaskPurplegold: © Wayfair. SheenChair, DiffuseTransmissionTeacup: asl README ga qarang. HDR: Poly Haven, CC0.

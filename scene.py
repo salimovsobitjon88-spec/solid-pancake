@@ -1,11 +1,11 @@
-"""Erkak yurib keladi, to'xtaydi, qo'lini ko'ksiga qo'yib salom beradi"""
+"""Mehmonxona: erkak yurib keladi, to'xtaydi, salom beradi. Tezligi 1.25x"""
 import sys, os; sys.path[:0] = [p for p in (os.getcwd(), os.path.join(os.getcwd(), 'namunalar')) if os.path.isdir(p)]; sys.argv = ['t']
-from inson import *
+from joy import *
 try: from odamlar import ODAM
 except ImportError: from p1 import ODAM
 bpy.ops.wm.read_factory_settings(use_empty=True); m, O = inson(ODAM['erkak']); r = O['suyak']; r.location.z = -m['tag_z']; J = m['J']; TO = 66
-sc, c = yuz.studiya(1280, 720, 40); sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 144; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .4; sifat.yorug(sc, 'courtyard', .42, 120); sc.view_settings.use_white_balance = True; sc.view_settings.white_balance_temperature = 5900; sc.cycles.denoising_prefilter = 'ACCURATE'
-yurish(r, m, 1, 3, joy=(0, 0), yon=0., kuch=.92, tugash=TO); f1 = TO + 1
+sc, c = yuz.studiya(1280, 720, 40); sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 144; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .4; sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 4; sc.view_settings.use_white_balance = True; sc.view_settings.white_balance_temperature = 5900; sc.cycles.denoising_prefilter = 'ACCURATE'
+yurish(r, m, 1, 3, joy=(8, 13), yon=0., kuch=.92, tugash=TO); f1 = TO + 1
 for f in range(0, TO + 1):
     for n, fz in (('l', 0), ('r', 12)): sw = math.cos(2 * PI * ((f + fz) % 24 - 1.5) / 24); qol_osma(r, n, 2 + 19 * sw, 1 + f, .965 - .055 * max(0, -sw), .15, .30)
 xy = r.location.copy()
@@ -23,16 +23,11 @@ for f, k in ((1, mk), (24, mk), (27, dict(mk, koz_yum_L=1, koz_yum_R=1)), (30, m
 # jonli harakat: nafas, og'irlik, boshning mayda siljishi (mavjud kalitlar ustiga shovqin)
 for fr in range(f1 + 9, 145, 6):
     p = r.pose.bones['pelvis']; q = sm(np.clip((fr - f1 - 9) / 12, 0, 1)); p.location = p.bone.matrix_local.to_3x3().inverted() @ V((.05 * math.sin(fr / 17), 0, -.012 + .010 * math.sin(fr / 9))) * float(q); p.keyframe_insert('location', frame=fr)
-# yer: beton plita, choklari bilan
-pm, t, Bp = yangi('yer'); N = t.nodes.new; L = t.links.new; tc = N('ShaderNodeTexCoord').outputs['Object']; br = N('ShaderNodeTexBrick'); br.offset = .5; br.inputs['Scale'].default_value = 1.; br.inputs['Brick Width'].default_value = 6; br.inputs['Row Height'].default_value = 6; br.inputs['Mortar Size'].default_value = .035; br.inputs['Color1'].default_value = (.36, .30, .24, 1); br.inputs['Color2'].default_value = (.29, .245, .20, 1); br.inputs['Mortar'].default_value = (.07, .06, .05, 1); L(tc, br.inputs['Vector']); no = N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 1.6; no.inputs['Detail'].default_value = 12; no.inputs['Roughness'].default_value = .68; L(tc, no.inputs['Vector']); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'OVERLAY'; mx.inputs[0].default_value = .75; L(br.outputs[0], mx.inputs[6]); L(no.outputs[0], mx.inputs[7]); L(mx.outputs[2], Bp.inputs['Base Color']); Bp.inputs['Roughness'].default_value = .82; sifat._bump(t, Bp, [(no.outputs[0], .4, .08), (br.outputs[1], -.6, .05)], tc)
-bpy.ops.mesh.primitive_plane_add(size=900); bpy.context.object.data.materials.append(pm)
-z = m['koz'][1][0][2] - m['tag_z']; Y = xy.y
-for l in sc.objects:
-    if l.type == 'LIGHT':
-        k = l.name.split('.')[0]; l.location = V(l.location) * 5 + V((0, Y * .75, z)); l.data.size = 5 if k == 'asosiy' else 9; l.data.energy = {'asosiy': 5200, 'toldiruvchi': 160, 'kontur': 3400}[k]; l.data.color = {'asosiy': (1, .94, .86), 'toldiruvchi': (.88, .93, 1), 'kontur': (1, .92, .82)}[k]
+[bpy.data.objects.remove(l) for l in list(sc.objects) if l.type == 'LIGHT']; mehmonxona(sc)
+z = m['koz'][1][0][2] - m['tag_z']; Y = xy.y; X = xy.x; sc.view_settings.exposure = .05
+l = bpy.data.lights.new('yuz', 'AREA'); l.size = 9; l.energy = 700; l.color = (1, .93, .84); q = bpy.data.objects.new('yuz', l); q.location = (X - 13, Y - 15, z + 5); q.rotation_euler = (V((X, Y, z - 1)) - q.location).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(q)
 def kam(f, p, n, ln):
-    c.location = p; c.rotation_euler = (V(n) - V(p)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = ln; [c.keyframe_insert(q, frame=f) for q in ('location', 'rotation_euler')]; c.data.keyframe_insert('lens', frame=f); c.data.dof.focus_distance = (V((0, r.location.y, z)) - V(p)).length if f > 1 else (V((0, 0, z)) - V(p)).length; c.data.dof.keyframe_insert('focus_distance', frame=f)
-c.data.dof.use_dof = True; c.data.dof.aperture_fstop = .45
-kam(1, (7, Y - 40, z * .72), (0, -4, z * .56), 52); kam(f1, (5, Y - 32, z * .86), (0, Y, z * .72), 48); kam(f1 + 24, (3.5, Y - 21, z * .97), (0, Y, z * .90), 55); kam(144, (3, Y - 19, z * .98), (0, Y, z * .92), 60)
-sc.frame_set(1)
-# yangi koʻrinish: tolali soch
+    c.location = p; c.rotation_euler = (V(n) - V(p)).to_track_quat('-Z', 'Y').to_euler(); c.data.lens = ln; [c.keyframe_insert(q, frame=f) for q in ('location', 'rotation_euler')]; c.data.keyframe_insert('lens', frame=f); c.data.dof.focus_distance = (V((X, Y, z)) - V(p)).length if f > 1 else (V((8, 13, z)) - V(p)).length; c.data.dof.keyframe_insert('focus_distance', frame=f)
+c.data.dof.use_dof = True; c.data.dof.aperture_fstop = .40; c.data.clip_end = 3000; f2 = f1 + 24
+kam(1, (4, Y - 27, z * .80), (2, 6, z * .56), 34); kam(f1, (6, Y - 23, z * .90), (X - 2, Y, z * .74), 38); kam(f2, (6.5, Y - 17.5, z * .97), (X - .8, Y, z * .90), 46); kam(144, (6.2, Y - 15.5, z * .98), (X - .6, Y, z * .925), 48)
+tezlat(.8); sc.frame_end = 116; sc.frame_set(1)
