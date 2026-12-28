@@ -51,6 +51,7 @@ def kocha(sc, uzun=5, en=62., zp=0., sid=3, miqdor=.50, tuman=.00035):
         for i in range(uzun):
             e = R.choice([96, 120, 144]); k += 1; x = s * (en / 2 + 32); bino((x, yy + e, zp) if s < 0 else (x, yy, zp), -math.pi / 2 if s > 0 else math.pi / 2, e, R.randint(3, 5), RG[(k * 2 + sid) % 6], k, M) if s > 0 else bino((x, yy, zp), math.pi / 2, e, R.randint(3, 5), RG[(k * 2 + sid) % 6], k, M)
             yy += e + 1
+    jonli(en, zp, uzun, sid, M)
     # ko'cha oxiri: ko'ndalang binolar, havoda yengil tuman
     [bino((-150 + i * 101, yy + 60, zp), 0, 100, 4 + i % 2, RG[i], 40 + i, M) for i in range(3)]
     fonar(sc, [(s * (en / 2 + 5), -10 + j * 110 + (55 if s > 0 else 0), zp + 1.4) for s in (-1, 1) for j in range(5)], M)
@@ -61,6 +62,24 @@ def kocha(sc, uzun=5, en=62., zp=0., sid=3, miqdor=.50, tuman=.00035):
         for j in range(4): yj = -30 + j * 125 + (48 if s > 0 else 0); soyabon((s * (en / 2 + 31.), yj if s < 0 else yj + 44, zp + 34), math.pi / 2 if s < 0 else -math.pi / 2, 44, sm[(j + (s > 0)) % 3])
     tm = bpy.data.materials.new('tuman'); tm.use_nodes = True; t = tm.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumePrincipled'); v.inputs['Density'].default_value = tuman; v.inputs['Color'].default_value = (.80, .87, 1, 1); v.inputs['Anisotropy'].default_value = .45; ou = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(v.outputs[0], ou.inputs['Volume']); y = To(); y.q(-200, 200, -140, 1300, zp - 1, zp + 170, 0); y.ob('tuman', [tm], 0)
     return M
+def jonli(en, zp, uzun, sid, M):                   # dars 53651: binolar ulangan bo'lsa shahar tirik ko'rinadi - sim, quvur, konditsioner, quti, osma belgi
+    R = random.Random(sid + 77); t = To(); bx = en / 2 + 32; kul = mt('kul', (.17, .17, .16), .6, notekis=.5, olch=6); qo = mt('kabel', (.012, .012, .013), .6); zang = mt('quvur', (.10, .085, .075), .5, .4, notekis=.6, olch=5); Y1 = -50 + uzun * 118
+    for s in (-1, 1):
+        q = lambda a0, a1, y0, y1, z0, z1, m: t.q(*sorted((s * (bx - a1), s * (bx - a0))), y0, y1, zp + z0, zp + z1, m)      # a: devordan ko'cha tomonga masofa
+        y = -44.
+        while y < Y1:
+            q(.1, 1.2, y, y + 1.1, 3, 140, 2); [q(0, 1.4, y - .2, y + 1.3, z, z + .8, 1) for z in range(12, 138, 26)]; q(.2, 1.9, y, y + 1.1, 2, 3.2, 2)                                      # tarnov
+            if R.random() < .8: w = R.uniform(4, 6); q(.1, 1.6, y + 3, y + 3 + w, 14, 14 + w * 1.3, 0); q(.3, .7, y + 4, y + 4.4, 14 + w * 1.3, 38, 1)                            # elektr qutisi va kabel
+            for k in range(3):
+                if R.random() < .45: a = y + R.uniform(6, 30); z = 42 + k * 32 + 1.5; q(.3, 3.6, a, a + 8, z, z + 5.6, 0); q(3.6, 3.75, a + .8, a + 5.2, z + .7, z + 4.9, 1); q(.2, .6, a + 8.2, a + 8.5, z - 14, z + 3, 1); q(0, 3.4, a + .8, a + 1.2, z - .5, z, 1); q(0, 3.4, a + 6.8, a + 7.2, z - .5, z, 1)
+            y += R.uniform(38, 62)
+    t.ob('jonli', [kul, qo, zang], .08); cu = bpy.data.curves.new('sim', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .09; cu.bevel_resolution = 1; cu.materials.append(qo)
+    def sim(a, b, os): sp = cu.splines.new('POLY'); n = 14; sp.points.add(n - 1); [setattr(sp.points[i], 'co', (*[a[k] + (b[k] - a[k]) * i / (n - 1) for k in (0, 1)], a[2] + (b[2] - a[2]) * i / (n - 1) - os * 4 * (i / (n - 1)) * (1 - i / (n - 1)), 1)) for i in range(n)]
+    for i in range(int((Y1 + 40) / 46)):
+        y = -30 + i * 46
+        if R.random() < .75: y2 = y + R.uniform(-25, 25); z = R.uniform(74, 112); [sim((-bx + .5, y + d, zp + z - d), (bx - .5, y2 + d * 2, zp + z + R.uniform(-9, 9)), R.uniform(3, 7)) for d in (0, .8, 1.9)[:R.randint(1, 3)]]
+        for s in (-1, 1): sim((s * (bx - .4), y, zp + 40.6), (s * (bx - .4), y + 46, zp + 40.6), 1.1); sim((s * (bx - .5), y, zp + 39.9), (s * (bx - .5), y + 46, zp + 40.2), 1.8)
+    o = bpy.data.objects.new('sim', cu); bpy.context.scene.collection.objects.link(o)
 def fonar(sc, J, M):
     ch = mt('fonar', (1, .70, .40), nur=28.); t = To(); u = To()
     for x, y, z in J:

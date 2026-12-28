@@ -49,16 +49,21 @@ def tosh_mat():
     if 'poydevor' in bpy.data.materials: return bpy.data.materials['poydevor']
     m = J.mat('poydevor', rough=.85); t, N, L, B = _tugun(m); c = N('ShaderNodeTexCoord'); v = N('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value = 5; w = N('ShaderNodeTexVoronoi'); w.feature = 'DISTANCE_TO_EDGE'; w.inputs['Scale'].default_value = 5; r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (.16, .15, .14, 1); r.color_ramp.elements[1].color = (.44, .40, .35, 1); q = N('ShaderNodeMapRange'); q.inputs[2].default_value = .06; mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (.30, .28, .25, 1); s = N('ShaderNodeSeparateColor'); b = N('ShaderNodeBump'); b.inputs['Strength'].default_value = .8; b.inputs['Distance'].default_value = .04
     L(c.outputs['Object'], v.inputs[0]); L(c.outputs['Object'], w.inputs[0]); L(v.outputs[1], s.inputs[0]); L(s.outputs[0], r.inputs[0]); L(w.outputs[0], q.inputs[0]); L(q.outputs[0], mx.inputs[0]); L(r.outputs[0], mx.inputs[7]); L(mx.outputs[2], B.inputs['Base Color']); L(q.outputs[0], b.inputs['Height']); L(b.outputs[0], B.inputs['Normal']); return m
+def otmostka(x0, x1, y0, y1, eni=.8, h=.10):   # poydevor atrofidagi qiya beton, ingichka ariqcha bilan ajralgan (dars 53884)
+    v = [(x + a * d, y + b * d, z) for d, z in ((.012, -.05), (.012, h), (eni, .035), (eni, -.05)) for x, y, a, b in ((x0, y0, -1, -1), (x1, y0, 1, -1), (x1, y1, 1, 1), (x0, y1, -1, 1))]
+    o = bpy.data.objects.new('otmostka', bpy.data.meshes.new('otmostka')); bpy.context.collection.objects.link(o); o.data.from_pydata(v, [], [(4 * k + i, 4 * k + (i + 1) % 4, 4 * k + 4 + (i + 1) % 4, 4 * k + 4 + i) for k in range(3) for i in range(4)]); o.data.materials.append(J.mat('beton', (.36, .35, .33), .9)); return o
 def yogoch_uy(W=6.4, D=5., H=2.75, r=.115, tom=(.12, .022, .016), chiroq=0., ayvon=1.8, joy=(0, 0, 0), bur=0., k=1.):
     """old tomoni -y. chiroq>0: derazadan iliq nur. Bitta bosh obyekt (empty) qaytaradi, qismlari unga bog'langan"""
     Q, L = Xodalar(), []; F = .45; hq = r * 1.78; n = int(H / hq); T = F + r + (n - 1) * hq; R = W * .0 + D * .40; ch = .32
     ochiq = {'-y': [(-W * .30, 1.5, .85, 1.42), (W * .30, 1.5, .85, 1.42), (0, .95, 0, 2.1)], 'y': [(-W * .25, 1.2, .85, 1.42), (W * .25, 1.2, .85, 1.42)], 'x': [(0, 1.5, .85, 1.42)], '-x': [(0, 1.5, .85, 1.42)]}
     for y_ in ('-y', 'y', 'x', '-x'):
         s = -1 if y_[0] == '-' else 1; xb = 'x' in y_; l = (D if xb else W) / 2 + ch; c = s * (W if xb else D) / 2
-        for i in range(n):
+        for i in range(-1 if xb else 0, n):       # -1: poydevorga yarim botgan xoda (dars 53835)
             z = F + r + i * hq + (hq / 2 if xb else 0); iv = [(-l, l)]
             for u, w, z0, h in ochiq[y_]:
-                if F + z0 - r * .5 < z < F + z0 + h + r * .3: iv = [q for a, b in iv for q in ((a, min(b, u - w / 2)), (max(a, u + w / 2), b)) if q[1] - q[0] > .06]
+                if F + z0 - r * .5 < z < F + z0 + h + r * .3:
+                    if z0 and z - r * .5 > F + z0 + h - .18: w = w * (1 - 2 * math.asin(min(1, ((z - r * .5 - F - z0 - h + .18) / .18) ** 1.25)) / PI)   # ravoq burchagi ochiq qolmasin
+                    iv = [q for a, b in iv for q in ((a, min(b, u - w / 2)), (max(a, u + w / 2), b)) if q[1] - q[0] > .06]
             for a, b in iv: Q(*(((c, a, z), (c, b, z)) if xb else ((a, c, z), (b, c, z))), r)
         for u, w, z0, h in ochiq[y_]:
             o = eshik(w, h) if z0 == 0 else deraza(w, h, chiroq=chiroq); o.data.transform(M.Translation((0, 0, F + z0)) if True else M()); a = {'-y': 0, 'x': PI / 2, 'y': PI, '-x': -PI / 2}[y_]; o.data.transform(M.Translation((c, u, 0) if xb else (u, c, 0)) @ M.Rotation(a, 4, 'Z') @ M.Translation((0, -.06, 0))); L.append(o)
@@ -78,9 +83,9 @@ def yogoch_uy(W=6.4, D=5., H=2.75, r=.115, tom=(.12, .022, .016), chiroq=0., ayv
         for g in (1, -1): o = J.quti(.045, l + .05, .2, (0, 0, 0), tx, .008); o.data.transform(M.Translation((g * E / 2, y0 / 2, (zt + z0) / 2 + .02)) @ M.Rotation(a, 4, 'X')); L.append(o)
     L.append(J.nay([(-E / 2, 0, zt + .1), (E / 2, 0, zt + .1)], .085, tm)); L.append(J.quti(.5, .5, 1.5, (W * .24, .7, zt + .15), J.mat('gisht', (.42, .13, .08), .8), .02)); L.append(J.quti(.62, .62, .1, (W * .24, .7, zt + .92), J.mat('tosh', (.45, .44, .42), .85), .02))
     # poydevor, ayvon, zina
-    L += [J.quti(W + .5, D + .5, F, (0, 0, F / 2), tosh_mat(), .02)]; ya = -D / 2 - ayvon
+    L += [J.quti(W + .5, D + .5, F, (0, 0, F / 2), tosh_mat(), .02)]; ya = -D / 2 - ayvon; L.append(otmostka(-W / 2 - .25, W / 2 + .25, -D / 2 - .25 - (ayvon and ayvon + .0), D / 2 + .25))
     if ayvon:
-        L += [J.quti(W + .5, ayvon + .1, F - .08, (0, -D / 2 - .2 - ayvon / 2, F / 2 - .04), tosh_mat(), .02)]; nb = int(ayvon / .14); L += [J.quti(W + .6, .13, .05, (0, -D / 2 - .16 - i * .14, F - .02), tx, .006) for i in range(nb + 1)]
+        L += [J.quti(W + .47, ayvon + .1, F - .08, (0, -D / 2 - .2 - ayvon / 2, F / 2 - .04), tosh_mat(), .02)]; nb = int(ayvon / .14); L += [J.quti(W + .6, .13, .05, (0, -D / 2 - .16 - i * .14, F - .02), tx, .006) for i in range(nb + 1)]
         zq, zp = T - .02, F + 2.12; X = [-W / 2 - .1, -W * .17, W * .17, W / 2 + .1]
         for x in X: Q((x, ya, F), (x, ya, zp), .085)
         Q((-W / 2 - .45, ya, zp + .08), (W / 2 + .45, ya, zp + .08), .095); yo = ya - .45; b0, b1 = (0, yo, zp + .08), (0, -D / 2 - r, zp + .72); L.append(tunuka(V(b0) + V((0, 0, .08)), V(b1) + V((0, 0, .08)), E - .3, tm)); l = math.hypot(b1[1] - b0[1], b1[2] - b0[2]); o = J.quti(E - .3, l, .05, (0, 0, 0), tx, .005); o.data.transform(M.Translation((0, (b0[1] + b1[1]) / 2, (b0[2] + b1[2]) / 2 + .05)) @ M.Rotation(math.atan2(b1[2] - b0[2], b1[1] - b0[1]), 4, 'X')); L.append(o)
@@ -90,7 +95,7 @@ def yogoch_uy(W=6.4, D=5., H=2.75, r=.115, tom=(.12, .022, .016), chiroq=0., ayv
         for s in (0, 3):
             for z in (.18, .82): Q((X[s], ya, F + z), (X[s], -D / 2 - r, F + z), .045, 10)
             for i in range(1, 8): y = ya + (ayvon - r) * i / 8; Q((X[s], y, F + .18), (X[s], y, F + .82), .025, 8)
-    zy = ya - .15 if ayvon else -D / 2 - .25; L += [J.quti(W * .34 - .3, .32 * (3 - i), F / 3, (0, zy - .16 * (3 - i), F / 6 + i * F / 3), J.mat('tosh', (.45, .44, .42), .85), .02) for i in range(3)]
+    zy = ya - .15 if ayvon else -D / 2 - .25; L += [J.quti(W * .34 - .3, .32 * (3 - i), F / 3, (0, zy - .16 * (3 - i), F / 6 + i * F / 3), J.mat('tosh', (.45, .44, .42), .85), .02) for i in range(3)] + [J.quti(W * .34 - .24, .32 * (3 - i) + .06, .045, (0, zy - .16 * (3 - i) - .01, (i + 1) * F / 3 + .012), J.mat('zina_usti', (.33, .31, .28), .6), .012) for i in range(3)]   # usti chiqib turadi, ostida soya
     b = bpy.data.objects.new('yogoch_uy', None); bpy.context.collection.objects.link(b); b.location = joy; b.rotation_euler[2] = bur; b.scale = (k,) * 3
     for o in L + [Q.yasa()]: o.parent = b
     if chiroq:

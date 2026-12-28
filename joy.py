@@ -34,7 +34,7 @@ def yogoch(nom='pol', ranglar=((.16, .075, .032), (.30, .155, .070), (.42, .235,
         b.inputs['Color1'].default_value = (.62, .60, .58, 1); b.inputs['Color2'].default_value = (1.1, 1.08, 1.05, 1); b.inputs['Mortar'].default_value = (.10, .08, .07, 1); L(tc, b.inputs['Vector']); c = mix(c, b.outputs[0], 1., 'MULTIPLY'); bs.append((b.outputs[1], -.6, .03))
     L(c, B.inputs['Base Color']); L(mr(g2, .3, .7, yalt - .06, yalt + .14), B.inputs['Roughness']); sifat._bump(t, B, bs, tc); return m
 def boyoq(nom, rang, dag=.75, don=.12):
-    m, t, B, L, tc, sh, ra, mr, mix = _nod(nom); n = sh(.25, d=5); n2 = sh(14, d=3); L(mix(tuple(v * .94 for v in rang), rang, n), B.inputs['Base Color']); B.inputs['Roughness'].default_value = dag; sifat._bump(t, B, [(n, .15, .05), (n2, don, .012)], tc); return m
+    m, t, B, L, tc, sh, ra, mr, mix = _nod(nom); n = sh(.25, d=5); n2 = sh(14, d=3); L(mix(tuple(v * .94 for v in rang), rang, n), B.inputs['Base Color']); n3 = sh(.9, d=6); L(mr(n3, .35, .68, dag - .22, min(1, dag + .12)), B.inputs['Roughness']); sifat._bump(t, B, [(n, .15, .05), (n2, don, .012)], tc); return m
 def rasm_mt(nom, sid, pal):
     m, t, B, L, tc, sh, ra, mr, mix = _nod(nom); n = sh(.16, (1 + sid * .3, 1, 1.4), 3, .5, 1.5 + sid); L(ra(n, *[(.30 + .10 * i, c) for i, c in enumerate(pal)]), B.inputs['Base Color']); B.inputs['Roughness'].default_value = .7; return m
 def parda(x, y0, y1, z0, z1, mt, sid=0, n=220, burma=.45, soni=9):

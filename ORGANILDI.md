@@ -56,3 +56,15 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Topologiya (53349):** halqalar boʻgʻimga tik, tirsak va tizzada zichroq, koʻz va ogʻiz atrofida aylana. Oʻtkir qirra: Crease 1.
 - **Kamera (53669, usul bepul):** kamera boshning oʻziga emas, yonidagi nishonga qaraydi; tezlik bir xil boʻlmaydi: tez kirish, toʻxtash, yana tezlanish.
 - **Mebel (53709, 53744, 53715):** eshiklar orasida tirqish, qirralarda faska, tekstura tolasi detal boʻylab.
+
+## 28-dekabr: xona va yogʻoch uy darslari (nutqi boshidan oxirigacha oʻqildi)
+- **Reja boʻyicha devor (53696, 53737):** aniq oʻlchamda extrude, ichki yuz va takror nuqta qolmasin; deraza osti va usti alohida boʻlak; devor, pol, shift alohida toʻplamda.
+- **Xona materiallari (53752, 53758):** boʻyalgan devor bir tekis yaltiramaydi: shovqin -> Roughness, kuchsiz bump (joy.boyoq ga qoʻshildi). Yogʻoch pol: bitta tekstura, Specular uchun keskin, Bump uchun yumshoq alohida rampa. Avval boʻsh xona yoritiladi, keyin material, keyin mebel.
+- **Xoda (53821, 53823):** uzunligi 6-12 m, diametri 220-250 mm; ostida oʻyiq, xodalar orasida soya chizigʻi qoladi; har xodaning tolasi va uchi boshqacha; uzunroq xoda choʻzilmaydi, tekstura qayta yotqiziladi.
+- **Srub (53835, 53837):** tutash devorlar yarim xoda siljiydi; eng pastki qator yarim xoda; chiqib turgan uchda oʻyma kesim.
+- **Ikkinchi qavat, tom (53848, 53856, 53858, 53871):** peshtoq xodalari tom qiyaligi boʻyicha bisect bilan kesiladi (boolean emas); taxta 150x50 mm, qirrasida faska, aks holda uzoqdan taxtalar qoʻshilib ketadi; zina usti sal chiqib turadi, ostida soya; koʻzgudan keyin normallar qayta hisoblanadi.
+- **Tunuka tom (53877):** profil + har ~35 sm da kichik zina; balandligi ataylab oshiriladi, uzoqdan bilinsin.
+- **Otmostka, romlar (53884, 53891):** poydevor atrofida 1 m, tashqariga qiya, poydevordan ingichka ariqcha bilan ajralgan; teshik derazadan kattaroq, oraliqni qalinligi bor nalichnik yopadi; Boolean dan keyin teshik ichidagi yuzlar oʻchiriladi, soyalash buzilmaydi.
+- **Yakun (53897):** HDRI + alohida quyosh (HDRI oʻzi aniq soya bermaydi), Shadow Catcher yer, Medium High Contrast, kaustika oʻchiq, kuchsiz AO.
+- **Quyun (53565):** Object koordinata -> LENGTH (Z siz) = silindr, balandlikka bogʻliq radius = voronka, shovqin Z boʻyicha buraladi. Qoʻshildi: pastki chang halqasi, mayda qum donadorligi, rang shovqindan; Cycles da Volume bounces 2-3, qadam kichraysa sifat oshadi. Hajm qutisi yer bilan bir tekislikda turmasin, dogʻ chiqadi.
+- **Samolyot modellash (52981):** reference uch tomondan, 0,3 shaffof, tanlanmaydigan; tana 16 qirrali aylana + extrude; qanot asosi va oyna romi Shrinkwrap (Target Normal Project) bilan yopishadi; panel choki: bevel + normal boʻyicha ichkariga ikki marta extrude; bolt va panjara: Array + Curve; sim, quvur: Bezier + bevel depth.
