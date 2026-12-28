@@ -26,3 +26,4 @@ for fonar_k in sc.objects:
     if fonar_k.type == 'LIGHT' and fonar_k.name.startswith('fonar'): fonar_k.data.energy *= .55
 l = bpy.data.lights.new('yuz', 'AREA'); l.size = 6; l.energy = 680; l.color = (1, .82, .62); q = bpy.data.objects.new('yuz', l); ct = (h1 + h2) / 2; u = h2 - h1; u.z = 0; u.normalize(); nn = V((u.y, -u.x, 0)); nn = nn if nn.y < 0 else -nn; q.location = ct + nn * 10 + V((0, 0, 4.5)); q.rotation_euler = (ct - q.location).to_track_quat('-Z', 'Y').to_euler(); q.visible_camera = False; sc.collection.objects.link(q)
 sc.frame_end = TO; sc.frame_set(1)
+sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure += 0.15      # haqiqiy videoga solishtirib: kontrast va yorug'lik

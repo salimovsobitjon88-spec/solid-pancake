@@ -75,13 +75,23 @@ def koz(m, O, rang='brown', r=None):
     yuz.kalit(o, K, P)
     for q in o.data.shape_keys.key_blocks[1:]: q.slider_min = -1.; q.value = 0
     return o
+def bukilma(m, o):                                 # haqiqiy videodagidek burma joylari: tirsak ichi, qo'ltiq, yelka boshi, bel, tizza, to'piq. b_al = suyak bo'ylab, b_ay = aylana, b_ku = kuch
+    J = m['J']; X = np.empty(len(o.data.vertices) * 3); o.data.vertices.foreach_get('co', X); X = X.reshape(-1, 3); n = len(X); al = np.zeros(n); ay = np.zeros(n); ku = np.zeros(n); eng = np.full(n, 1e9)
+    for s in 'lr':
+        for a, b, mk in (('shoulder', 'elbow', ((0., .9, .55), (1., 1.1, 1.))), ('elbow', 'hand', ((0., 1.1, 1.), (1., .55, .7))), ('upper-leg', 'knee', ((0., .9, .7), (1., 1., .8))), ('knee', 'ankle', ((0., 1., .8), (1., 1.1, 1.)))):
+            if f'{s}-{a}' not in J or f'{s}-{b}' not in J: continue
+            A_, B_ = np.array(J[f'{s}-{a}'], float), np.array(J[f'{s}-{b}'], float); d = B_ - A_; L_ = np.linalg.norm(d); d /= L_; q = X - A_; t = q @ d; tc = np.clip(t, 0, L_); r_ = np.linalg.norm(q - tc[:, None] * d, axis=1); w = r_ < eng; eng[w] = r_[w]; u = np.cross(d, [0, 1., 0]); u /= np.linalg.norm(u) + 1e-9; v = np.cross(d, u); al[w] = t[w]; ay[w] = np.arctan2(q[w] @ u, q[w] @ v); k = np.zeros(n)
+            for tt, en, kc in mk: k = np.maximum(k, kc * np.exp(-((t - tt * L_) / en) ** 2))
+            ku[w] = k[w] * (np.clip((1.45 - r_[w]) / .55, 0, 1) if a in ('shoulder', 'elbow') else np.clip((1.3 - r_[w]) / .4, 0, 1)) * np.clip((np.abs(X[w, 0]) - .35) / .7, 0, 1)
+    for nm, v in (('b_al', al), ('b_ay', ay), ('b_ku', ku)): a = o.data.attributes.new(nm, 'FLOAT', 'POINT'); a.data.foreach_set('value', v.astype(np.float32))
 def toqima(m, k=1.):                              # mato to'qimasi: ip notekisligi (zig'ir), mayda g'ijim; asl koordinatada, kiyim bilan birga yuradi
     t = m.node_tree; N, L = t.nodes.new, t.links.new; B = t.nodes['Principled BSDF']; c = asl_c(t)
     def ip(sx, sy, sz, det=2, sc=1.): p = N('ShaderNodeMapping'); p.inputs['Scale'].default_value = (sx, sy, sz); L(c, p.inputs[0]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = sc; n.inputs['Detail'].default_value = det; L(p.outputs[0], n.inputs[0]); return n.outputs[0]
     def ar(op, a, b): q = N('ShaderNodeMath'); q.operation = op; [(L(w, q.inputs[i]) if hasattr(w, 'links') else setattr(q.inputs[i], 'default_value', w)) for i, w in enumerate((a, b))]; return q.outputs[0]
     bo, en, gj, dg = ip(95, 95, 5), ip(6, 6, 95), ip(1, 1, .7, 4, 2.6), ip(1, 1, 1, 3, .9); y = ar('ADD', ar('MULTIPLY', bo, .5), ar('MULTIPLY', en, .5)); v = ar('ADD', ar('MULTIPLY', ar('SUBTRACT', y, .5), 1.5 * k), ar('ADD', ar('MULTIPLY', ar('SUBTRACT', dg, .5), .35), 1.))
+    at = lambda n_: (lambda q: (setattr(q, 'attribute_name', n_), q.outputs['Fac'])[1])(N('ShaderNodeAttribute')); cb = N('ShaderNodeCombineXYZ'); L(ar('MULTIPLY', at('b_al'), 2.6), cb.inputs[0]); L(ar('MULTIPLY', ar('COSINE', at('b_ay'), 0), .55), cb.inputs[1]); L(ar('MULTIPLY', ar('SINE', at('b_ay'), 0), .55), cb.inputs[2]); bn = N('ShaderNodeTexNoise'); bn.inputs['Scale'].default_value = 1.; bn.inputs['Detail'].default_value = 1.5; bn.inputs['Distortion'].default_value = .5; L(cb.outputs[0], bn.inputs[0]); br = ar('SUBTRACT', 1., ar('MULTIPLY', ar('ABSOLUTE', ar('SUBTRACT', bn.outputs[0], .5), 0), 5.)); br = ar('MULTIPLY', ar('MAXIMUM', br, 0.), at('b_ku'))      # qirrali burma
     s = B.inputs['Base Color'].links[0].from_socket; h = N('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = .88; L(s, h.inputs['Color']); L(v, h.inputs['Value']); L(h.outputs[0], B.inputs['Base Color']); old = B.inputs['Normal'].links; pr = old[0].from_socket if old else None
-    for hh, st, d in ((gj, .55, .05), (y, .7, .006)): b = N('ShaderNodeBump'); b.inputs['Strength'].default_value = st; b.inputs['Distance'].default_value = d; L(hh, b.inputs['Height']); pr and L(pr, b.inputs['Normal']); pr = b.outputs[0]
+    for hh, st, d in ((br, .75, .16), (gj, .55, .05), (y, .7, .006)): b = N('ShaderNodeBump'); b.inputs['Strength'].default_value = st; b.inputs['Distance'].default_value = d; L(hh, b.inputs['Height']); pr and L(pr, b.inputs['Normal']); pr = b.outputs[0]
     L(pr, B.inputs['Normal']); B.inputs['Sheen Weight'].default_value = .25; B.inputs['Sheen Roughness'].default_value = .5; B.inputs['Roughness'].default_value = .88
 def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
     p = PRX[tur, nom]; m, t, B = yangi(nom); L = t.links.new; g = rasm(t, p['texture']); s = g.outputs[0]
@@ -103,7 +113,7 @@ def inson(X):
     rg = np.random.default_rng(X.get('sid', 7)); mk = dict(X['m']); q_ = X.get('asim', 1.); mk['nishon'] = list(mk.get('nishon', ())) + [(f"asym/asym-{n}-{rg.integers(1, k + 1)}-{rg.choice(['l', 'r'])}", q_ * rg.uniform(.25, .5)) for n, k in (('brown', 2), ('cheek', 2), ('eye', 8), ('jaw', 3), ('mouth', 2), ('nose', 4), ('temple', 2), ('ear', 4))]
     m = bogim(belgi(model(tabiiy=True, **mk))); __import__('mimik_v').shakllar(m); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
-        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); n[:5] != 'shoes' and toqima(O[n].data.materials[0]); burmali(m, O[n], n); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); n[:5] != 'shoes' and (bukilma(m, O[n]), toqima(O[n].data.materials[0])); burmali(m, O[n], n); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
     for n in X.get('kiy', ()) if X.get('oyoq_yop') else ():
         if n[:5] == 'shoes': b = bmesh.new(); b.from_mesh(O[n].data); zt = m['J']['l-ankle'][2] + .35; bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > zt], context='VERTS'); b.to_mesh(O[n].data); b.free()     # shim ichidagi paypoq
     if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())
