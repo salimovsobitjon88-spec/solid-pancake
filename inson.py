@@ -75,6 +75,14 @@ def koz(m, O, rang='brown', r=None):
     yuz.kalit(o, K, P)
     for q in o.data.shape_keys.key_blocks[1:]: q.slider_min = -1.; q.value = 0
     return o
+def toqima(m, k=1.):                              # mato to'qimasi: ip notekisligi (zig'ir), mayda g'ijim; asl koordinatada, kiyim bilan birga yuradi
+    t = m.node_tree; N, L = t.nodes.new, t.links.new; B = t.nodes['Principled BSDF']; c = asl_c(t)
+    def ip(sx, sy, sz, det=2, sc=1.): p = N('ShaderNodeMapping'); p.inputs['Scale'].default_value = (sx, sy, sz); L(c, p.inputs[0]); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = sc; n.inputs['Detail'].default_value = det; L(p.outputs[0], n.inputs[0]); return n.outputs[0]
+    def ar(op, a, b): q = N('ShaderNodeMath'); q.operation = op; [(L(w, q.inputs[i]) if hasattr(w, 'links') else setattr(q.inputs[i], 'default_value', w)) for i, w in enumerate((a, b))]; return q.outputs[0]
+    bo, en, gj, dg = ip(95, 95, 5), ip(6, 6, 95), ip(1, 1, .7, 4, 2.6), ip(1, 1, 1, 3, .9); y = ar('ADD', ar('MULTIPLY', bo, .5), ar('MULTIPLY', en, .5)); v = ar('ADD', ar('MULTIPLY', ar('SUBTRACT', y, .5), 1.5 * k), ar('ADD', ar('MULTIPLY', ar('SUBTRACT', dg, .5), .35), 1.))
+    s = B.inputs['Base Color'].links[0].from_socket; h = N('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value = .88; L(s, h.inputs['Color']); L(v, h.inputs['Value']); L(h.outputs[0], B.inputs['Base Color']); old = B.inputs['Normal'].links; pr = old[0].from_socket if old else None
+    for hh, st, d in ((gj, .55, .05), (y, .7, .006)): b = N('ShaderNodeBump'); b.inputs['Strength'].default_value = st; b.inputs['Distance'].default_value = d; L(hh, b.inputs['Height']); pr and L(pr, b.inputs['Normal']); pr = b.outputs[0]
+    L(pr, B.inputs['Normal']); B.inputs['Sheen Weight'].default_value = .25; B.inputs['Sheen Roughness'].default_value = .5; B.inputs['Roughness'].default_value = .88
 def rasmli(tur, nom, tus=None, dag=.8, shaffof=False, nm=1., yalt=.3, tukli=0.):
     p = PRX[tur, nom]; m, t, B = yangi(nom); L = t.links.new; g = rasm(t, p['texture']); s = g.outputs[0]
     if tus: x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*tus, 1); L(s, x.inputs[6]); s = x.outputs[2]
@@ -95,7 +103,7 @@ def inson(X):
     rg = np.random.default_rng(X.get('sid', 7)); mk = dict(X['m']); q_ = X.get('asim', 1.); mk['nishon'] = list(mk.get('nishon', ())) + [(f"asym/asym-{n}-{rg.integers(1, k + 1)}-{rg.choice(['l', 'r'])}", q_ * rg.uniform(.25, .5)) for n, k in (('brown', 2), ('cheek', 2), ('eye', 8), ('jaw', 3), ('mouth', 2), ('nose', 4), ('temple', 2), ('ear', 4))]
     m = bogim(belgi(model(tabiiy=True, **mk))); __import__('mimik_v').shakllar(m); O = {}; r = O['suyak'] = suyak(m); yop = set()
     for n in X.get('kiy', ()):
-        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); burmali(m, O[n], n); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
+        qism(m, O, 'clothes', n, rasmli('clothes', n, X.get('tus', {}).get(n), tukli=.15), r); X['m'].get('erkak', 1.) > .5 and n[:5] != 'shoes' and koks_tekis(m, O[n]); asl_(O[n]); n[:5] != 'shoes' and toqima(O[n].data.materials[0]); burmali(m, O[n], n); d = PRX['clothes', n].get('deleteVerts') or []; [yop.update(range(a, b + 1)) for a, b in d]
     for n in X.get('kiy', ()) if X.get('oyoq_yop') else ():
         if n[:5] == 'shoes': b = bmesh.new(); b.from_mesh(O[n].data); zt = m['J']['l-ankle'][2] + .35; bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > zt], context='VERTS'); b.to_mesh(O[n].data); b.free()     # shim ichidagi paypoq
     if X.get('oyoq_yop'): J = m['J']; zz = J['l-knee'][2] + (J['l-upper-leg'][2] - J['l-knee'][2]) * .8; yop.update(np.where((m['B'][:13380, 2] < zz) & (np.abs(m['B'][:13380, 0]) < J['l-ankle'][0] + 1.2))[0].tolist())
@@ -110,7 +118,7 @@ def inson(X):
         k, t, Bq = yangi(n); g = rasm(t, PRX[tur, n]['texture']); Bq.inputs['Base Color'].default_value = (*c, 1); Bq.inputs['Roughness'].default_value = .55; Bq.inputs['Specular IOR Level'].default_value = .2; e = t.nodes.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.use_clamp = True; e.inputs[1].default_value = X.get('qz', 1.) if tur == 'eyebrows' else 1.; t.links.new(g.outputs[1], e.inputs[0]); t.links.new(e.outputs[0], Bq.inputs['Alpha']); q = qism(m, O, tur, n, k, r, True, 1)[0]; q.visible_shadow = tur != 'eyebrows'
     if 'soqol' in X: soqol(m, O, sifat.soch_mat(X.get('smel', X['mel']), .25, 'soqol_m'), **X['soqol']); [bogla(O[k], m, r) for k in O if 'soqol' in k]
     if X.get('tola'):
-        import tola; hm = sifat.soch_mat(X['mel'], X.get('qiz', .35)); q = next(n for n in hm.node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED'); 'oq' in X and (setattr(q, 'parametrization', 'COLOR'), setattr(q.inputs['Color'], 'default_value', (*X['oq'], 1))); tola.farqli(m, O, hm, **X.get('to', {})) if X['tola'] == 'farqli' else tola.tolali(m, O, X['tola'], hm, **X.get('to', {}))
+        import tola; hm = sifat.soch_mat(X['mel'], X.get('qiz', .35)); q = next(n for n in hm.node_tree.nodes if n.type == 'BSDF_HAIR_PRINCIPLED'); 'oq' in X and (setattr(q, 'parametrization', 'COLOR'), setattr(q.inputs['Color'], 'default_value', (*X['oq'], 1))); getattr(tola, X['tola'])(m, O, hm, **X.get('to', {})) if X['tola'] in ('farqli', 'erkakcha') else tola.tolali(m, O, X['tola'], hm, **X.get('to', {}))
     if X.get('hsoch') and not X.get('tola'):
         n = X['hsoch']; hr = X.get('hr', (.10, .065, .045)); k = rasmli('hair', n, hr, .58, True, 1., .22); q = qism(m, O, 'hair', n, k, r, False, 1)[0]
         z = k.node_tree; b = z.nodes['Principled BSDF']; b.inputs['Anisotropic'].default_value = .6; b.inputs['Subsurface Weight'].default_value = 0; ad = z.nodes.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.use_clamp = True; ad.inputs[1].default_value = 1.5; ad.inputs[2].default_value = -.15; al = b.inputs['Alpha'].links[0].from_socket; z.links.new(al, ad.inputs[0]); z.links.new(ad.outputs[0], b.inputs['Alpha'])

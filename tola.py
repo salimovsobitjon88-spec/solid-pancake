@@ -69,3 +69,26 @@ def farqli(m, O, hm, soni=60000, uz=3.0, rad=.0012, farq=.18, tolqin=.035, hajm=
     ci = rng.choice(k, k // 70, replace=False); _, j = cKDTree(C[ci, K // 2]).query(C[:, K // 2]); w = (.5 * sm(t * 1.2 - .15) * rng.uniform(.3, 1.1, (k, 1)))[..., None]; C = C * (1 - w) + (C[ci][j] + (C[:, :1] - C[ci][j][:, :1]) * .45) * w   # tutamlar
     f = rng.uniform(0, 6.3, (len(ci), 3))[j]; sl = t[None] * uz; C += tolqin * (sm(t * 1.5 - .3))[None, :, None] * np.stack([np.sin(sl * 4.2 + f[:, :1]), np.cos(sl * 3.7 + f[:, 1:2]), 0 * sl + 0 * f[:, :1]], -1); C += (t ** 1.2)[None, :, None] * rng.normal(0, .022, (k, 1, 3)); y = rng.random(k) < .015; C[y] += (t ** 2)[None, :, None] * rng.normal(0, .06, (y.sum(), 1, 3))
     O['sochlar'] = sifat.tolalar('sochlar', C, rad * np.interp(t, [0, .7, 1], [1, .95, .25]), hm); return C
+def erkakcha(m, O, hm, soni=60000, uz=.80, yon_uz=.17, rad=.0013, farq=-.30, sid=5, K=14, ng=2600):   # zamonaviy erkak sochi: yoni kalta va pastga qarab kaltalashadi, tepasi uzunroq, bir yonga va orqaga taralgan, chakka chizig'i yumaloq
+    rng = np.random.default_rng(sid); e = m['koz'][1][0]; B = m['B'][:13380]; F = [f for f, g in zip(m['F'], m['G']) if g == 'body']; bv = BVHTree.FromPolygons([V(x) for x in B], F); H = B[B[:, 2] > e[2]]; cy = (H[:, 1].min() + H[:, 1].max()) / 2; tz = H[:, 2].max() - e[2]
+    chiz = lambda az: np.interp(az, [0, 14, 28, 42, 54, 64, 74, 84, 96, 108, 130, 180], np.array([.60, .625, .64, .56, .36, .12, -.12, -.20, .0, -.12, -.50, -.66]) * tz / 1.06)
+    tri = np.array([t for f in F for t in ((f[0], f[1], f[2]), (f[0], f[2], f[3]))[:len(f) - 2] if B[f[0], 2] > e[2] - 1.1 and abs(B[f[0], 0]) < 1.]); T = B[tri]; nr = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); ar = np.linalg.norm(nr, axis=1)
+    def ildiz(k):
+        i = rng.choice(len(T), k * 5, p=ar / ar.sum()); u, v = rng.random((2, len(i))); q = u + v > 1; u[q], v[q] = 1 - u[q], 1 - v[q]; p = T[i, 0] + u[:, None] * (T[i, 1] - T[i, 0]) + v[:, None] * (T[i, 2] - T[i, 0]); az = np.degrees(np.arctan2(np.abs(p[:, 0]), -(p[:, 1] - cy))); w = .035 * np.sin(np.degrees(np.arctan2(p[:, 0], 1)) * .35 + 1) * (az < 50)
+        d = p[:, 2] - e[2] - chiz(az) - w; ehtimol = sm((d + .02) / .13); return p[(rng.random(len(p)) < ehtimol) & (np.abs(p[:, 0]) < .80)][:k]          # chiziqda siyrak, ichkarida zich
+    G = ildiz(ng); n = len(G); z0 = (G[:, 2] - e[2]) / tz; az = np.degrees(np.arctan2(np.abs(G[:, 0]), -(G[:, 1] - cy))); tepa = sm((z0 - .46) / .34); mrk = sm((z0 - .60) / .36) * (1 - .55 * sm((np.abs(G[:, 0]) - .28) / .35)); L = (yon_uz * (.35 + .9 * sm((z0 + .5) / .9)) * (1 - tepa) + uz * tepa * (.22 + .78 * np.maximum(mrk, .55 * sm((cy - .35 - G[:, 1]) / .3))) * (1 - .55 * sm((G[:, 1] - cy + .05) / .6))) * rng.uniform(.85, 1.08, n); st = L / (K - 1)
+    old = sm((cy + .1 - G[:, 1]) / .6); yn = np.clip((G[:, 0] - farq) / .16, -1, 1); no0 = np.array([bv.find_nearest(V(x))[1] for x in G]); tar = np.stack([yn * np.where(yn > 0, .50, .45), .72 + .3 * (1 - old), -.35 * (1 - old) - .08 - .5 * (1 - mrk)], 1) * tepa[:, None] + np.stack([0 * z0, .45 + 0 * z0, -1. + 0 * z0], 1) * (1 - tepa)[:, None]; tar /= np.linalg.norm(tar, axis=1, keepdims=True)
+    kot = .50 * tepa * (.35 + .8 * old) + .14 * (1 - tepa); pesh = sm((cy - .30 - G[:, 1]) / .35) * tepa; v = tar + no0 * (kot * 1.9)[:, None] + np.stack([0 * z0, -.10 * pesh, 1.5 * pesh], 1); v /= np.linalg.norm(v, axis=1, keepdims=True); X = np.zeros((n, K, 3)); X[:, 0] = G; cur = G.copy(); off = .02 + .085 * tepa * (.3 + .7 * mrk) * rng.uniform(.5, 1.2, n); lim = off + .05 + tepa * (.02 + .15 * old * mrk) + .20 * sm((cy - .30 - G[:, 1]) / .35) * tepa * rng.uniform(.7, 1.1, n)
+    for j in range(1, K):
+        v = v * .84 + tar * .16 + np.array([0, 0, -.05]) * tepa[:, None]; v /= np.linalg.norm(v, axis=1, keepdims=True); cur = cur + v * st[:, None]; of = off * min(1, j / 3)
+        for i in range(n):
+            c, no, _, d = bv.find_nearest(V(cur[i])); ic = (V(cur[i]) - c).dot(no)
+            if ic < of[i]: cur[i] = np.array(c + no * of[i])
+            elif ic > lim[i] and j > 2: cur[i] = np.array(c + no * (lim[i] + (ic - lim[i]) * .2))
+        q = cur - X[:, j - 1]; v = v * .5 + .5 * q / (np.linalg.norm(q, axis=1, keepdims=True) + 1e-9)
+        X[:, j] = cur
+    for _ in range(2): X[:, 1:-1] = X[:, 1:-1] * .5 + (X[:, 2:] + X[:, :-2]) * .25
+    R = ildiz(soni); k = len(R); t = np.linspace(0, 1, K); dd, ii = cKDTree(G * np.array([1, 1, 1.3])).query(R * np.array([1, 1, 1.3]), 4); w = 1 / (dd + .012) ** 2 * rng.uniform(.3, 1.7, dd.shape); w /= w.sum(1, keepdims=True); D = X - X[:, :1]; C = R[:, None] + (D[ii] * w[:, :, None, None]).sum(1); tp = sm(((R[:, 2] - e[2]) / tz - .50) / .26)
+    ci = rng.choice(k, k // 90, replace=False); _, j = cKDTree(C[ci, K // 2]).query(C[:, K // 2]); w = (.62 * sm(t * 1.3 - .2) * rng.uniform(.3, 1.1, (k, 1)) * tp[:, None])[..., None]; C = C * (1 - w) + (C[ci][j] + (C[:, :1] - C[ci][j][:, :1]) * .35) * w
+    f = rng.uniform(0, 6.3, (len(ci), 2))[j]; C += (.030 * tp[:, None] * sm(t * 1.4 - .1))[..., None] * np.stack([np.sin(t * 5 + f[:, :1]), 0 * t + 0 * f[:, :1], np.cos(t * 4 + f[:, 1:2])], -1); C += (t ** 1.3)[None, :, None] * rng.normal(0, 1, (k, 1, 3)) * (.008 + .022 * tp)[:, None, None]
+    O['sochlar'] = sifat.tolalar('sochlar', C, rad * np.interp(t, [0, .7, 1], [1, .9, .25]), hm); return C
