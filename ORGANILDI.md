@@ -87,3 +87,10 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Fantaziya manzara (53414):** avval qoʻpol shakl va kamera, keyin detal; 512 namuna, Noise Threshold 0,01; oʻt, barg, pechak va tuman pardalari oxirida.
 - **Choʻl va togʻ (53463, 53428, kadrlaridan):** qoya qiyaligi boʻyicha ikki material; zulmatda bitta koʻk nur, tuman va simlar chuqurlik beradi. Geometry Nodes shahar (53321): Grid + tasodifiy balandlik.
 - **Mashina (54058, 54460):** toʻrt tomondan chizma, tanlanmaydigan; tag qismi qirradan extrude; qalinlik Solidify bilan emas, chetni ichkariga qayirib; gʻildirak qismlari bitta Empty ga bogʻlanadi.
+
+## 28-dekabr: kino yakuni va shahar kechasi
+- **Yakuniy ishlov (53254, 53567, 53673):** nur yoyilishi faqat eng yorugʻ joydan, iliq tusda; linza rang xatosi faqat chetda; chet qorayishi; mayda dona. `yakun.sh kirish.mp4 chiqish.mp4 [kuch]`, sinaldi. Dona fayl hajmini oshiradi, shuning uchun 14 Mbit cheklov.
+- **Tungi bino (53673):** ikki qavatli yuza: ichkarida yorugʻ deraza rasmi (nur), sal kattaroq tashqi qavat metall, Alpha pasaytirilgan. Haqiqiy shishadan kam shovqin. Neon yozuvlar: bitta rasm rang va alpha ga, toʻlqin naqshi bilan koʻpaytiriladi. Osmonga koʻtarilgan shahar nuri: zichligi 0, faqat Emission gradientli hajm. Kamera 29 mm, pastdan.
+- **Yomgʻirli bekat (53567):** shisha chizigʻi Roughness da, tomchi izi pastga siljiydi; nam yer va tomchi sachrashi; lampa ostidagi hajm zichligi 0,03, anizotropiya bilan; "dolly zoom": kamera yaqinlashadi, fokus uzundan 35 mm ga.
+- **Raket alangasi, neon halqa yozuv (53679):** Wave + faqat pastki nuqtalar guruhi; Z boʻyicha rang va shaffoflik; bir necha qatlam har xil Fresnel bilan.
+- **Anime xona (53573):** jonsiz narsa ham shamolda qimirlaydi (suyakli novda), old planda oʻsimlik, quyosh bitta. Multfilm uslubi, bizning real filmga faqat kompozitsiya tomoni kerak.
