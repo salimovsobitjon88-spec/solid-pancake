@@ -79,3 +79,11 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Qahramon (53294, 53301):** quloq, lab, burun teshigi alohida ishlanadi; kiyim tana yuzlaridan ajratiladi; kostyum qatlam-qatlam (koʻylak, nimcha, pidjak, galstuk), poyabzal ustki qism + tag.
 - **Action Slots (53283, oʻzbekcha):** bitta Action ichida bir necha obyekt va materialning kalitlari alohida slotda turadi.
 - **3DXMentor predmetlari (52049, 52101, 52118, 52126, 52128, 52140, 52148, 52154, 52176, 52183, 52191, 52197, 52205, 52211, 52219, 52225, 52233, 52239, 52773, 52785):** lampochka, telefon, stul, savat (Wireframe), toʻp, qadah (rasm ustidan silindr), shaxmat taxtasi, jamoat kreslosi, qoshiq, uy, donat va sepma (vazn boʻyicha zarracha), kubik (Array), sovgʻa qutisi, muz qolipi, pichoq, sham (oqqan mum), muzqaymoq (yulduz + Twist).
+
+## 28-dekabr: shahar, uy, manzara (navbatdagi darslar)
+- **Koʻp qavatli bino (53661):** bitta qavat puxta yasaladi, Array bilan ustma-ust; umumiy qismlar roʻyxati (balkon, tashqi zina, quvur, havo teshigi, tom). Takror naqshni yashirish: AO + shovqin -> koʻpaytirish (kir). Har derazada parda boshqacha ochilgan. Kodda: `kocha.mt(kir=, gisht=)`, pardalar; sinaldi.
+- **Eski koʻcha (53663, nutqsiz, 36 daqiqa, 32 kadr):** kulrang quti bilan kompozitsiya, foto bor joyda chuqurlik haqiqiy yasaladi, yongʻin zinasi, konditsioner, nam asfalt niqobi, lyuk; oxirida odam va mashina.
+- **Hovli uy (54805):** devor 20-25 sm, zina 30x15 sm, tom chiqigʻi 120 sm, panjara 120 sm; deraza romi: inset 10, ichkariga 5, inset 2, ichkariga 2.
+- **Fantaziya manzara (53414):** avval qoʻpol shakl va kamera, keyin detal; 512 namuna, Noise Threshold 0,01; oʻt, barg, pechak va tuman pardalari oxirida.
+- **Choʻl va togʻ (53463, 53428, kadrlaridan):** qoya qiyaligi boʻyicha ikki material; zulmatda bitta koʻk nur, tuman va simlar chuqurlik beradi. Geometry Nodes shahar (53321): Grid + tasodifiy balandlik.
+- **Mashina (54058, 54460):** toʻrt tomondan chizma, tanlanmaydigan; tag qismi qirradan extrude; qalinlik Solidify bilan emas, chetni ichkariga qayirib; gʻildirak qismlari bitta Empty ga bogʻlanadi.

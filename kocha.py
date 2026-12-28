@@ -2,11 +2,15 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, math, random, numpy as np
 from kolmak import kolmak
-def mt(nom, rang, r=.7, metal=0., nur=0., notekis=0., olch=1.):
+def mt(nom, rang, r=.7, metal=0., nur=0., notekis=0., olch=1., kir=0., gisht=False):
     m = bpy.data.materials.new(nom); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rang, 1); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = metal
     if nur: b.inputs['Emission Color'].default_value = (*rang, 1); b.inputs['Emission Strength'].default_value = nur
     if notekis:                                    # kir, dog' va g'adir
         N, L = t.nodes.new, t.links.new; g = N('ShaderNodeNewGeometry'); a = N('ShaderNodeTexNoise'); a.inputs['Scale'].default_value = .09 * olch; a.inputs['Detail'].default_value = 9; L(g.outputs['Position'], a.inputs['Vector']); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'OVERLAY'; x.inputs[0].default_value = notekis; x.inputs[6].default_value = (*rang, 1); L(a.outputs[0], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color']); q = N('ShaderNodeBump'); q.inputs['Distance'].default_value = .08; c = N('ShaderNodeTexNoise'); c.inputs['Scale'].default_value = 3; c.inputs['Detail'].default_value = 6; L(g.outputs['Position'], c.inputs['Vector']); L(c.outputs[0], q.inputs['Height']); L(q.outputs[0], b.inputs['Normal'])
+    if gisht:                                      # g'isht terimi: 21x6.5 sm, choki 1 sm ichkarida; har g'isht rangi sal boshqa
+        sx = N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'], sx.inputs[0]); ad = N('ShaderNodeMath'); L(sx.outputs[0], ad.inputs[0]); L(sx.outputs[1], ad.inputs[1]); cx = N('ShaderNodeCombineXYZ'); L(ad.outputs[0], cx.inputs[0]); L(sx.outputs[2], cx.inputs[1]); br = N('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 1.; br.inputs['Brick Width'].default_value = 2.2; br.inputs['Row Height'].default_value = .75; br.inputs['Mortar Size'].default_value = .05; br.inputs['Mortar Smooth'].default_value = .3; br.inputs['Bias'].default_value = 0.; br.inputs['Color1'].default_value = (.62, .60, .60, 1); br.inputs['Color2'].default_value = (1.35, 1.25, 1.15, 1); br.inputs['Mortar'].default_value = (1.5, 1.9, 2.1, 1); L(cx.outputs[0], br.inputs['Vector']); gx = N('ShaderNodeMix'); gx.data_type = 'RGBA'; gx.blend_type = 'MULTIPLY'; gx.inputs[0].default_value = 1; L(x.outputs[2], gx.inputs[6]); L(br.outputs['Color'], gx.inputs[7]); L(gx.outputs[2], b.inputs['Base Color']); q2 = N('ShaderNodeBump'); q2.invert = True; q2.inputs['Distance'].default_value = .10; q2.inputs['Strength'].default_value = .8; L(br.outputs['Fac'], q2.inputs['Height']); L(q.outputs[0], q2.inputs['Normal']); L(q2.outputs[0], b.inputs['Normal']); x = gx
+    if kir:                                        # dars 53661: karniz va tokcha ostida to'plangan kir + pastga oqqan izlar, takror naqsh sezilmaydi
+        ao = N('ShaderNodeAmbientOcclusion'); ao.samples = 6; ao.inputs['Distance'].default_value = 9.; mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (.55, .55, .035); L(g.outputs['Position'], mp.inputs[0]); d = N('ShaderNodeTexNoise'); d.inputs['Scale'].default_value = 1.; d.inputs['Detail'].default_value = 7; L(mp.outputs[0], d.inputs['Vector']); h = N('ShaderNodeMath'); h.operation = 'MULTIPLY_ADD'; L(d.outputs[0], h.inputs[0]); h.inputs[1].default_value = .9; L(ao.outputs['AO'], h.inputs[2]); p = N('ShaderNodeMapRange'); p.interpolation_type = 'SMOOTHSTEP'; p.inputs[1].default_value = .85; p.inputs[2].default_value = 1.5; p.inputs[3].default_value = 1 - kir; L(h.outputs[0], p.inputs[0]); z = N('ShaderNodeMix'); z.data_type = 'RGBA'; z.blend_type = 'MULTIPLY'; z.inputs[0].default_value = 1; L(x.outputs[2], z.inputs[6]); cc = N('ShaderNodeCombineColor'); [L(p.outputs[0], i) for i in cc.inputs[:3]]; L(cc.outputs[0], z.inputs[7]); L(z.outputs[2], b.inputs['Base Color'])
     return m
 def vitrina(m):                                    # do'kon ichi: tokchalarda rang-barang buyumlar, tepada yorug'roq
     t = m.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; g = N('ShaderNodeNewGeometry'); s = N('ShaderNodeSeparateXYZ'); L(g.outputs['Position'], s.inputs[0]); a = N('ShaderNodeMath'); a.operation = 'ADD'; L(s.outputs[0], a.inputs[0]); L(s.outputs[1], a.inputs[1]); c = N('ShaderNodeCombineXYZ'); L(a.outputs[0], c.inputs[0]); L(s.outputs[2], c.inputs[1])
@@ -20,13 +24,18 @@ class To:
         return o
 def bino(joy, bur, en, qavat, rang, sid=0, M=None):
     """old tomoni -y. Bitta qavat shakli takrorlanadi: g'isht devor ichidagi deraza, tokcha, karniz; pastda do'kon"""
-    R = random.Random(sid); t = To(); n = max(2, int(en / 24)); w = en / n; H, h0 = 32., 42.; mats = [mt('dev%d' % sid, rang, .85, notekis=.7), M['tosh'], M['rom'], M['qora'], M['iliq'], M['iliq2'], M['oyna'], M['vit']]
+    R = random.Random(sid); t = To(); n = max(2, int(en / 24)); w = en / n; H, h0 = 32., 42.; mats = [mt('dev%d' % sid, rang, .85, notekis=.7, kir=.9, gisht=rang[0] > 2 * rang[2]), M['tosh'], M['rom'], M['qora'], M['iliq'], M['iliq2'], M['oyna'], M['vit'], M['parda']]
     t.q(0, en, 6, 90, h0 - 6, h0 + H * qavat, 3); t.q(0, en, 24, 90, 0, h0 - 6, 3); t.q(0, .5, 1, 24, 0, h0 - 6, 3); t.q(en - .5, en, 1, 24, 0, h0 - 6, 3); t.q(0, en, 6, 24, 0, 5.5, 1)
     def dev(x0, x1, z0, z1): t.q(x0, x1, 0, 6.2, z0, z1, 0)
     for k in range(qavat):
         z = h0 + k * H; dev(0, en, z, z + 9); dev(0, en, z + 27, z + H)
         for i in range(n):
             x = i * w; a, b = x + w * .27, x + w * .73; dev(x, a, z + 9, z + 27); dev(b, x + w, z + 9, z + 27); t.q(a - 1, b + 1, -1.2, 5, z + 8, z + 9.2, 1); t.q(a - .8, b + .8, -.7, 5, z + 27, z + 29.2, 1); y = R.random(); t.q(a, b, 4.2, 4.6, z + 9, z + 27, 4 if y < .22 else 5 if y < .34 else 3); t.q(a, b, 3.4, 3.5, z + 9, z + 27, 6)
+            u = R.random(); e = b - a                # har derazada parda boshqacha ochilgan (dars 53661)
+            if u < .30: t.q(a, b, 3.95, 4.05, z + 27 - R.uniform(3, 15), z + 27, 8)                  # rulon parda
+            elif u < .82:
+                for x0, d in ((a, 1), (b, -1)):
+                    for f in range(max(1, int(e * R.uniform(.08, .46) / .7))): xx = x0 + d * f * .7; t.q(*sorted((xx, xx + d * .72)), 3.92 + .14 * (f % 2), 4.12 + .06 * (f % 2), z + 9.4, z + 27, 8)
             for c0, c1, d0, d1 in ((a, a + .9, 9, 27), (b - .9, b, 9, 27), ((a + b) / 2 - .4, (a + b) / 2 + .4, 9, 27), (a, b, 9, 9.9), (a, b, 26.1, 27), (a, b, 17.6, 18.4)): t.q(c0, c1, 2.6, 3.9, z + d0, z + d1, 2)
     zt = h0 + H * qavat; t.q(-1, en + 1, -3, 8, zt, zt + 3, 1); t.q(-1.8, en + 1.8, -4.2, 8, zt + 3, zt + 5, 1); [t.q(x, x + 1.8, -2.6, 1, zt - 3, zt, 1) for x in np.arange(1, en - 2, 5.)]
     t.q(-.5, en + .5, -1.6, 7, h0 - 7, h0 - 1, 2); t.q(-.6, en + .6, -2.2, 7, h0 - 1, h0, 1); [t.q(x - 1.4, x + 1.4, -.8, 7, 0, h0 - 7, 2) for x in np.linspace(1.4, en - 1.4, n + 1)]; t.q(0, en, 0, 6, 0, 6, 2); t.q(0, en, 22, 23, 6, h0 - 7, 7); t.q(0, en, 1.4, 1.6, 6, h0 - 7, 6)
@@ -44,12 +53,12 @@ def kocha(sc, uzun=5, en=62., zp=0., sid=3, miqdor=.50, tuman=.00035):
         for j in range(105):
             for i in range(3): y.q(x0 + (2 if s > 0 else 0) + i * 10, x0 + (2 if s > 0 else 0) + i * 10 + 9.9, -60 + j * 12, -60 + j * 12 + 11.9, zp, zp + 1.38 + R.uniform(0, .05), 0)
     y.ob('yolak', [pl, mt('hoshiya', (.27, .26, .25), .8, notekis=.6)], .06)
-    M = dict(tosh=mt('tosh', (.36, .33, .28), .8, notekis=.6), rom=mt('rom', (.018, .022, .020), .4), qora=mt('ichi', (.012, .014, .018), .5), iliq=mt('iliq', (1, .62, .30), nur=2.2), iliq2=mt('iliq2', (1, .78, .52), nur=1.1), vit=mt('vit', (1, .66, .36), nur=.9, notekis=0), oyna=mt('oyna', (1, 1, 1), .03)); vitrina(M['vit']); q = M['oyna'].node_tree.nodes['Principled BSDF']; q.inputs['Transmission Weight'].default_value = 1; q.inputs['IOR'].default_value = 1.12
+    M = dict(tosh=mt('tosh', (.36, .33, .28), .8, notekis=.6, kir=.6), parda=mt('parda', (.62, .57, .48), .9), rom=mt('rom', (.018, .022, .020), .4), qora=mt('ichi', (.012, .014, .018), .5), iliq=mt('iliq', (1, .62, .30), nur=2.2), iliq2=mt('iliq2', (1, .78, .52), nur=1.1), vit=mt('vit', (1, .66, .36), nur=.9, notekis=0), oyna=mt('oyna', (1, 1, 1), .03)); vitrina(M['vit']); q = M['oyna'].node_tree.nodes['Principled BSDF']; q.inputs['Transmission Weight'].default_value = 1; q.inputs['IOR'].default_value = 1.12
     RG = [(.23, .075, .045), (.30, .22, .15), (.16, .055, .04), (.33, .29, .24), (.20, .11, .07), (.12, .10, .095)]; k = 0
     for s in (-1, 1):
         yy = -50.
         for i in range(uzun):
-            e = R.choice([96, 120, 144]); k += 1; x = s * (en / 2 + 32); bino((x, yy + e, zp) if s < 0 else (x, yy, zp), -math.pi / 2 if s > 0 else math.pi / 2, e, R.randint(3, 5), RG[(k * 2 + sid) % 6], k, M) if s > 0 else bino((x, yy, zp), math.pi / 2, e, R.randint(3, 5), RG[(k * 2 + sid) % 6], k, M)
+            e = R.choice([96, 120, 144]); k += 1; x = s * (en / 2 + 32); bino((x, yy + e, zp) if s < 0 else (x, yy, zp), -math.pi / 2 if s > 0 else math.pi / 2, e, R.randint(3, 5), RG[(k * 5 + sid) % 6], k, M) if s > 0 else bino((x, yy, zp), math.pi / 2, e, R.randint(3, 5), RG[(k * 5 + sid) % 6], k, M)
             yy += e + 1
     jonli(en, zp, uzun, sid, M)
     # ko'cha oxiri: ko'ndalang binolar, havoda yengil tuman
