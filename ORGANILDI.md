@@ -43,3 +43,5 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Mashina boʻyogʻi (54495):** `namunalar/moshina_boyoq.py`: Voronoi kataklari metall zarra vazifasini oʻtaydi, ustida lok (Coat 1.0), chetda rang toʻqlashadi.
 - **Ayol koʻylagi:** `python3 mato.py .035 ayol female_elegantsuit01`. Manjet va tugma chizigʻi qattiqroq ushlanadi, aks holda teri chiqib qoladi.
 - **Ikki kishi suhbati:** CMU 18_08 va 19_08 bir vaqtda yozilgan. `harakat(..., umumiy=(x, y, burchak))` oʻzaro joylashuvni saqlaydi. `mimik_v.gapir` lablarni ovozsiz gapirtiradi. Kadrlar yelka osha, kamera bir tomonda (180 daraja qoidasi); plan almashinuvi kalitlari orasida kamida 0,2 kadr boʻladi, aks holda ular qoʻshilib ketadi.
+- **Qoʻlda ushlangan kamera (53195):** `namunalar/qol_kamera.py`: kamera kalitlariga ikki qatlam Noise (sekin tebranish va mayda titrash).
+- **Gʻildirak (54571):** bitta kegay rasm ustida modellanadi, qolgani markaz atrofida aylantirib takrorlanadi.
