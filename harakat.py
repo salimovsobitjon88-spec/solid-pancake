@@ -43,7 +43,7 @@ def ravon(W, x, z, dt, sek, fps, tezlik, S=8, ov=(.8, 1.5)):   # yurishni davriy
     N = int(sek * fps) + 1; u = np.arange(N) / fps * tezlik; mos = lambda Y, v: A(v, T) @ np.linalg.lstsq(A(t, T), Y, rcond=1e-3)[0]; R1 = {k: om[k] * Ro.from_rotvec(mos(rv[k], u)) for k in W}; R2 = {k: om[k] * Ro.from_rotvec(mos(rv[k], u + T / 2)) for k in W}; Y = {}
     for k in W: a = R1[k]; b = Ro.from_matrix(M @ R2[juft(k)].as_matrix() @ M); Y[k] = (a * Ro.from_rotvec((a.inv() * b).as_rotvec() * .5)).as_matrix()
     to = lambda y, q: (mos(y[:, None], u)[:, 0] + q * mos(y[:, None], u + T / 2)[:, 0]) / 2; pt = np.polyfit(t, x, 1); print('davr', round(float(T), 2), 's; qoldiq', round(math.degrees(xat(T) ** .5), 1), 'gradus'); return Y, to(x - np.polyval(pt, t), -1), to(z, 1), N
-def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1., simm=False, bosh_tinch=.2, tizza=0., qol=None):
+def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1., simm=False, bosh_tinch=.2, tizza=0., qol=None, nigoh=None, bosh_qism=.35):
     G, P, dt = oqi(f)
     if uzun and not simm: G, P = davom(G, P, dt, uzun * tezlik + .1, max(4, int(bosh / dt)), min(len(P['Hips']) - 1, int((tugash or 1e9) / dt))); bosh, tugash = 0., None
     a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); ix = np.arange(a, b) if simm else ix; B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
@@ -82,6 +82,12 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
         for s in 'lr':
             o = W['pelvis'] @ (np.array(B['thigh_' + s].head_local) - ph) + W['thigh_' + s] @ yn('thigh_' + s) + W['calf_' + s] @ yn('calf_' + s) + np.c_[np.zeros((n, 2)), pos[:, 2]]; nq += [(o, B['foot_' + s].head_local.z), (o + W['foot_' + s] @ yn('foot_' + s), B['ball_' + s].head_local.z)]
         bl = np.array([o[:, 2] - z0 for o, z0 in nq]); bl = (bl[:, 1:] + bl[:, :-1]) / 2; wt = np.exp(-(bl - bl.min(0)) / .06); wt /= wt.sum(0); vy = -(np.array([np.diff(o[:, 1]) for o, _ in nq]) * wt).sum(0); pos[:, 1] = np.r_[0, np.cumsum(vy)] + pos[0, 1]
+    if nigoh is not None:                          # suhbat, o'tirish: bosh qiyshaymaydi. nigoh = qarash burchagi (0 = kameraga, -Y) yoki 'ozi' (yozuvdagi yo'nalish); yozuvdagi harakatning bir qismi, silliqlangan holda qoladi
+        from scipy.ndimage import gaussian_filter1d as gf
+        def bur3(q): o = -q[:, :, 1]; ya = np.unwrap(np.arctan2(o[:, 0], -o[:, 1])); pi_ = np.arcsin(np.clip(o[:, 2], -1, 1)); rt = np.c_[-o[:, 1], o[:, 0], 0 * ya]; rt /= np.linalg.norm(rt, axis=1, keepdims=True); return ya, pi_, np.arcsin(np.clip((q[:, :, 2] * rt).sum(1), -1, 1))
+        ya, pi_, ro = [gf(x, fps * .14) for x in bur3(W['head'])]; cy = gf(bur3(W['spine_03'])[0], fps * .2); Y0 = np.full(n, math.radians(nigoh)) if nigoh != 'ozi' else gf(ya, fps * .3); Y0 = Y0 + 2 * math.pi * round((cy.mean() - Y0.mean()) / 2 / math.pi)
+        ya = Y0 + np.clip((ya - np.median(ya)) * (bosh_qism if nigoh != 'ozi' else 0), -.21, .21); ya = cy + np.clip(ya - cy, -.87, .87); pi_ = math.radians(bosh_kotar * .5 - 1) + np.clip((pi_ - np.median(pi_)) * bosh_qism, -.10, .10); ro = np.clip((ro - ro.mean()) * bosh_qism, -.07, .07)
+        W['head'] = (Ro.from_euler('z', ya[:, None]) * Ro.from_euler('x', -pi_[:, None]) * Ro.from_euler('y', ro[:, None])).as_matrix(); c = Ro.from_matrix(W['spine_03']); W['neck_01'] = (c * Ro.from_rotvec((c.inv() * Ro.from_matrix(W['head'])).as_rotvec() * .5)).as_matrix()
     from mathutils import Matrix, Vector
     def yur(k, w=None):                                                                           # oldinga kinematika: tovon va uch balandligi
         pp = {}; pp['pelvis'] = pos
