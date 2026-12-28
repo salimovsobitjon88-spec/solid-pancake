@@ -1,0 +1,69 @@
+"""Yomg'irdan keyingi kechki ko'cha (darslar 53328, 53398, 53665, 53421). kocha(sc)"""
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, math, random, numpy as np
+from kolmak import kolmak
+def mt(nom, rang, r=.7, metal=0., nur=0., notekis=0., olch=1.):
+    m = bpy.data.materials.new(nom); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*rang, 1); b.inputs['Roughness'].default_value = r; b.inputs['Metallic'].default_value = metal
+    if nur: b.inputs['Emission Color'].default_value = (*rang, 1); b.inputs['Emission Strength'].default_value = nur
+    if notekis:                                    # kir, dog' va g'adir
+        N, L = t.nodes.new, t.links.new; g = N('ShaderNodeNewGeometry'); a = N('ShaderNodeTexNoise'); a.inputs['Scale'].default_value = .09 * olch; a.inputs['Detail'].default_value = 9; L(g.outputs['Position'], a.inputs['Vector']); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'OVERLAY'; x.inputs[0].default_value = notekis; x.inputs[6].default_value = (*rang, 1); L(a.outputs[0], x.inputs[7]); L(x.outputs[2], b.inputs['Base Color']); q = N('ShaderNodeBump'); q.inputs['Distance'].default_value = .08; c = N('ShaderNodeTexNoise'); c.inputs['Scale'].default_value = 3; c.inputs['Detail'].default_value = 6; L(g.outputs['Position'], c.inputs['Vector']); L(c.outputs[0], q.inputs['Height']); L(q.outputs[0], b.inputs['Normal'])
+    return m
+class To:
+    def __init__(s): s.v, s.f, s.m = [], [], []
+    def q(s, x0, x1, y0, y1, z0, z1, m): n = len(s.v); s.v += [(x, y, z) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]; s.f += [tuple(n + i for i in f) for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7))]; s.m += [m] * 6
+    def ob(s, nom, mats, bev=.12):
+        me = bpy.data.meshes.new(nom); me.from_pydata(s.v, [], s.f); [me.materials.append(m) for m in mats]; me.polygons.foreach_set('material_index', s.m); o = bpy.data.objects.new(nom, me); bpy.context.scene.collection.objects.link(o)
+        if bev: b = o.modifiers.new('b', 'BEVEL'); b.width = bev; b.segments = 2; b.limit_method = 'ANGLE'
+        return o
+def bino(joy, bur, en, qavat, rang, sid=0, M=None):
+    """old tomoni -y. Bitta qavat shakli takrorlanadi: g'isht devor ichidagi deraza, tokcha, karniz; pastda do'kon"""
+    R = random.Random(sid); t = To(); n = max(2, int(en / 24)); w = en / n; H, h0 = 32., 42.; mats = [mt('dev%d' % sid, rang, .85, notekis=.7), M['tosh'], M['rom'], M['qora'], M['iliq'], M['iliq2'], M['oyna'], M['vit']]
+    t.q(0, en, 6, 90, h0 - 6, h0 + H * qavat, 3); t.q(0, en, 24, 90, 0, h0 - 6, 3); t.q(0, .5, 1, 24, 0, h0 - 6, 3); t.q(en - .5, en, 1, 24, 0, h0 - 6, 3); t.q(0, en, 6, 24, 0, 5.5, 1)
+    def dev(x0, x1, z0, z1): t.q(x0, x1, 0, 6.2, z0, z1, 0)
+    for k in range(qavat):
+        z = h0 + k * H; dev(0, en, z, z + 9); dev(0, en, z + 27, z + H)
+        for i in range(n):
+            x = i * w; a, b = x + w * .27, x + w * .73; dev(x, a, z + 9, z + 27); dev(b, x + w, z + 9, z + 27); t.q(a - 1, b + 1, -1.2, 5, z + 8, z + 9.2, 1); t.q(a - .8, b + .8, -.7, 5, z + 27, z + 29.2, 1); y = R.random(); t.q(a, b, 4.2, 4.6, z + 9, z + 27, 4 if y < .22 else 5 if y < .34 else 3); t.q(a, b, 3.4, 3.5, z + 9, z + 27, 6)
+            for c0, c1, d0, d1 in ((a, a + .9, 9, 27), (b - .9, b, 9, 27), ((a + b) / 2 - .4, (a + b) / 2 + .4, 9, 27), (a, b, 9, 9.9), (a, b, 26.1, 27), (a, b, 17.6, 18.4)): t.q(c0, c1, 2.6, 3.9, z + d0, z + d1, 2)
+    zt = h0 + H * qavat; t.q(-1, en + 1, -3, 8, zt, zt + 3, 1); t.q(-1.8, en + 1.8, -4.2, 8, zt + 3, zt + 5, 1); [t.q(x, x + 1.8, -2.6, 1, zt - 3, zt, 1) for x in np.arange(1, en - 2, 5.)]
+    t.q(-.5, en + .5, -1.6, 7, h0 - 7, h0 - 1, 2); t.q(-.6, en + .6, -2.2, 7, h0 - 1, h0, 1); [t.q(x - 1.4, x + 1.4, -.8, 7, 0, h0 - 7, 2) for x in np.linspace(1.4, en - 1.4, n + 1)]; t.q(0, en, 0, 6, 0, 6, 2); t.q(0, en, 22, 23, 6, h0 - 7, 7); t.q(0, en, 1.4, 1.6, 6, h0 - 7, 6)
+    for i in range(int(en / 9)): x = 3 + i * 9 + R.random() * 3; hh = R.uniform(4, 13); t.q(x, x + R.uniform(2, 5), 9 + R.random() * 6, 13 + R.random() * 5, 6, 6 + hh, R.choice([0, 1, 2]))
+    o = t.ob('bino%d' % sid, mats); o.location = joy; o.rotation_euler.z = bur; return o
+def soyabon(joy, bur, en, mat, ch=16.):            # mato osilishi formula bilan: har mashinada bir xil
+    n, k = 60, 16; U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k)); X = U * en; Y = -V_ * ch; Z = -V_ * 8 - 1.3 * np.sin(V_ * math.pi) - .5 * np.abs(np.sin(U * math.pi * 6)) * V_; v = np.stack([X, Y, Z], -1).reshape(-1, 3).tolist(); d = np.stack([X[-1], Y[-1], Z[-1] - 3 - .35 * np.sin(U[-1] * 90)], -1).tolist(); v += d; I = np.arange(n * k).reshape(k, n); I = np.r_[I, [np.arange(n * k, n * k + n)]]
+    me = bpy.data.meshes.new('soyabon'); me.from_pydata(v, [], [(int(I[a, b]), int(I[a, b + 1]), int(I[a + 1, b + 1]), int(I[a + 1, b])) for a in range(k) for b in range(n - 1)]); me.materials.append(mat); [setattr(p, 'use_smooth', True) for p in me.polygons]; o = bpy.data.objects.new('soyabon', me); bpy.context.scene.collection.objects.link(o); o.location = joy; o.rotation_euler.z = bur; o.modifiers.new('q', 'SOLIDIFY').thickness = .15
+def kocha(sc, uzun=5, en=62., zp=0., sid=3, miqdor=.50, tuman=.00035):
+    R = random.Random(sid); g = mt('yer', (.05, .05, .053), .75); t = g.node_tree; N, L = t.nodes.new, t.links.new; b = t.nodes['Principled BSDF']; ge = N('ShaderNodeNewGeometry'); a = N('ShaderNodeTexNoise'); a.inputs['Scale'].default_value = 2.6; a.inputs['Detail'].default_value = 8; L(ge.outputs['Position'], a.inputs['Vector']); vo = N('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 5.; L(ge.outputs['Position'], vo.inputs['Vector']); h = N('ShaderNodeMath'); h.operation = 'MULTIPLY'; L(a.outputs[0], h.inputs[0]); L(vo.outputs[0], h.inputs[1]); u = N('ShaderNodeBump'); u.inputs['Distance'].default_value = .10; L(h.outputs[0], u.inputs['Height']); L(u.outputs[0], b.inputs['Normal']); rr = N('ShaderNodeValToRGB'); rr.color_ramp.elements[0].color = (.028, .028, .030, 1); rr.color_ramp.elements[1].color = (.085, .083, .080, 1); L(a.outputs[0], rr.inputs[0]); L(rr.outputs[0], b.inputs['Base Color']); kolmak(g, miqdor, a.outputs[0], olcham=.045)
+    pl = mt('plita', (.20, .19, .18), .8, notekis=.6, olch=4); kolmak(pl, miqdor - .12, None, olcham=.06)
+    y = To(); y.q(-en / 2, en / 2, -60, 1200, zp - 2, zp, 0); y.ob('yer', [g], 0); y = To()
+    for s in (-1, 1):
+        x0, x1 = sorted((s * en / 2, s * (en / 2 + 32))); y.q(*sorted((s * en / 2, s * (en / 2 + 2))), -60, 1200, zp - 1, zp + 1.4, 1)
+        for j in range(105):
+            for i in range(3): y.q(x0 + (2 if s > 0 else 0) + i * 10, x0 + (2 if s > 0 else 0) + i * 10 + 9.9, -60 + j * 12, -60 + j * 12 + 11.9, zp, zp + 1.38 + R.uniform(0, .05), 0)
+    y.ob('yolak', [pl, mt('hoshiya', (.27, .26, .25), .8, notekis=.6)], .06)
+    M = dict(tosh=mt('tosh', (.36, .33, .28), .8, notekis=.6), rom=mt('rom', (.018, .022, .020), .4), qora=mt('ichi', (.012, .014, .018), .5), iliq=mt('iliq', (1, .62, .30), nur=2.2), iliq2=mt('iliq2', (1, .78, .52), nur=1.1), vit=mt('vit', (1, .66, .36), nur=.9, notekis=0), oyna=mt('oyna', (1, 1, 1), .03)); q = M['oyna'].node_tree.nodes['Principled BSDF']; q.inputs['Transmission Weight'].default_value = 1; q.inputs['IOR'].default_value = 1.12
+    RG = [(.23, .075, .045), (.30, .22, .15), (.16, .055, .04), (.33, .29, .24), (.20, .11, .07), (.12, .10, .095)]; k = 0
+    for s in (-1, 1):
+        yy = -50.
+        for i in range(uzun):
+            e = R.choice([96, 120, 144]); k += 1; x = s * (en / 2 + 32); bino((x, yy + e, zp) if s < 0 else (x, yy, zp), -math.pi / 2 if s > 0 else math.pi / 2, e, R.randint(3, 5), RG[(k * 2 + sid) % 6], k, M) if s > 0 else bino((x, yy, zp), math.pi / 2, e, R.randint(3, 5), RG[(k * 2 + sid) % 6], k, M)
+            yy += e + 1
+    # ko'cha oxiri: ko'ndalang binolar, havoda yengil tuman
+    [bino((-150 + i * 101, yy + 60, zp), 0, 100, 4 + i % 2, RG[i], 40 + i, M) for i in range(3)]
+    fonar(sc, [(s * (en / 2 + 5), -10 + j * 110 + (55 if s > 0 else 0), zp + 1.4) for s in (-1, 1) for j in range(5)], M)
+    for s in (-1, 1):                              # vitrinadan yo'lakka iliq yorug'lik tushadi
+        for j in range(5): l = bpy.data.lights.new('vitrina', 'AREA'); l.shape = 'RECTANGLE'; l.size = 26; l.size_y = 40; l.energy = 9000; l.color = (1, .74, .46); o = bpy.data.objects.new('vitrina', l); o.location = (s * (en / 2 + 31.5), -20 + j * 75, zp + 19); o.rotation_euler = (0, s * math.pi / 2, 0); o.visible_camera = o.visible_glossy = False; sc.collection.objects.link(o)
+    sm = [mt('mato1', (.16, .022, .025), .85), mt('mato2', (.025, .075, .055), .85), mt('mato3', (.05, .06, .11), .85)]
+    for s in (-1, 1):
+        for j in range(4): yj = -30 + j * 125 + (48 if s > 0 else 0); soyabon((s * (en / 2 + 31.), yj if s < 0 else yj + 44, zp + 34), math.pi / 2 if s < 0 else -math.pi / 2, 44, sm[(j + (s > 0)) % 3])
+    tm = bpy.data.materials.new('tuman'); tm.use_nodes = True; t = tm.node_tree; t.nodes.clear(); v = t.nodes.new('ShaderNodeVolumePrincipled'); v.inputs['Density'].default_value = tuman; v.inputs['Color'].default_value = (.80, .87, 1, 1); v.inputs['Anisotropy'].default_value = .45; ou = t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(v.outputs[0], ou.inputs['Volume']); y = To(); y.q(-200, 200, -140, 1300, zp - 1, zp + 170, 0); y.ob('tuman', [tm], 0)
+    return M
+def fonar(sc, J, M):
+    ch = mt('fonar', (1, .70, .40), nur=28.); t = To(); u = To()
+    for x, y, z in J:
+        s = -1 if x > 0 else 1; t.q(x - .8, x + .8, y - .8, y + .8, z, z + 5, 0); t.q(x - .35, x + .35, y - .35, y + .35, z + 5, z + 52, 0); a, b = sorted((x, x + s * 9)); t.q(a, b, y - .25, y + .25, z + 51, z + 51.6, 0); a, b = sorted((x + s * 6.5, x + s * 11)); t.q(a, b, y - .9, y + .9, z + 50.8, z + 51.8, 0); u.q(a + .4, b - .4, y - .6, y + .6, z + 50.6, z + 50.8, 0)
+        l = bpy.data.lights.new('fonar', 'AREA'); l.size = 4; l.energy = 17000; l.color = (1, .70, .42); l.spread = math.radians(150); o = bpy.data.objects.new('fonar', l); o.location = (x + s * 8.7, y, z + 50.2); sc.collection.objects.link(o); o.visible_camera = False
+    t.ob('ustun', [M['rom']], .15); u.ob('fonar_', [ch], 0)
+if __name__ == '__main__':
+    bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; M = kocha(sc); w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.20, .27, .42, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
+    c = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', c); sc.collection.objects.link(co); sc.camera = co; co.location = (-6, -40, 15); co.rotation_euler = (math.radians(91), 0, math.radians(-2)); c.lens = 32; c.clip_end = 5000; sc.render.engine = 'CYCLES'; sc.cycles.samples = 40; sc.view_settings.exposure = .5; sc.cycles.use_denoising = True; sc.view_settings.view_transform = 'AgX'; sc.render.resolution_x, sc.render.resolution_y = 960, 540; sc.render.filepath = '/tmp/kocha.png'; bpy.ops.render.render(write_still=True)

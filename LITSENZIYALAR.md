@@ -18,3 +18,4 @@ Teri, koʻz, qosh, kiprik, tish, soch, kiyim, poyabzal: MakeHuman va hamjamiyat 
 Manba: KhronosGroup/glTF-Sample-Assets. SheenWoodLeatherSofa, DiffuseTransmissionPlant, LightsPunctualLamp: © Darmstadt Graphics Group. AnisotropyBarnLamp, ChairDamaskPurplegold: © Wayfair. SheenChair, DiffuseTransmissionTeacup: asl README ga qarang. HDR: Poly Haven, CC0.
 
 - **MediaPipe face_landmarker.task** (Google, Apache 2.0): videodan yuz harakatini oʻqish.
+- **CMU Graphics Lab Motion Capture Database** (mocap.cs.cmu.edu, BVH: Bruce Hahne): istalgan maqsadda erkin.

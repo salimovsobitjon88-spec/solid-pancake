@@ -51,8 +51,7 @@ def burmali(m, o, nom, kuch=1., qalin=.035):
     p = os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/' + 'joy/burma_' + nom + '.npy'
     if os.path.exists(p) and not os.environ.get('BURMASIZ'):
         import mato; D = np.load(p).astype(float); mato.tayyor(o)
-        if len(D) == len(o.data.vertices): X = mato.co(o.data); o.data.vertices.foreach_set('co', (X + D * kuch).astype(np.float32).ravel()); o.data.update(); [setattr(q, 'use_smooth', True) for q in o.data.polygons]
-        else: print('BURMA MOS EMAS', nom, len(D), len(o.data.vertices))
+        X = mato.co(o.data); D, d0 = mato.joyla(X, D); print('BURMA', nom, len(X), 'joy farqi o\'rtacha %.4f eng katta %.3f' % (d0.mean(), d0.max())); o.data.vertices.foreach_set('co', (X + D * kuch).astype(np.float32).ravel()); o.data.update(); [setattr(q, 'use_smooth', True) for q in o.data.polygons]
         so = o.modifiers.new('qalin', 'SOLIDIFY'); so.thickness = qalin; so.offset = -1; so.use_even_offset = False; q = o.modifiers.new('s2', 'SUBSURF'); q.render_levels = 1; q.levels = 0
 def teri(nom, tus=(1, 1, 1), det=1., m_=None):
     """suratdan teri: kuchaytirilgan rang tafsiloti, uch xil o'lchamdagi g'ovak, joyiga qarab yog'li yaltirash ('yog' atributi). 1 birlik = 10 sm"""

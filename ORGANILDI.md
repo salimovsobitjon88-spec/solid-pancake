@@ -31,3 +31,11 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Oʻt (53370):** har bargga Translucent (yorugʻlik oʻtadi), rangi sal toʻyinganroq; pastda quruq barglar; Musgrave boʻyicha toʻp-toʻp sepiladi, 3-4 xil nusxa.
 - **Katta manzara (53384):** togʻ uch qatlam (oldi, oʻrta, orqa), odam boʻyi bilan masshtab tekshiriladi, mox normalning Z qiymatiga qarab tekis joyda chiqadi.
 - **Yorugʻlik (52975):** yorugʻlik 3 manba: HDRI, chiroq, yonuvchi sirt; aks sakrashi rang olib keladi.
+- **Bino va koʻcha (53328, 53398):** `kocha.py`: bitta qavat yasalib tepaga takrorlanadi; matoli soyabon, fonar, vitrina yorugʻligi, yengil tuman, nam yoʻl.
+- **Uzoq daraxt (54847):** daraxt bir marta chizilib tekislikka rasm va normal xarita boʻlib qoʻyiladi, 2 mln nuqta oʻrniga 4 ta.
+
+## Haqiqiy odam harakati (dars 54793, 28.12.2026)
+- `harakat.py`: CMU mocap (BVH) yozuvi bizning skeletga koʻchadi. `harakat(r, 'inson_asos/mocap/05_01.bvh', 1, (x, y), yon=0, tezlik=1.08, bosh_kotar=14)`. Oyoq balandligi har kadrda yerga tekislanadi.
+- Sinalgan: 02_01 va 05_01 yurish, 07_12 tez yurish, 14_31 oʻtirib turish, 13_26 qoʻl ishoralari. Baza: github.com/una-dinosauria/cmu-mocap, 2548 yozuv.
+- Yozuvning birinchi 3 qatori buzuq boʻlishi mumkin, tashlanadi.
+- **Burma xatosi:** serverda toʻr nuqtalari boshqa tartibda chiqadi. Burma nuqta raqamiga emas, joyiga bogʻlanadi (`mato.joyla`).

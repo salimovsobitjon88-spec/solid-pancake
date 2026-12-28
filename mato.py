@@ -48,7 +48,9 @@ def ish(o, r, qoy, kattalik=.05, sekin=26, tin=30, S=.1, nom=None, qalin=.45, os
         if q not in (kol, ma, o, r, *KQ): q.hide_viewport = True
     for f in range(1, oxir + 1): sc.frame_set(f)
     e = ma.evaluated_get(bpy.context.evaluated_depsgraph_get()); Y = co(e.data) / S; A = matr(o, r); R = np.einsum('nij,nj->ni', np.linalg.inv(A), np.c_[Y, np.ones(n)])[:, :3]; D = R - X0; D[SH] = 0; NS = nor(X0); hz = X0[~SH, 2].min(); D[SH] -= NS[SH] * (.10 * np.clip((X0[SH, 2] - hz - .02) / .15, 0, 1))[:, None]; print('SURILISH', np.abs(D).max(), np.linalg.norm(D, axis=1).mean(), 'nan', np.isnan(D).any(), n)
-    return D
+    return np.concatenate([X0, D], 1)              # joyi bilan birga: boshqa mashinada nuqta tartibi boshqacha bo'lishi mumkin
+def joyla(X, T):                                   # burma nuqta raqami emas, joyi bo'yicha olinadi
+    from scipy.spatial import cKDTree; d, j = cKDTree(T[:, :3]).query(X, k=4); w = 1 / (d ** 2 + 1e-7); w /= w.sum(1, keepdims=True); return (T[j, 3:] * w[..., None]).sum(1), d[:, 0]
 def PIN(X, ch, o):
     z = X[:, 2]; t = z.max(); G = {g.index: g.name for g in o.vertex_groups}; w = np.clip((z - (t - 1.15)) / .5, 0, 1); yq = (np.abs(X[:, 0]) < 1.25) & (X[:, 1] < np.median(X[:, 1])); w = np.maximum(w, np.where(yq, np.clip((z - (t - 2.6)) / .5, 0, 1), 0)); old = (np.abs(X[:, 0]) < .22) & (X[:, 1] < np.median(X[:, 1])); w = np.maximum(w, np.where(old, .55, 0))        # yoqa, yelka va tugma chizig'i ushlab turiladi
     qo = np.array([sum(g.weight for g in v.groups if 'hand' in G[g.group] or 'lowerarm' in G[g.group]) for v in o.data.vertices]); return np.maximum(w, np.where(ch & (qo > .3), .8, 0))
@@ -61,4 +63,4 @@ if __name__ == '__main__':
             if md == 'QUATERNION': b.rotation_quaternion = Quaternion().slerp(q, k)
             else: b.rotation_euler = [v * k for v in q]
             b.location = l * k
-    D = ish(o, r, qoy, ostki=[q for n, q in O.items() if isinstance(n, str) and ('jean' in n or 'pants' in n or 'shim' in n) and hasattr(q, 'modifiers')], kattalik=float(sys.argv[1]) if len(sys.argv) > 1 else .05); np.save(os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/joy/burma_male_koylak01.npy', D.astype(np.float16))
+    D = ish(o, r, qoy, ostki=[q for n, q in O.items() if isinstance(n, str) and ('jean' in n or 'pants' in n or 'shim' in n) and hasattr(q, 'modifiers')], kattalik=float(sys.argv[1]) if len(sys.argv) > 1 else .05); np.save(os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/joy/burma_male_koylak01.npy', D.astype(np.float32))

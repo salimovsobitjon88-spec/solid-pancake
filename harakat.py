@@ -1,0 +1,66 @@
+"""Haqiqiy odam harakati (dars 54793): CMU mocap BVH -> bizning skelet. Baza: github.com/una-dinosauria/cmu-mocap, istalgan ishda bepul
+harakat(r, 'fayl.bvh', kadr0=1, joy=(x, y), yon=gradus, bosh=soniya, tugash=soniya, tezlik=1.) -> oxirgi kadr"""
+import numpy as np, math, bpy
+from scipy.spatial.transform import Rotation as Ro
+AX = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)       # BVH (Y tepa, Z old) -> Blender (Z tepa, -Y old)
+XAR = dict(pelvis='Hips', spine_01='LowerBack', spine_02='Spine', spine_03='Spine1', neck_01='Neck1', head='Head')
+for s, S in (('l', 'Left'), ('r', 'Right')): XAR.update({'clavicle_' + s: S + 'Shoulder', 'upperarm_' + s: S + 'Arm', 'lowerarm_' + s: S + 'ForeArm', 'hand_' + s: S + 'Hand', 'thigh_' + s: S + 'UpLeg', 'calf_' + s: S + 'Leg', 'foot_' + s: S + 'Foot', 'ball_' + s: S + 'ToeBase'})
+def oqi(f):
+    J, st, L = [], [], open(f).read().split('\n'); i = 0
+    while 'MOTION' not in L[i]:
+        w = L[i].split()
+        if w and w[0] in ('ROOT', 'JOINT'): J.append([w[1], st[-1] if st else -1, None, 0]); nx = len(J) - 1
+        elif w and w[0] == 'End': nx = -2
+        elif w and w[0] == '{': st.append(nx)
+        elif w and w[0] == '}': st.pop()
+        elif w and w[0] == 'OFFSET' and st[-1] >= 0: J[st[-1]][2] = np.array(w[1:], float)
+        elif w and w[0] == 'CHANNELS': J[st[-1]][3] = int(w[1])
+        i += 1
+    dt = float(L[i + 2].split()[2]); D = np.array([x.split() for x in L[i + 3:] if x.strip()], float); G = {}; P = {}; k = 0
+    for n, p, o, c in J:
+        q = D[:, k:k + c]; k += c; R = Ro.from_euler('ZYX', q[:, -3:], degrees=True).as_matrix()
+        if p < 0: G[n], P[n] = R, q[:, :3] + o
+        else: pn = J[p][0]; G[n] = G[pn] @ R; P[n] = P[pn] + G[pn] @ o
+    return {n: AX @ g @ AX.T for n, g in G.items()}, {n: v @ AX.T for n, v in P.items()}, dt
+def yoy(a, b): a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v = np.cross(a, b); s = np.linalg.norm(v); return np.eye(3) if s < 1e-6 else Ro.from_rotvec(v / s * math.atan2(s, a @ b)).as_matrix()
+def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0.):
+    G, P, dt = oqi(f); a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
+    P0 = {k: v[0] for k, v in P.items()}; yn = lambda k: np.array(B[k].tail_local - B[k].head_local); W = {}
+    cho = {'upperarm': 'ForeArm', 'lowerarm': 'Hand', 'thigh': 'Leg', 'calf': 'Foot'}
+    H = P['Hips'][ix]; yv = H[-1] - H[0]; al = 0.                                                  # yurish yo'nalishi -Y (kameraga) ga buriladi, yon: qo'shimcha burchak
+    if yon is not None:
+        if np.hypot(*yv[:2]) > 8: al = -math.pi / 2 - math.atan2(yv[1], yv[0])
+        else: o = G['Hips'][ix].mean(0) @ np.array([0, -1, 0]); al = -math.pi / 2 - math.atan2(o[1], o[0])
+        al += math.radians(yon)
+    Z = Ro.from_euler('z', al).as_matrix()
+    for bn in NB[1:]:
+        s = XAR[bn]; k = bn.split('_')[0]; D = np.eye(3)
+        if k in cho: t = s.replace('UpLeg', '').replace('Leg', '').replace('ForeArm', '').replace('Arm', '') + cho[k]; D = yoy(yn(bn) if k != 'lowerarm' else np.array(B['hand_' + bn[-1]].head_local - B[bn].head_local), P0[t] - P0[s])
+        elif k == 'hand': D = yoy(np.array(B['hand_' + bn[-1]].head_local - B['lowerarm_' + bn[-1]].head_local), P0[s] - P0[s.replace('Hand', 'ForeArm')])
+        W[bn] = Z @ G[s][ix] @ G[s][0].T @ D
+    if bosh_kotar:                                 # bosh pastga qaragan yozuvda nigohni ko'tarish (boshning o'z o'qi bo'yicha)
+        for k, u in (('head', .6), ('neck_01', .4)): W[k] = W[k] @ Ro.from_euler('x', -bosh_kotar * u, degrees=True).as_matrix()
+        W['head'] = W['head'] @ Ro.from_euler('x', -bosh_kotar * .4, degrees=True).as_matrix()
+    ly = lambda k: np.linalg.norm(yn(k)); sk = (ly('thigh_l') + ly('calf_l')) / (np.linalg.norm(P0['LeftLeg'] - P0['LeftUpLeg']) + np.linalg.norm(P0['LeftFoot'] - P0['LeftLeg'])); mid = (P['LeftUpLeg'][ix] + P['RightUpLeg'][ix]) / 2; mid = (mid - np.r_[mid[-1 if joy is None else 0][:2], 0]) @ Z.T * sk; ph = np.array(B['pelvis'].head_local); th = np.array(B['thigh_l'].head_local); th[0] = 0; pos = mid + (W['pelvis'] @ (ph - th))
+    from mathutils import Matrix, Vector
+    def yur(k, w=None):                                                                           # oldinga kinematika: tovon va uch balandligi
+        pp = {}; pp['pelvis'] = pos
+        for s in 'lr':
+            h = pos + (W['pelvis'] @ (np.array(B['thigh_' + s].head_local) - ph)); q = h + W['thigh_' + s] @ yn('thigh_' + s); o = q + W['calf_' + s] @ yn('calf_' + s); u = o + W['foot_' + s] @ yn('foot_' + s); pp[s] = (o, u)
+        return pp
+    Q = yur(0); rf, rb = B['foot_l'].head_local.z, B['ball_l'].head_local.z; past = np.minimum.reduce([Q['l'][0][:, 2] - rf, Q['l'][1][:, 2] - rb, Q['r'][0][:, 2] - rf, Q['r'][1][:, 2] - rb]); kr = np.ones(7) / 7; e = np.convolve(np.pad(past, 3, 'edge'), kr, 'valid') if togri else np.full(n, np.percentile(past, 10)); pos[:, 2] -= e
+    if qol_yaqin:
+        for s, q in (('l', 1), ('r', -1)):
+            R = Ro.from_euler('y', q * qol_yaqin, degrees=True).as_matrix(); C = W['spine_03']; [W.__setitem__(k + s, C @ R @ C.transpose(0, 2, 1) @ W[k + s]) for k in ('upperarm_', 'lowerarm_', 'hand_')]
+    I = np.repeat(np.eye(3)[None], n, 0); W['Root'] = I; AL = np.array([math.nan])
+    for bn in NB[1:]:
+        bo = B[bn]; A = np.array(bo.matrix_local.to_3x3()); pa = bo.parent; pa = pa.name if pa else None; Wp = W.get(pa, I); q = Ro.from_matrix(A.T @ Wp.transpose(0, 2, 1) @ W[bn] @ A).as_quat()[:, [3, 0, 1, 2]]
+        for i in range(1, n): q[i] *= 1 if q[i] @ q[i - 1] >= 0 else -1
+        p = r.pose.bones[bn]; p.rotation_mode = 'QUATERNION'
+        if bn == 'pelvis': lo = (pos - ph) @ A
+        for i in range(0, n, 1):
+            if i % qadam and i != n - 1: continue
+            p.rotation_quaternion = q[i]; p.keyframe_insert('rotation_quaternion', frame=kadr0 + i)
+            if bn == 'pelvis': p.location = lo[i]; p.keyframe_insert('location', frame=kadr0 + i)
+    r.location.x, r.location.y = joy[0], joy[1]
+    ox = [np.array(Q[s][1][:, :2]) for s in 'lr']; ye = [np.diff(o, axis=0)[(Q[s][1][1:, 2] - rb - e[1:]) < .12] for o, s in zip(ox, 'lr')]; print('HARAKAT', f.split('/')[-1], n, 'kadr; masofa', (pos[-1] - pos[0]).round(1), 'sirpanish', [round(float(np.linalg.norm(y, axis=1).mean()), 3) if len(y) else None for y in ye]); return kadr0 + n - 1
