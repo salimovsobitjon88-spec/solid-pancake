@@ -45,3 +45,14 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Ikki kishi suhbati:** CMU 18_08 va 19_08 bir vaqtda yozilgan. `harakat(..., umumiy=(x, y, burchak))` oʻzaro joylashuvni saqlaydi. `mimik_v.gapir` lablarni ovozsiz gapirtiradi. Kadrlar yelka osha, kamera bir tomonda (180 daraja qoidasi); plan almashinuvi kalitlari orasida kamida 0,2 kadr boʻladi, aks holda ular qoʻshilib ketadi.
 - **Qoʻlda ushlangan kamera (53195):** `namunalar/qol_kamera.py`: kamera kalitlariga ikki qatlam Noise (sekin tebranish va mayda titrash).
 - **Gʻildirak (54571):** bitta kegay rasm ustida modellanadi, qolgani markaz atrofida aylantirib takrorlanadi.
+
+## Qayta, toʻliq oʻqilgan darslar (28.12.2026)
+- **Shahar jonliligi (53651):** binolar ulangan boʻlsin: simlar, tarnov, konditsioner, elektr qutisi. `kocha.jonli`.
+- **Tungi shahar (53560):** yorugʻ derazalar urugʻ (seed) bilan tasodifiy, uzoq binolar sodda, old planda buyum kadrni ramkalaydi.
+- **Deraza oynasi (53700):** soya va diffuz nurlar uchun Transparent, IOR 1.01: xona yorugʻ, shovqin kam. Xonaning umumiy kadrida kamera engashmaydi, vertikallar tik turadi.
+- **Materiallar (53723):** hech narsa ideal emas: gilam sal bukilgan, shishada bilinar-bilinmas iz. Old plandagi material batafsil, qolgani sodda.
+- **Bozor (53393):** World kameraga va yorugʻlikka alohida (Is Camera Ray). Yakunda Fog Glow, Lift/Gamma/Gain.
+- **Oʻrmon (53405), ibodatxona (53421):** tuman past zichlikda, orqadan spot nur; sham iliq, atrof sovuq; bosh obyekt eng yorugʻ joy.
+- **Topologiya (53349):** halqalar boʻgʻimga tik, tirsak va tizzada zichroq, koʻz va ogʻiz atrofida aylana. Oʻtkir qirra: Crease 1.
+- **Kamera (53669, usul bepul):** kamera boshning oʻziga emas, yonidagi nishonga qaraydi; tezlik bir xil boʻlmaydi: tez kirish, toʻxtash, yana tezlanish.
+- **Mebel (53709, 53744, 53715):** eshiklar orasida tirqish, qirralarda faska, tekstura tolasi detal boʻylab.
