@@ -40,3 +40,5 @@ Jami: 61 ta. Navbatda: 182 ta.
 - Yozuvning birinchi 3 qatori buzuq boʻlishi mumkin, tashlanadi.
 - **Burma xatosi:** serverda toʻr nuqtalari boshqa tartibda chiqadi. Burma nuqta raqamiga emas, joyiga bogʻlanadi (`mato.joyla`).
 - **Oʻtirish sahnasi:** `harakat(..., oxirga=True)` oxirgi kadrni divan joyiga qoʻyadi. Stol tizzadan uzoqroq turadi (`mehmonxona(sc, sy=-4)`).
+- **Mashina boʻyogʻi (54495):** `namunalar/moshina_boyoq.py`: Voronoi kataklari metall zarra vazifasini oʻtaydi, ustida lok (Coat 1.0), chetda rang toʻqlashadi.
+- **Ayol koʻylagi:** `python3 mato.py .035 ayol female_elegantsuit01`. Manjet va tugma chizigʻi qattiqroq ushlanadi, aks holda teri chiqib qoladi.
