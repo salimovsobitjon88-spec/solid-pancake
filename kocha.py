@@ -52,7 +52,7 @@ def bino(joy, bur, en, qavat, rang, sid=0, M=None):
             for c0, c1, d0, d1 in ((a, a + .9, 9, 27), (b - .9, b, 9, 27), ((a + b) / 2 - .4, (a + b) / 2 + .4, 9, 27), (a, b, 9, 9.9), (a, b, 26.1, 27), (a, b, 17.6, 18.4)): t.q(c0, c1, 2.6, 3.9, z + d0, z + d1, 2)
     zt = h0 + H * qavat; t.q(-1, en + 1, -3, 8, zt, zt + 3, 1); t.q(-1.8, en + 1.8, -4.2, 8, zt + 3, zt + 5, 1); [t.q(x, x + 1.8, -2.6, 1, zt - 3, zt, 1) for x in np.arange(1, en - 2, 5.)]
     t.q(-.5, en + .5, -1.6, 7, h0 - 7, h0 - 1, 2); t.q(-.6, en + .6, -2.2, 7, h0 - 1, h0, 1); [t.q(x - 1.4, x + 1.4, -.8, 7, 0, h0 - 7, 2) for x in np.linspace(1.4, en - 1.4, n + 1)]; t.q(0, en, 0, 6, 0, 6, 2); t.q(0, en, 22, 23, 6, h0 - 7, 7); t.q(0, en, 1.4, 1.6, 6, h0 - 7, 6)
-    for i in range(int(en / 9)): x = 3 + i * 9 + R.random() * 3; hh = R.uniform(4, 13); t.q(x, x + R.uniform(2, 5), 9 + R.random() * 6, 13 + R.random() * 5, 6, 6 + hh, R.choice([0, 1, 2]))
+    for i in range(0): x = 3 + i * 9 + R.random() * 3; hh = R.uniform(4, 13); t.q(x, x + R.uniform(2, 5), 9 + R.random() * 6, 13 + R.random() * 5, 6, 6 + hh, R.choice([0, 1, 2]))
     o = t.ob('bino%d' % sid, mats); o.location = joy; o.rotation_euler.z = bur; return o
 def soyabon(joy, bur, en, mat, ch=16.):            # mato osilishi formula bilan: har mashinada bir xil
     n, k = 60, 16; U, V_ = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, k)); X = U * en; Y = -V_ * ch; Z = -V_ * 8 - 1.3 * np.sin(V_ * math.pi) - .5 * np.abs(np.sin(U * math.pi * 6)) * V_; v = np.stack([X, Y, Z], -1).reshape(-1, 3).tolist(); d = np.stack([X[-1], Y[-1], Z[-1] - 3 - .35 * np.sin(U[-1] * 90)], -1).tolist(); v += d; I = np.arange(n * k).reshape(k, n); I = np.r_[I, [np.arange(n * k, n * k + n)]]
@@ -78,7 +78,7 @@ def kocha(sc, uzun=5, en=62., zp=0., sid=3, miqdor=.50, tuman=.00035):
     [bino((-150 + i * 101, yy + 60, zp), 0, 100, 4 + i % 2, RG[i], 40 + i, M) for i in range(3)]
     fonar(sc, [(s * (en / 2 + 5), -10 + j * 110 + (55 if s > 0 else 0), zp + 1.4) for s in (-1, 1) for j in range(5)], M)
     for s in (-1, 1):                              # vitrinadan yo'lakka iliq yorug'lik tushadi
-        for j in range(5): l = bpy.data.lights.new('vitrina', 'AREA'); l.shape = 'RECTANGLE'; l.size = 26; l.size_y = 40; l.energy = 9000; l.color = (1, .74, .46); o = bpy.data.objects.new('vitrina', l); o.location = (s * (en / 2 + 31.5), -20 + j * 75, zp + 19); o.rotation_euler = (0, s * math.pi / 2, 0); o.visible_camera = o.visible_glossy = False; sc.collection.objects.link(o)
+        for j in range(5): l = bpy.data.lights.new('vitrina', 'AREA'); l.shape = 'RECTANGLE'; l.size = 26; l.size_y = 40; l.energy = 9000; l.color = (1, .83, .64); o = bpy.data.objects.new('vitrina', l); o.location = (s * (en / 2 + 31.5), -20 + j * 75, zp + 19); o.rotation_euler = (0, s * math.pi / 2, 0); o.visible_camera = o.visible_glossy = False; sc.collection.objects.link(o)
     sm = [mt('mato1', (.16, .022, .025), .85), mt('mato2', (.025, .075, .055), .85), mt('mato3', (.05, .06, .11), .85)]
     for s in (-1, 1):
         for j in range(4): yj = -30 + j * 125 + (48 if s > 0 else 0); soyabon((s * (en / 2 + 31.), yj if s < 0 else yj + 44, zp + 34), math.pi / 2 if s < 0 else -math.pi / 2, 44, sm[(j + (s > 0)) % 3])
@@ -106,7 +106,7 @@ def fonar(sc, J, M):
     ch = mt('fonar', (1, .70, .40), nur=28.); t = To(); u = To()
     for x, y, z in J:
         s = -1 if x > 0 else 1; t.q(x - .8, x + .8, y - .8, y + .8, z, z + 5, 0); t.q(x - .35, x + .35, y - .35, y + .35, z + 5, z + 52, 0); a, b = sorted((x, x + s * 9)); t.q(a, b, y - .25, y + .25, z + 51, z + 51.6, 0); a, b = sorted((x + s * 6.5, x + s * 11)); t.q(a, b, y - .9, y + .9, z + 50.8, z + 51.8, 0); u.q(a + .4, b - .4, y - .6, y + .6, z + 50.6, z + 50.8, 0)
-        l = bpy.data.lights.new('fonar', 'AREA'); l.size = 4; l.energy = 17000; l.color = (1, .70, .42); l.spread = math.radians(150); o = bpy.data.objects.new('fonar', l); o.location = (x + s * 8.7, y, z + 50.2); sc.collection.objects.link(o); o.visible_camera = False
+        l = bpy.data.lights.new('fonar', 'AREA'); l.size = 4; l.energy = 17000; l.color = (1, .80, .60); l.spread = math.radians(150); o = bpy.data.objects.new('fonar', l); o.location = (x + s * 8.7, y, z + 50.2); sc.collection.objects.link(o); o.visible_camera = False
     t.ob('ustun', [M['rom']], .15); u.ob('fonar_', [ch], 0)
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; M = kocha(sc); w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.20, .27, .42, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55

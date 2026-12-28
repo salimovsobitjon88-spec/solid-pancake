@@ -9,7 +9,7 @@ def tolalar(nom, P, R, mat, ota=None):            # P: (tola, nuqta, 3), R: (nuq
     return o
 def soch_mat(melanin=.92, qizil=.35, nom='soch_tola'):
     m = bpy.data.materials.new(nom); m.use_nodes = True; t = m.node_tree; t.nodes.remove(t.nodes['Principled BSDF']); h = t.nodes.new('ShaderNodeBsdfHairPrincipled'); h.model = 'CHIANG'; h.parametrization = 'MELANIN'
-    for k, v in (('Melanin', melanin), ('Melanin Redness', qizil), ('Roughness', .28), ('Radial Roughness', .42), ('Coat', .0), ('Random Color', .25), ('Random Roughness', .2)): h.inputs[k].default_value = v
+    for k, v in (('Melanin', melanin), ('Melanin Redness', qizil), ('Roughness', .36), ('Radial Roughness', .48), ('Coat', .0), ('Random Color', .25), ('Random Roughness', .2)): h.inputs[k].default_value = v
     i = t.nodes.new('ShaderNodeHairInfo'); t.links.new(i.outputs['Random'], h.inputs['Random']); t.links.new(h.outputs[0], t.nodes['Material Output'].inputs[0]); return m
 def sochlar(O, m, soni=420, uz=1., sid=0):
     rng = np.random.default_rng(sid); L = []; K = 18
