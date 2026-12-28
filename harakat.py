@@ -37,10 +37,16 @@ def davom(G, P, dt, sek, a, b):                      # qisqa yurish yozuvini sil
     dv = np.gradient(H, axis=0); v = dv[alt] * (1 - u[:, None]) + dv[src] * u[:, None]; Hn = np.cumsum(v, 0); Hn += H[a] - Hn[0]; hz = H[alt][:, 2] * (1 - u) + H[src][:, 2] * u; Hn[:, 2] = hz; G2 = {k: np.concatenate([g[:1], ar(g)]) for k, g in G.items()}; P2 = {}
     for k, p in P.items(): o = p - H; P2[k] = np.concatenate([p[:1], Hn + o[alt] * (1 - u[:, None]) + o[src] * u[:, None]])
     return G2, P2
-def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1.):
+def ravon(W, x, z, dt, sek, fps, tezlik, S=8, ov=(.8, 1.5)):   # yurishni davriy va simmetrik qilish: butun yozuvga Furye qatori moslanadi, oyna aksi yarim davr surilib o'rtachalanadi
+    n = len(z); t = np.arange(n) * dt; M = np.diag([-1., 1, 1]); juft = lambda k: k[:-1] + dict(l='r', r='l')[k[-1]] if k[-2:] in ('_l', '_r') else k; om = {k: Ro.from_matrix(q).mean() for k, q in W.items()}; rv = {k: (om[k].inv() * Ro.from_matrix(q)).as_rotvec() for k, q in W.items()}
+    A = lambda t, T: np.concatenate([np.ones((len(t), 1))] + [np.c_[np.cos(2 * np.pi * h * t / T), np.sin(2 * np.pi * h * t / T)] for h in range(1, S + 1)], 1); F = np.concatenate([rv[k] for k in rv if k[:5] in ('thigh', 'calf_', 'upper', 'lower')], 1); xat = lambda T: ((F - A(t, T) @ np.linalg.lstsq(A(t, T), F, rcond=1e-3)[0]) ** 2).mean(); Ts = np.arange(ov[0], min(ov[1], t[-1] / 1.25), .01); T = Ts[np.argmin([xat(q) for q in Ts])]
+    N = int(sek * fps) + 1; u = np.arange(N) / fps * tezlik; mos = lambda Y, v: A(v, T) @ np.linalg.lstsq(A(t, T), Y, rcond=1e-3)[0]; R1 = {k: om[k] * Ro.from_rotvec(mos(rv[k], u)) for k in W}; R2 = {k: om[k] * Ro.from_rotvec(mos(rv[k], u + T / 2)) for k in W}; Y = {}
+    for k in W: a = R1[k]; b = Ro.from_matrix(M @ R2[juft(k)].as_matrix() @ M); Y[k] = (a * Ro.from_rotvec((a.inv() * b).as_rotvec() * .5)).as_matrix()
+    to = lambda y, q: (mos(y[:, None], u)[:, 0] + q * mos(y[:, None], u + T / 2)[:, 0]) / 2; pt = np.polyfit(t, x, 1); print('davr', round(float(T), 2), 's; qoldiq', round(math.degrees(xat(T) ** .5), 1), 'gradus'); return Y, to(x - np.polyval(pt, t), -1), to(z, 1), N
+def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1., simm=False, bosh_tinch=.2, tizza=0.):
     G, P, dt = oqi(f)
-    if uzun: G, P = davom(G, P, dt, uzun * tezlik + .1, max(4, int(bosh / dt)), min(len(P['Hips']) - 1, int((tugash or 1e9) / dt))); bosh, tugash = 0., None
-    a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
+    if uzun and not simm: G, P = davom(G, P, dt, uzun * tezlik + .1, max(4, int(bosh / dt)), min(len(P['Hips']) - 1, int((tugash or 1e9) / dt))); bosh, tugash = 0., None
+    a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); ix = np.arange(a, b) if simm else ix; B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
     P0 = {k: v[0] for k, v in P.items()}; yn = lambda k: np.array(B[k].tail_local - B[k].head_local); W = {}
     cho = {'upperarm': 'ForeArm', 'lowerarm': 'Hand', 'thigh': 'Leg', 'calf': 'Foot'}
     H = P['Hips'][ix]; yv = H[-1] - H[0]; al = 0.                                                  # yurish yo'nalishi -Y (kameraga) ga buriladi, yon: qo'shimcha burchak
@@ -62,6 +68,16 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
         for k, u in (('head', .6), ('neck_01', .4)): W[k] = W[k] @ Ro.from_euler('x', -bosh_kotar * u, degrees=True).as_matrix()
         W['head'] = W['head'] @ Ro.from_euler('x', -bosh_kotar * .4, degrees=True).as_matrix()
     ly = lambda k: np.linalg.norm(yn(k)); sk = (ly('thigh_l') + ly('calf_l')) / (np.linalg.norm(P0['LeftLeg'] - P0['LeftUpLeg']) + np.linalg.norm(P0['LeftFoot'] - P0['LeftLeg'])); mid = (P['LeftUpLeg'][ix] + P['RightUpLeg'][ix]) / 2; mid = (mid - np.r_[umumiy[:2] if umumiy else mid[-1 if oxirga else 0][:2], 0]) @ Z.T * sk; ph = np.array(B['pelvis'].head_local); th = np.array(B['thigh_l'].head_local); th[0] = 0; pos = mid + (W['pelvis'] @ (ph - th))
+    if simm:
+        W, sx, sz, n = ravon(W, mid[:, 0], mid[:, 2], dt, uzun or (b - a) * dt, fps, tezlik); I_ = np.repeat(np.eye(3)[None], n, 0); e_ = Ro.from_matrix(W['head']); qa = Ro.from_euler('x', 2., degrees=True); W['head'] = (qa * Ro.from_rotvec((qa.inv() * e_).as_rotvec() * np.array([.3, 1, 1]) * bosh_tinch)).as_matrix()   # nigoh oldinda: tana qimirlaydi, bosh deyarli tik
+        for s in 'lr' if tizza else '':              # tayanch oyoq to'g'rilanadi: son orqaga, boldir oldinga, teng yarmidan
+            u, v = W['thigh_' + s] @ yn('thigh_' + s), W['calf_' + s] @ yn('calf_' + s); k = np.degrees(np.arccos(np.clip((u * v).sum(1) / np.linalg.norm(u, axis=1) / np.linalg.norm(v, axis=1), -1, 1))); g = np.clip((60 - k) / 40, 0, 1); g = np.minimum(tizza * g * g * (3 - 2 * g), np.maximum(k - 2, 0)) / 2
+            for kk, q in (('thigh_', 1), ('calf_', -1)): W[kk + s] = Ro.from_euler('x', q * g[:, None], degrees=True).as_matrix().reshape(-1, 3, 3) @ W[kk + s]
+        c = Ro.from_matrix(W['spine_03']); W['neck_01'] = (c * Ro.from_rotvec((c.inv() * Ro.from_matrix(W['head'])).as_rotvec() * .5)).as_matrix(); pos = np.c_[sx, np.zeros(n), sz] + (W['pelvis'] @ (ph - th))
+        nq = []                                                                                    # oldinga siljish tayanch oyoqdan olinadi: oyoq sirpanmaydi
+        for s in 'lr':
+            o = W['pelvis'] @ (np.array(B['thigh_' + s].head_local) - ph) + W['thigh_' + s] @ yn('thigh_' + s) + W['calf_' + s] @ yn('calf_' + s) + np.c_[np.zeros((n, 2)), pos[:, 2]]; nq += [(o, B['foot_' + s].head_local.z), (o + W['foot_' + s] @ yn('foot_' + s), B['ball_' + s].head_local.z)]
+        bl = np.array([o[:, 2] - z0 for o, z0 in nq]); bl = (bl[:, 1:] + bl[:, :-1]) / 2; wt = np.exp(-(bl - bl.min(0)) / .06); wt /= wt.sum(0); vy = -(np.array([np.diff(o[:, 1]) for o, _ in nq]) * wt).sum(0); pos[:, 1] = np.r_[0, np.cumsum(vy)] + pos[0, 1]
     from mathutils import Matrix, Vector
     def yur(k, w=None):                                                                           # oldinga kinematika: tovon va uch balandligi
         pp = {}; pp['pelvis'] = pos
