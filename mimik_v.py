@@ -25,10 +25,10 @@ def ajin_mat(m, t, B, c, L):                       # peshona, ko'z cheti va buru
     return M_('MULTIPLY', M_('ADD', M_('ADD', pesh, kz), lab), -1.)
 def ajin_kuch(K, k=1.):                            # K: ARKit yoki oddiy nomlar lug'ati
     g = lambda *n: max(K.get(i, 0) for i in n); return dict(aj_pesh=k * .7 * min(1.2, .9 * g('browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'qosh_kotar') + .0), aj_koz=k * .28 * min(1.2, .8 * g('mouthSmileLeft', 'mouthSmileRight', 'kulgi') * .7 + .6 * g('eyeSquintLeft', 'eyeSquintRight') * .6 + .25 * g('eyeBlinkLeft', 'koz_yum_L')), aj_lab=k * .8 * min(1.2, .85 * g('mouthSmileLeft', 'mouthSmileRight', 'kulgi') + .5 * g('mouthUpperUpLeft', 'mouthUpperUpRight', 'noseSneerLeft')))
-def _tugun():
+def _tugun(O=None):
     import bpy
-    for mt in bpy.data.materials:
-        if mt.use_nodes and 'aj_pesh' in mt.node_tree.nodes: return mt.node_tree
+    for mt in (O['bosh'].data.materials if O else bpy.data.materials):
+        if mt and mt.use_nodes and 'aj_pesh' in mt.node_tree.nodes: return mt.node_tree
 def qoy(O, r, d, kadr0=1, boshlash=0., tugash=None, kuch=1., bosh_k=.75, qosh_k=.75, ajin=1., sekin=1., bur=None):
     """d: yuzol.ol natijasi. Har kadrga kalit qo'yadi; tinch holat (eng past 12%) ayiriladi, shunda qosh doim ko'tarilib turmaydi"""
     import bpy; fps = d['fps']; B = np.array(d['B']); R = np.array(d['R']); nm = {n: i for i, n in enumerate(d['nom'])}; a, b = int(boshlash * fps), int((tugash or 1e9) * fps); B, R = B[a:b], R[a:b]; T = len(B); F = bpy.context.scene.render.fps; n = int(T / fps * F * sekin); t = np.linspace(0, T - 1, n); B = np.stack([np.interp(t, np.arange(T), B[:, j]) for j in range(B.shape[1])], 1); R = np.stack([np.interp(t, np.arange(T), R[:, j]) for j in range(3)], 1); C = {k: B[:, i] for k, i in nm.items()}
@@ -50,7 +50,7 @@ def qoy(O, r, d, kadr0=1, boshlash=0., tugash=None, kuch=1., bosh_k=.75, qosh_k=
             elif kb.name == 'qara_x': kb.slider_min = -1; yoz(kb, np.clip(qx * 1.0, -1, 1))
             elif kb.name == 'qara_z': kb.slider_min = -1; yoz(kb, np.clip(qz * 1.0, -1, 1))
             else: kb.value = 0
-    nt = _tugun()
+    nt = _tugun(O)
     for i in range(0, n, 2):
         for k, v in ajin_kuch({k: C[k][i] for k in C}, ajin).items():
             if nt: s = nt.nodes[k].outputs[0]; s.default_value = v; s.keyframe_insert('default_value', frame=int(fr[i]))
@@ -59,3 +59,20 @@ def qoy(O, r, d, kadr0=1, boshlash=0., tugash=None, kuch=1., bosh_k=.75, qosh_k=
         for i in range(0, n, 2):
             x, y, z = D[i]; bur(r, 'head', x * .6, z * .6, y * .6, int(fr[i])); bur(r, 'neck_01', x * .4, z * .4, y * .4, int(fr[i]))
     return n
+
+def gapir(O, a, b, sid=1, asos=None, kuch=1., qadam=2):
+    """ovozsiz gapirish: bo'g'inlar 4-6 Hz, gap orasida to'xtash, qosh va ko'z yumish. a-b: kadrlar; asos: doimiy ifoda"""
+    import random; from inson import mimk; R = random.Random(sid); f = a; asos = asos or {}; yum = a + R.randint(15, 40); q = 0.
+    while f <= b:
+        if R.random() < .16: mimk(O, f, **asos); f += R.randint(4, 9)                 # nafas, vergul
+        o, d = R.uniform(.12, .42) * kuch, R.random(); k = dict(asos); k['ogiz_och'] = o; k['kulgi'] = asos.get('kulgi', 0) + (R.uniform(.05, .22) if d < .5 else 0); k['ogiz_O'] = R.uniform(.25, .6) * kuch if d > .72 else 0
+        if R.random() < .2: q = R.uniform(0, .45)
+        k['qosh_kotar'] = q; mimk(O, f, **k); f += R.choice((2, 2, 3)); mimk(O, f, **{**k, 'ogiz_och': o * R.uniform(.1, .4), 'ogiz_O': k['ogiz_O'] * .4}); f += R.choice((2, 3))
+    mimk(O, b + 3, **asos)
+def kozyum(O, F):                                  # boshqa kalitlarga tegmay ko'z yumish
+    for x in O.values():
+        ks = getattr(getattr(x, 'data', None), 'shape_keys', None)
+        for n in ('koz_yum_L', 'koz_yum_R'):
+            if ks and n in ks.key_blocks:
+                for f in F:
+                    for j, v in ((-3, 0), (0, 1), (1, 1), (5, 0)): ks.key_blocks[n].value = v; ks.key_blocks[n].keyframe_insert('value', frame=f + j)

@@ -1,6 +1,7 @@
 """Haqiqiy mato fizikasi bilan burma (dars 53582 + Cloth). python3 mato.py -> inson/joy/burma_<kiyim>.npy
 Ko'ylak o'zining ichkariga surilgan nusxasi ustida osiladi, mato sal kattaroq: ortiqcha mato burma bo'ladi"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ARG = list(sys.argv); AYOL = len(ARG) > 2 and ARG[2] == 'ayol'; TUGMA = .97 if AYOL else .55; MANJET = .9 if AYOL else 0      # manjet butunlay ushlanadi
 if __name__ == '__main__': os.environ['BURMASIZ'] = '1'
 import numpy as np, bpy
 from mathutils import Quaternion
@@ -52,15 +53,17 @@ def ish(o, r, qoy, kattalik=.05, sekin=26, tin=30, S=.1, nom=None, qalin=.45, os
 def joyla(X, T):                                   # burma nuqta raqami emas, joyi bo'yicha olinadi
     from scipy.spatial import cKDTree; d, j = cKDTree(T[:, :3]).query(X, k=4); w = 1 / (d ** 2 + 1e-7); w /= w.sum(1, keepdims=True); return (T[j, 3:] * w[..., None]).sum(1), d[:, 0]
 def PIN(X, ch, o):
-    z = X[:, 2]; t = z.max(); G = {g.index: g.name for g in o.vertex_groups}; w = np.clip((z - (t - 1.15)) / .5, 0, 1); yq = (np.abs(X[:, 0]) < 1.25) & (X[:, 1] < np.median(X[:, 1])); w = np.maximum(w, np.where(yq, np.clip((z - (t - 2.6)) / .5, 0, 1), 0)); old = (np.abs(X[:, 0]) < .22) & (X[:, 1] < np.median(X[:, 1])); w = np.maximum(w, np.where(old, .55, 0))        # yoqa, yelka va tugma chizig'i ushlab turiladi
-    qo = np.array([sum(g.weight for g in v.groups if 'hand' in G[g.group] or 'lowerarm' in G[g.group]) for v in o.data.vertices]); return np.maximum(w, np.where(ch & (qo > .3), .8, 0))
+    z = X[:, 2]; t = z.max(); G = {g.index: g.name for g in o.vertex_groups}; w = np.clip((z - (t - 1.15)) / .5, 0, 1); yq = (np.abs(X[:, 0]) < 1.25) & (X[:, 1] < np.median(X[:, 1])); w = np.maximum(w, np.where(yq, np.clip((z - (t - 2.6)) / .5, 0, 1), 0)); old = (np.abs(X[:, 0]) < .22) & (X[:, 1] < np.median(X[:, 1])); w = np.maximum(w, np.where(old, TUGMA, 0))        # yoqa, yelka va tugma chizig'i ushlab turiladi
+    qo = np.array([sum(g.weight for g in v.groups if 'hand' in G[g.group] or 'lowerarm' in G[g.group]) for v in o.data.vertices]); mj = ch & (qo > .3)
+    if not MANJET or not mj.any(): return np.maximum(w, np.where(mj, .8, 0))
+    from scipy.spatial import cKDTree; d = cKDTree(X[mj]).query(X)[0]; return np.maximum(w, np.clip((MANJET - d) / (MANJET * .4), 0, 1) * (qo > .3))
 if __name__ == '__main__':
     import p1
-    m, O = p1.portret('erkak', '/tmp/x.png', W=64, H=64, sp=1); o = O['male_koylak01']; r = O['suyak']; T = {b.name: (b.rotation_mode, b.rotation_quaternion.copy() if b.rotation_mode == 'QUATERNION' else b.rotation_euler.copy(), b.location.copy()) for b in r.pose.bones}; r.animation_data_clear()
+    KIM, KIY = (ARG[2:4] + ['erkak', 'male_koylak01'][len(ARG[2:4]):]); m, O = p1.portret(KIM, '/tmp/x.png', W=64, H=64, sp=1); o = O[KIY]; r = O['suyak']; T = {b.name: (b.rotation_mode, b.rotation_quaternion.copy() if b.rotation_mode == 'QUATERNION' else b.rotation_euler.copy(), b.location.copy()) for b in r.pose.bones}; r.animation_data_clear()
     def qoy(k):
         for b in r.pose.bones:
             md, q, l = T[b.name]
             if md == 'QUATERNION': b.rotation_quaternion = Quaternion().slerp(q, k)
             else: b.rotation_euler = [v * k for v in q]
             b.location = l * k
-    D = ish(o, r, qoy, ostki=[q for n, q in O.items() if isinstance(n, str) and ('jean' in n or 'pants' in n or 'shim' in n) and hasattr(q, 'modifiers')], kattalik=float(sys.argv[1]) if len(sys.argv) > 1 else .05); np.save(os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/joy/burma_male_koylak01.npy', D.astype(np.float32))
+    D = ish(o, r, qoy, ostki=[q for n, q in O.items() if isinstance(n, str) and ('jean' in n or 'pants' in n or 'shim' in n) and hasattr(q, 'modifiers')], kattalik=float(ARG[1]) if len(ARG) > 1 else .05); np.save(os.path.dirname(os.path.abspath(__file__)) + '/inson_asos/joy/burma_' + KIY + '.npy', D.astype(np.float32))

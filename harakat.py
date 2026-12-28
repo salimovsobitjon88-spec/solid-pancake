@@ -23,7 +23,7 @@ def oqi(f):
         else: pn = J[p][0]; G[n] = G[pn] @ R; P[n] = P[pn] + G[pn] @ o
     return {n: AX @ g @ AX.T for n, g in G.items()}, {n: v @ AX.T for n, v in P.items()}, dt
 def yoy(a, b): a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v = np.cross(a, b); s = np.linalg.norm(v); return np.eye(3) if s < 1e-6 else Ro.from_rotvec(v / s * math.atan2(s, a @ b)).as_matrix()
-def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False):
+def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None):
     G, P, dt = oqi(f); a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
     P0 = {k: v[0] for k, v in P.items()}; yn = lambda k: np.array(B[k].tail_local - B[k].head_local); W = {}
     cho = {'upperarm': 'ForeArm', 'lowerarm': 'Hand', 'thigh': 'Leg', 'calf': 'Foot'}
@@ -32,6 +32,7 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
         if np.hypot(*yv[:2]) > 8: al = -math.pi / 2 - math.atan2(yv[1], yv[0])
         else: o = G['Hips'][ix].mean(0) @ np.array([0, -1, 0]); al = -math.pi / 2 - math.atan2(o[1], o[0])
         al += math.radians(yon)
+    if umumiy: al = math.radians(umumiy[2])           # (x, y, burchak): ikki kishining yozuvida o'zaro joylashuv saqlanadi
     Z = Ro.from_euler('z', al).as_matrix()
     for bn in NB[1:]:
         s = XAR[bn]; k = bn.split('_')[0]; D = np.eye(3)
@@ -41,7 +42,7 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
     if bosh_kotar:                                 # bosh pastga qaragan yozuvda nigohni ko'tarish (boshning o'z o'qi bo'yicha)
         for k, u in (('head', .6), ('neck_01', .4)): W[k] = W[k] @ Ro.from_euler('x', -bosh_kotar * u, degrees=True).as_matrix()
         W['head'] = W['head'] @ Ro.from_euler('x', -bosh_kotar * .4, degrees=True).as_matrix()
-    ly = lambda k: np.linalg.norm(yn(k)); sk = (ly('thigh_l') + ly('calf_l')) / (np.linalg.norm(P0['LeftLeg'] - P0['LeftUpLeg']) + np.linalg.norm(P0['LeftFoot'] - P0['LeftLeg'])); mid = (P['LeftUpLeg'][ix] + P['RightUpLeg'][ix]) / 2; mid = (mid - np.r_[mid[-1 if oxirga else 0][:2], 0]) @ Z.T * sk; ph = np.array(B['pelvis'].head_local); th = np.array(B['thigh_l'].head_local); th[0] = 0; pos = mid + (W['pelvis'] @ (ph - th))
+    ly = lambda k: np.linalg.norm(yn(k)); sk = (ly('thigh_l') + ly('calf_l')) / (np.linalg.norm(P0['LeftLeg'] - P0['LeftUpLeg']) + np.linalg.norm(P0['LeftFoot'] - P0['LeftLeg'])); mid = (P['LeftUpLeg'][ix] + P['RightUpLeg'][ix]) / 2; mid = (mid - np.r_[umumiy[:2] if umumiy else mid[-1 if oxirga else 0][:2], 0]) @ Z.T * sk; ph = np.array(B['pelvis'].head_local); th = np.array(B['thigh_l'].head_local); th[0] = 0; pos = mid + (W['pelvis'] @ (ph - th))
     from mathutils import Matrix, Vector
     def yur(k, w=None):                                                                           # oldinga kinematika: tovon va uch balandligi
         pp = {}; pp['pelvis'] = pos

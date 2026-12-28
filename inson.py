@@ -122,7 +122,7 @@ def mim(O, **k):
     for x in O.values():
         if x and getattr(x.data, 'shape_keys', None):
             for q in x.data.shape_keys.key_blocks[1:]: q.value = k.get(q.name, 0)
-    mi = __import__('mimik_v'); nt = mi._tugun()
+    mi = __import__('mimik_v'); nt = mi._tugun(O)
     if nt: [setattr(nt.nodes[a].outputs[0], 'default_value', v) for a, v in mi.ajin_kuch({**k, **{a[2:]: v for a, v in k.items() if a[:2] == 'a_'}}, k.get('ajin', 1.)).items()]
 
 def turish(r, f=None):
