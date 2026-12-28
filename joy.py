@@ -45,7 +45,7 @@ def parda(x, y0, y1, z0, z1, mt, sid=0, n=220, burma=.45, soni=9):
 def gilam(cx, cy, w, h, rang=(.62, .57, .50), rang2=(.30, .33, .37), soni=130000, sid=0):
     rng = np.random.default_rng(sid); quti((cx - w / 2, cy - h / 2, 0), (cx + w / 2, cy + h / 2, .08), boyoq('gilam_tag', rang, 1.), .03); x, y = rng.uniform(-w / 2, w / 2, soni), rng.uniform(-h / 2, h / 2, soni); a = rng.uniform(0, 6.3, soni); l = rng.uniform(.10, .20, soni); t = np.linspace(0, 1, 4)[None]; P = np.stack([cx + x[:, None] + np.cos(a)[:, None] * l[:, None] * .7 * t ** 1.5, cy + y[:, None] + np.sin(a)[:, None] * l[:, None] * .7 * t ** 1.5, .07 + l[:, None] * t], -1); ch = (np.abs(((x / 3.2 + y / 3.2) % 2) - 1) < .10) | (np.abs(((x / 3.2 - y / 3.2) % 2) - 1) < .10)
     for q, c in ((~ch, rang), (ch, rang2)): m, t_, B = yangi('gilam'); B.inputs['Base Color'].default_value = (*c, 1); B.inputs['Roughness'].default_value = 1; B.inputs['Specular IOR Level'].default_value = .1; sifat.tolalar('gilam', P[q], .012 * np.array([1, 1, .8, .4]), m)
-def mehmonxona(sc, kun='san_giuseppe_bridge_2k.hdr', quyosh=6., osmon=1.1, W=34, Y0=-62, Y1=24, H=28):
+def mehmonxona(sc, kun='san_giuseppe_bridge_2k.hdr', quyosh=6., osmon=1.1, W=34, Y0=-62, Y1=24, H=28, sy=0.):
     pol = yogoch(); dv = boyoq('devor', (.66, .63, .58)); ok = boyoq('oq', (.80, .79, .77), .45, .04); sh = boyoq('shift', (.80, .79, .77), .9); quti((-W, Y0, -.6), (W, Y1, 0), pol, 0); quti((-W, Y0, H), (W, Y1, H + .6), sh, 0); quti((-W, Y1, 0), (W, Y1 + 1, H), dv, 0); quti((W, Y0, 0), (W + 1, Y1, H), dv, 0); quti((-W, Y0 - 1, 0), (W, Y0, H), dv, 0)
     der = [(-52, -34), (-28, -10), (-4, 14)]; z0, z1 = 5.5, 24.; y = Y0
     for a, b in der + [(Y1, Y1)]: a > y and quti((-W - 1.6, y, 0), (-W, a, H), dv, 0); y = b
@@ -60,10 +60,10 @@ def mehmonxona(sc, kun='san_giuseppe_bridge_2k.hdr', quyosh=6., osmon=1.1, W=34,
     bpy.ops.mesh.primitive_cylinder_add(radius=.16, depth=76, location=(-W + 1.5, -19, z1 + 2.1), rotation=(PI / 2, 0, 0)); bpy.context.object.data.materials.append(qora)
     for a, b in (((-W, Y1 - .22, 0), (W, Y1, 1.4)), ((W - .22, Y0, 0), (W, Y1, 1.4)), ((-W, Y0, 0), (-W + .22, Y1, 1.4)), ((-W, Y1 - .5, H - .9), (W, Y1, H)), ((W - .5, Y0, H - .9), (W, Y1, H)), ((-W, Y0, H - .9), (-W + .5, Y1, H))): quti(a, b, ok, .1)
     model_('SheenWoodLeatherSofa.glb', (-8, 17.5, 0), 0); model_('SheenChair.glb', (17, 10, 0), -38); model_('DiffuseTransmissionPlant.glb', (27.5, 18.5, 0), 20, k=13)
-    stol = yogoch('stol', ((.10, .05, .025), (.17, .085, .04), (.24, .125, .06)), False, .28); quti((-16, 5.4, 3.6), (0, 11.2, 4.0), stol, .08); [quti((x - .22, y - .22, 0), (x + .22, y + .22, 3.6), qora, .03) for x in (-15.4, -.6) for y in (6, 10.6)]
+    stol = yogoch('stol', ((.10, .05, .025), (.17, .085, .04), (.24, .125, .06)), False, .28); quti((-16, 5.4 + sy, 3.6), (0, 11.2 + sy, 4.0), stol, .08); [quti((x - .22, y - .22, 0), (x + .22, y + .22, 3.6), qora, .03) for x in (-15.4, -.6) for y in (6 + sy, 10.6 + sy)]
     rng = np.random.default_rng(3); z = 4.
-    for i, c in enumerate(((.10, .16, .22), (.55, .50, .42), (.35, .09, .06))): q = quti((-12.5, 7, z), (-9.6, 9.1, z + .32), boyoq(f'kitob{i}', c, .6), .04); q.rotation_euler[2] = rng.uniform(-.2, .2); z += .33
-    model_('DiffuseTransmissionTeacup.glb', (-5.5, 8.2, 4.0), 30); gilam(-6, 6.5, 32, 21)
+    for i, c in enumerate(((.10, .16, .22), (.55, .50, .42), (.35, .09, .06))): q = quti((-12.5, 7 + sy, z), (-9.6, 9.1 + sy, z + .32), boyoq(f'kitob{i}', c, .6), .04); u_ = rng.uniform(-.2, .2); q.rotation_euler[2] = u_; mk_ = V((-11.05, 8.05 + sy, 0)); q.location += mk_ - q.rotation_euler.to_matrix() @ mk_; z += .33
+    model_('DiffuseTransmissionTeacup.glb', (-5.5, 8.2 + sy, 4.0), 30); gilam(-6, 6.5, 32, 21)
     quti((8.5, 16.5, 0), (13, 21, 4.9), stol, .1); model_('LightsPunctualLamp.glb', (10.7, 18.8, 4.9), 0, k=4.2)
     pal = [((.75, .70, .62), (.52, .42, .33), (.16, .22, .26), (.60, .33, .17), (.82, .78, .70)), ((.80, .77, .70), (.35, .42, .42), (.12, .18, .22), (.68, .58, .42), (.84, .80, .74)), ((.78, .74, .68), (.62, .36, .22), (.30, .20, .16), (.20, .28, .30), (.80, .75, .66))]
     for i, x in enumerate((-18, -8, 2)): quti((x - 4.1, Y1 - .42, 12.4), (x + 4.1, Y1, 22.6), qora, .05); quti((x - 3.85, Y1 - .46, 12.65), (x + 3.85, Y1 - .36, 22.35), ok, 0); quti((x - 2.9, Y1 - .48, 13.6), (x + 2.9, Y1 - .4, 21.4), rasm_mt(f'rasm{i}', i, pal[i]), 0)
