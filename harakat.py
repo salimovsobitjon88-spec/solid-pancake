@@ -23,8 +23,24 @@ def oqi(f):
         else: pn = J[p][0]; G[n] = G[pn] @ R; P[n] = P[pn] + G[pn] @ o
     return {n: AX @ g @ AX.T for n, g in G.items()}, {n: v @ AX.T for n, v in P.items()}, dt
 def yoy(a, b): a, b = a / np.linalg.norm(a), b / np.linalg.norm(b); v = np.cross(a, b); s = np.linalg.norm(v); return np.eye(3) if s < 1e-6 else Ro.from_rotvec(v / s * math.atan2(s, a @ b)).as_matrix()
-def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None):
-    G, P, dt = oqi(f); a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
+def davom(G, P, dt, sek, a, b):                      # qisqa yurish yozuvini silliq davom ettirish: eng o'xshash ikki holat topiladi, choki 0.25 s aralashtiriladi
+    H = P['Hips']; KJ = [k for k in P if k in ('LeftLeg', 'LeftFoot', 'RightLeg', 'RightFoot', 'LeftForeArm', 'LeftHand', 'RightForeArm', 'RightHand', 'Head')]; F = np.concatenate([P[k] - H for k in KJ], 1); V_ = np.gradient(F, axis=0) / dt * .12; F = np.c_[F, V_]; w = max(2, int(.25 / dt)); lo, hi = int(.85 / dt), int(1.45 / dt); best = (1e18,)
+    for i in range(a, b - lo - w, 2):
+        for d in range(lo, min(hi, b - w - i), 2):
+            for k in ((2, 1) if i + 2 * d + w < b else (1,)): j = i + d * k; e = ((F[i:i + w:6] - F[j:j + w:6]) ** 2).sum(1).mean(); best = min(best, (e * (1 if k == 2 else 1.15), i, j))
+    e, i, j = best; print('davr', round((j - i) * dt, 2), 's; farq', round(float(e) ** .5, 2)); N = int(sek / dt); S = [np.arange(a, i)]; n = i - a
+    from scipy.spatial.transform import Slerp
+    src = list(range(a, j)); 
+    while len(src) < N: src += list(range(i, j))
+    src = np.array(src[:N]); t = np.arange(N) - (j - a); fa = np.where(t >= 0, t % (j - i), 10 ** 6); m = fa < w; u = np.where(m, fa / w, 1.); u = u * u * (3 - 2 * u); alt = np.where(m, np.minimum(j + np.where(m, fa, 0), b), src)
+    def ar(q): A, B = Ro.from_matrix(q[alt]), Ro.from_matrix(q[src]); return (A * Ro.from_rotvec((A.inv() * B).as_rotvec() * u[:, None])).as_matrix()
+    dv = np.gradient(H, axis=0); v = dv[alt] * (1 - u[:, None]) + dv[src] * u[:, None]; Hn = np.cumsum(v, 0); Hn += H[a] - Hn[0]; hz = H[alt][:, 2] * (1 - u) + H[src][:, 2] * u; Hn[:, 2] = hz; G2 = {k: np.concatenate([g[:1], ar(g)]) for k, g in G.items()}; P2 = {}
+    for k, p in P.items(): o = p - H; P2[k] = np.concatenate([p[:1], Hn + o[alt] * (1 - u[:, None]) + o[src] * u[:, None]])
+    return G2, P2
+def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=2, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1.):
+    G, P, dt = oqi(f)
+    if uzun: G, P = davom(G, P, dt, uzun * tezlik + .1, max(4, int(bosh / dt)), min(len(P['Hips']) - 1, int((tugash or 1e9) / dt))); bosh, tugash = 0., None
+    a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
     P0 = {k: v[0] for k, v in P.items()}; yn = lambda k: np.array(B[k].tail_local - B[k].head_local); W = {}
     cho = {'upperarm': 'ForeArm', 'lowerarm': 'Hand', 'thigh': 'Leg', 'calf': 'Foot'}
     H = P['Hips'][ix]; yv = H[-1] - H[0]; al = 0.                                                  # yurish yo'nalishi -Y (kameraga) ga buriladi, yon: qo'shimcha burchak
@@ -34,10 +50,13 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
         al += math.radians(yon)
     if umumiy: al = math.radians(umumiy[2])           # (x, y, burchak): ikki kishining yozuvida o'zaro joylashuv saqlanadi
     Z = Ro.from_euler('z', al).as_matrix()
+    BUR = {}
     for bn in NB[1:]:
         s = XAR[bn]; k = bn.split('_')[0]; D = np.eye(3)
         if k in cho: t = s.replace('UpLeg', '').replace('Leg', '').replace('ForeArm', '').replace('Arm', '') + cho[k]; D = yoy(yn(bn) if k != 'lowerarm' else np.array(B['hand_' + bn[-1]].head_local - B[bn].head_local), P0[t] - P0[s])
         elif k == 'hand': D = yoy(np.array(B['hand_' + bn[-1]].head_local - B['lowerarm_' + bn[-1]].head_local), P0[s] - P0[s.replace('Hand', 'ForeArm')])
+        if k in ('hand', 'lowerarm'):               # T holatda kaft pastga qaraydi: bilak o'qi atrofidagi burilish shunga moslanadi (aks holda kaft oldinga qarab qoladi)
+            e = bn[-1]; hh = np.array(B['hand_' + e].head_local); nk = np.cross(np.array(B['index_01_' + e].head_local) - hh, np.array(B['pinky_01_' + e].head_local) - hh) * (-1 if e == 'l' else 1); u = D @ (hh - np.array(B['lowerarm_' + e].head_local)); u /= np.linalg.norm(u); x = D @ nk; x -= u * (x @ u); y = np.array([0, 0, -1.]); y -= u * (y @ u); an = math.atan2(np.cross(x, y) @ u, x @ y); an += math.radians(kaft) * (1 if e == 'l' else -1); BUR[bn] = round(math.degrees(an)); D = Ro.from_rotvec(u * an * (1. if k == 'hand' else .5)).as_matrix() @ D
         W[bn] = Z @ G[s][ix] @ G[s][0].T @ D
     if bosh_kotar:                                 # bosh pastga qaragan yozuvda nigohni ko'tarish (boshning o'z o'qi bo'yicha)
         for k, u in (('head', .6), ('neck_01', .4)): W[k] = W[k] @ Ro.from_euler('x', -bosh_kotar * u, degrees=True).as_matrix()
@@ -50,6 +69,14 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
             h = pos + (W['pelvis'] @ (np.array(B['thigh_' + s].head_local) - ph)); q = h + W['thigh_' + s] @ yn('thigh_' + s); o = q + W['calf_' + s] @ yn('calf_' + s); u = o + W['foot_' + s] @ yn('foot_' + s); pp[s] = (o, u)
         return pp
     Q = yur(0); rf, rb = B['foot_l'].head_local.z, B['ball_l'].head_local.z; past = np.minimum.reduce([Q['l'][0][:, 2] - rf, Q['l'][1][:, 2] - rb, Q['r'][0][:, 2] - rf, Q['r'][1][:, 2] - rb]); kr = np.ones(7) / 7; e = np.convolve(np.pad(past, 3, 'edge'), kr, 'valid') if togri else np.full(n, np.percentile(past, 10)); pos[:, 2] -= e
+    if imo != 1.:                                   # imo-ishora kuchi: qo'l o'zining o'rtacha holati atrofida kamroq harakatlanadi, vaqti o'zgarmaydi
+        for yo in 'lr':
+            old = W['spine_03'].copy()
+            for k in ('upperarm_', 'lowerarm_', 'hand_'):
+                q = Ro.from_matrix(old.transpose(0, 2, 1) @ W[k + yo]); o = q.mean(); W[k + yo] = old @ (o * Ro.from_rotvec((o.inv() * q).as_rotvec() * imo)).as_matrix()
+    if tush != 1.:                                  # yelka-tirsak tanaga yaqinlashadi, bilakning bukilishi saqlanadi: tinch suhbatdagi qo'l
+        for yo, q in (('l', 1), ('r', -1)):
+            u = W['upperarm_' + yo] @ yn('upperarm_' + yo); u /= np.linalg.norm(u, axis=1, keepdims=True); d = W['spine_03'] @ np.array([q * .16, -.06, -1.]); d /= np.linalg.norm(d, axis=1, keepdims=True); an = np.arccos(np.clip((u * d).sum(1), -1, 1)); ax_ = np.cross(u, d); ax_ /= np.linalg.norm(ax_, axis=1, keepdims=True) + 1e-9; g = Ro.from_rotvec(ax_ * (an * (1 - tush))[:, None]).as_matrix(); [W.__setitem__(k + yo, g @ W[k + yo]) for k in ('upperarm_', 'lowerarm_', 'hand_')]
     if qol_yaqin:
         for s, q in (('l', 1), ('r', -1)):
             R = Ro.from_euler('y', q * qol_yaqin, degrees=True).as_matrix(); C = W['spine_03']; [W.__setitem__(k + s, C @ R @ C.transpose(0, 2, 1) @ W[k + s]) for k in ('upperarm_', 'lowerarm_', 'hand_')]
@@ -64,4 +91,4 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
             p.rotation_quaternion = q[i]; p.keyframe_insert('rotation_quaternion', frame=kadr0 + i)
             if bn == 'pelvis': p.location = lo[i]; p.keyframe_insert('location', frame=kadr0 + i)
     r.location.x, r.location.y = joy[0], joy[1]
-    ox = [np.array(Q[s][1][:, :2]) for s in 'lr']; ye = [np.diff(o, axis=0)[(Q[s][1][1:, 2] - rb - e[1:]) < .12] for o, s in zip(ox, 'lr')]; print('HARAKAT', f.split('/')[-1], n, 'kadr; masofa', (pos[-1] - pos[0]).round(1), 'sirpanish', [round(float(np.linalg.norm(y, axis=1).mean()), 3) if len(y) else None for y in ye]); return kadr0 + n - 1
+    ox = [np.array(Q[s][1][:, :2]) for s in 'lr']; ye = [np.diff(o, axis=0)[(Q[s][1][1:, 2] - rb - e[1:]) < .12] for o, s in zip(ox, 'lr')]; print('kaft burilishi', BUR); print('HARAKAT', f.split('/')[-1], n, 'kadr; masofa', (pos[-1] - pos[0]).round(1), 'sirpanish', [round(float(np.linalg.norm(y, axis=1).mean()), 3) if len(y) else None for y in ye]); return kadr0 + n - 1
