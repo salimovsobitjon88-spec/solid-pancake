@@ -22,6 +22,8 @@ if q=='tog':
         x,y=rng.uniform(-13,13),rng.uniform(-13,18);z=Y.z(x,y)
         if z>.7:G.append((x,y,z-.02))
     T.sep([T.ot_mesh(i,80,.42,.8,gul=(i%3==0)*7) for i in range(6)],G,'ot');T.sep([T.tosh_mesh(i,.7) for i in range(3)],[(x,y,Y.z(x,y)) for x,y in zip(rng.uniform(-14,14,26),rng.uniform(8,34,26))],'tosh',h=(.3,1.5))
+    if 1:
+        for k,(x,y,e,b,z) in enumerate([(-45,75,110,20,-3),(40,110,130,26,0),(-20,150,170,32,4),(50,190,200,38,8)]): T.tuman_parda((x,y,z),e,b,sid=k,chet=9,nur=.62)
     T.osmon(sc,(32,235),.24);kam((0,-15,Y.z(0,-15)+2.6),(3,60,10),28)
 if q=='kuz':
     def f(x,y): return -1.6+2.6*T.sm((np.hypot((x+6)*.8,y-2)-9)/6)+T.shovqin(x*.15,y*.15,3)[0]*.35+22*T.sm((y-40)/70)*np.maximum(0,T.relyef(x*.02+1,y*.02,4)-.3)
