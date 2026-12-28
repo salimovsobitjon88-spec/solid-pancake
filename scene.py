@@ -7,7 +7,8 @@ except ImportError: from p1 import ODAM
 bpy.ops.wm.read_factory_settings(use_empty=True); m, O = inson(ODAM['erkak']); r = O['suyak']; r.location.z = 1.43 - m['tag_z']; J = m['J']; TO = 130
 sc, c = yuz.studiya(1280, 720, 40); sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 144; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .4; sc.cycles.max_bounces = 6; sc.cycles.diffuse_bounces = 4; sc.view_settings.use_white_balance = True; sc.view_settings.white_balance_temperature = 5900; sc.cycles.denoising_prefilter = 'ACCURATE'
 import harakat as HR
-turish(r); [barmoq(r, n_, .40, .55) for n_ in 'lr']; BV = next(p for p in ('inson_asos/mocap/02_01.bvh', '/home/' + 'claude/real/mocap/b/02_01.bvh') if os.path.exists(p)); TO = HR.harakat(r, BV, 1, (44, 40), yon=0, tezlik=1.04, bosh=.1, uzun=4.5, simm=True, tizza=9)
+from tanaq import erkin_barmoq
+turish(r); [erkin_barmoq(r, n_, .35) for n_ in 'lr']; BV = next(p for p in ('inson_asos/mocap/02_01.bvh', '/home/' + 'claude/real/mocap/b/02_01.bvh') if os.path.exists(p)); TO = HR.harakat(r, BV, 1, (44, 40), yon=0, tezlik=1.04, bosh=.1, uzun=4.5, simm=True, tizza=9, qol=(11, .5, 2.5))
 mk = dict(kulgi=.10)
 for f, k in ((1, dict(qara_x=.35)), (34, dict(qara_x=.35)), (38, dict(koz_yum_L=1, koz_yum_R=1)), (42, dict(qara_x=-.1)), (74, dict(qara_x=-.1)), (77, dict(koz_yum_L=1, koz_yum_R=1)), (81, dict(qara_x=-.15, kulgi=.25)), (TO, dict(qara_x=-.15, kulgi=.35))): mimk(O, f, **{**mk, **k})
 [bpy.data.objects.remove(l) for l in list(sc.objects) if l.type == 'LIGHT']; kocha(sc); w = bpy.data.worlds.new('kech'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.20, .27, .42, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; sc.view_settings.exposure = .55; sc.view_settings.white_balance_temperature = 5200; sc.cycles.volume_bounces = 0

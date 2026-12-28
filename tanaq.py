@@ -111,6 +111,16 @@ def barmoq(r, n, q=.35, bosh_b=.3, f=None):         # barmoqlarni bukish: kaft n
     for fi in ('index', 'middle', 'ring', 'pinky', 'thumb'):
         for j in (1, 2, 3):
             b = a[f'{fi}_0{j}_{n}']; d = (b.tail_local - b.head_local).normalized(); ax_ = d.cross(nk).normalized(); an = (q if fi != 'thumb' else bosh_b * .7) * (55 if j == 1 else 70 if j == 2 else 45) * (1 + .12 * ('index middle ring pinky thumb'.split().index(fi) if fi != 'thumb' else 0)); p = r.pose.bones[b.name]; A = b.matrix_local.to_3x3(); md = (a['middle_01_' + n].tail_local - a['middle_01_' + n].head_local).normalized(); Yg = d.rotation_difference(md).to_matrix().lerp(M.Identity(3), .25) if j == 1 and fi in ('index', 'ring', 'pinky') else M.Identity(3); p.rotation_quaternion = (A.inverted() @ Yg @ M.Rotation(math.radians(-an), 3, ax_) @ A).to_quaternion(); f is not None and p.keyframe_insert('rotation_quaternion', frame=f)
+def erkin_barmoq(r, n, k=1., f=None):               # bo'sh osilgan panja: barmoqlar yonma-yon, asosda yengil, o'rtada ko'proq, uchida kam bukiladi; bosh barmoq ko'rsatkich yonida
+    a = r.data.bones; h = lambda x: a[f'{x}_{n}'].head_local; w = h('hand'); nk = (h('index_01') - w).cross(h('pinky_01') - w).normalized() * (1 if n == 'l' else -1); md = (h('middle_03') - h('middle_01')).normalized()
+    for i, fi in enumerate(('index', 'middle', 'ring', 'pinky')):
+        for j, an in ((1, 17 + 4 * i), (2, 27 + 4 * i), (3, 9 + 2 * i)):
+            b = a[f'{fi}_0{j}_{n}']; d = (b.tail_local - b.head_local).normalized(); ax_ = md.cross(nk).normalized(); A = b.matrix_local.to_3x3(); Y = M.Identity(3)
+            if j == 1: yd = md - nk * md.dot(nk) + nk * d.dot(nk); Y = d.rotation_difference(yd.normalized()).to_matrix()
+            p = r.pose.bones[b.name]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = (A.inverted() @ M.Rotation(math.radians(-an * k), 3, ax_) @ Y @ A).to_quaternion(); f is not None and p.keyframe_insert('rotation_quaternion', frame=f)
+    for j, an in ((1, 0), (2, 10), (3, 14)):
+        b = a[f'thumb_0{j}_{n}']; d = (b.tail_local - b.head_local).normalized(); A = b.matrix_local.to_3x3(); T = (md * .93 + nk * .30 * NK_ISH + (h('index_01') - h('pinky_01')).normalized() * .22).normalized(); Q = M.Identity(3).to_quaternion().slerp(d.rotation_difference(T), .62).to_matrix() if j == 1 else M.Rotation(math.radians(-an), 3, md.cross(nk).normalized()); p = r.pose.bones[b.name]; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = (A.inverted() @ Q @ A).to_quaternion(); f is not None and p.keyframe_insert('rotation_quaternion', frame=f)
+NK_ISH = 1
 def tik(r, f=None):                                 # tabiiy turish
     for s, n in ((1, 'l'), (-1, 'r')): bur(r, 'clavicle_' + n, 0, s * 4, 0, f); bur(r, 'upperarm_' + n, 4, s * 36, 0, f); bur(r, 'lowerarm_' + n, -14, s * 6, 0, f); bur(r, 'hand_' + n, -4, s * 3, 0, f); barmoq(r, n, .32, .3, f); bur(r, 'thigh_' + n, 0, s * 4.5, 0, f); bur(r, 'foot_' + n, 0, s * -4.5, s * 3, f)
 
