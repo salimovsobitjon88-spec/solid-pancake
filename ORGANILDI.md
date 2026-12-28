@@ -39,3 +39,4 @@ Jami: 61 ta. Navbatda: 182 ta.
 - Sinalgan: 02_01 va 05_01 yurish, 07_12 tez yurish, 14_31 oʻtirib turish, 13_26 qoʻl ishoralari. Baza: github.com/una-dinosauria/cmu-mocap, 2548 yozuv.
 - Yozuvning birinchi 3 qatori buzuq boʻlishi mumkin, tashlanadi.
 - **Burma xatosi:** serverda toʻr nuqtalari boshqa tartibda chiqadi. Burma nuqta raqamiga emas, joyiga bogʻlanadi (`mato.joyla`).
+- **Oʻtirish sahnasi:** `harakat(..., oxirga=True)` oxirgi kadrni divan joyiga qoʻyadi. Stol tizzadan uzoqroq turadi (`mehmonxona(sc, sy=-4)`).
