@@ -146,14 +146,14 @@ def shahar(sid, olcham=9, vaqt=None, joy=0.):
             for w in np.arange(l0, l1, 7.):
                 if not bosh(w): [qy(o + s_ * 3.5 * k - .07, w, o + s_ * 3.5 * k + .07, w + 3) for s_ in (-1, 1) for k in range(1, n + 1)]
                 if not bosh(w, 4): qy(o - .22, w, o - .1, w + 7); qy(o + .1, w, o + .22, w + 7)
-            for k0, k1 in BB: [qy(u, k0 - 4.2, u + .5, k0 - 1.2) or qy(u, k1 + 1.2, u + .5, k1 + 4.2) for u in np.arange(a + .8, b - .8, 1.1)]
+            for k0, k1 in BB: [qy(u, k0 - 4.2, u + .5, k0 - 1.2, .017) or qy(u, k1 + 1.2, u + .5, k1 + 4.2, .017) for u in np.arange(a + .8, b - .8, 1.1)]
             for s_ in (-1, 1):
                 for k in range(n):
                     w = l0 + R.uniform(0, 20)
                     while w < l1: (not bosh(w, 6) or R.random() < .25) and M_.append((ox, o + s_ * (1.9 + 3.5 * k), w, s_, ox == 0 and en > 25)); w += R.exponential(26 if en > 25 else 45) + 7
                 w = l0
                 while w < l1: R.random() < .62 and not bosh(w, 9) and M_.append((ox, o + s_ * (en / 2 - 1.15), w, s_, False)); w += 6.1
-    o = T.yoz('shahar', D); me = [mashina(i, c) for i, c in enumerate([(.55, .55, .55), (.02, .02, .022), (.62, .62, .60), (.20, .015, .015), (.03, .07, .18), (.12, .12, .13), (.60, .34, .02)])]
+    o = T.yoz('shahar', D); import avto; me = [avto.mashina(Mt, i, c, .03) for i, c in enumerate([(.55, .55, .55), (.02, .02, .022), (.62, .62, .60), (.20, .015, .015), (.03, .07, .18), (.12, .12, .13), (.60, .34, .02)])]
     for ox, u, w, s_, yur in M_: q = bpy.data.objects.new('m', me[R.choice(7, p=[.18, .2, .2, .08, .09, .13, .12])]); q.location = (u, w, 0) if ox == 0 else (w, u, 0); q.rotation_euler[2] = (math.pi / 2 * (1 if s_ > 0 else -1)) if ox == 0 else (0 if s_ < 0 else math.pi); q['yur'] = float(s_) if yur else 0.; C.objects.link(q)
     kuz = R.random() < .3; ran = [(.30, .13, .02), (.36, .20, .03), (.14, .14, .03), (.26, .07, .02)] if kuz else [(.045, .10, .02), (.07, .13, .025), (.035, .08, .025)]; tm = [daraxt(R, i, ran) for i in range(4)]
     for x, y, z, k in dar: q = bpy.data.objects.new('d', tm[R.integers(4)]); q.location = (x, y, z); q.scale = (k, k, k * R.uniform(.9, 1.2)); q.rotation_euler[2] = R.uniform(0, 6.3); C.objects.link(q)
