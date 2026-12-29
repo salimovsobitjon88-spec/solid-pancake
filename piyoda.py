@@ -1,0 +1,31 @@
+"""Piyodalar: oldindan pishirilgan 24 holatli yurish (piyoda_*.npz). 1 birlik = 1 m. Oldi -y tomonga."""
+import bpy, numpy as np, math, os, glob
+J = os.path.dirname(os.path.abspath(__file__)); _K = {}
+def material(Mt, nom, rough, tus=None, tukli=0.):
+    a = Mt(nom); q = a.N('Attribute', attribute_name='rang'); c = q.outputs['Color']
+    if tus: h = a.N('Mix', data_type='RGBA', blend_type='MULTIPLY'); h.inputs[0].default_value = 1.; a.L(c, h.inputs[6]); h.inputs[7].default_value = (*tus, 1); c = h.outputs[2]
+    a.L(c, a.B.inputs['Base Color']); a.B.inputs['Roughness'].default_value = rough
+    if tukli: a.B.inputs['Sheen Weight'].default_value = tukli
+    if nom == 'pteri': a.B.inputs['Subsurface Weight'].default_value = .2; a.B.inputs['Subsurface Scale'].default_value = .01
+    return a.tayyor()
+def meshlar(Mt, kim, tus, i):                       # 24 holat mesh, materiallari umumiy
+    if kim not in _K: d = np.load(f'{J}/piyoda_{kim}.npz'); _K[kim] = {k: d[k] for k in d.files}
+    d = _K[kim]; ms = [material(Mt, 'pteri', .5), material(Mt, 'pkiyim', .85, tus, .15), material(Mt, 'ppoy', .4), material(Mt, 'psoch', .5)]; R = []; f = d['f'].astype('i4'); c = np.c_[d['c'].astype('f4'), np.ones(len(d['c']), 'f4')]
+    for h in range(24):
+        v = d['v'][h].astype('f4') / 1e4; me = bpy.data.meshes.new(f'piyoda_{kim}{i}_{h}'); me.vertices.add(len(v)); me.vertices.foreach_set('co', v.ravel()); me.loops.add(f.size); me.loops.foreach_set('vertex_index', f.ravel()); me.polygons.add(len(f)); me.polygons.foreach_set('loop_start', np.arange(0, f.size, 3)); me.update(calc_edges=True); [me.materials.append(m) for m in ms]
+        me.polygons.foreach_set('material_index', d['m'].astype('i4')); me.shade_smooth(); a = me.color_attributes.new('rang', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', c.ravel()); R.append(me)
+    return R, float(d['davr']), float(d['tez'])
+TUS = [(1, 1, 1), (.55, .5, .5), (1.5, 1.25, 1.05), (.7, .95, .8)]
+class Piyodalar:                                    # yo'lak bo'ylab yuruvchilar; kadr(f) har kadrda holat va joyni qo'yadi
+    def __init__(s, Mt, S, C, y0, y1, zich=.09, kim=None, sid=1, joy=0., turlar=2, x_max=30.):
+        R = np.random.default_rng(sid); kim = kim or sorted(os.path.basename(p)[7:-4] for p in glob.glob(J + '/piyoda_*.npz')); T = [meshlar(Mt, k, TUS[j], j) for k in kim for j in range(turlar)]; s.L = []; KY = S['KY']; a, b = next((a, b) for a, b in S['KX'] if a < 0 < b)
+        for e, q in ((a, -1), (b, 1)):
+            for _ in range(int((y1 - y0) * zich)):
+                yo = R.choice([-1, 1]); y = R.uniform(y0, y1); m, dv, tz = T[R.integers(len(T))]; k = R.uniform(.95, 1.05); x = e + q * (R.uniform(1.65, 2.15) if yo > 0 else R.uniform(2.45, 3.0))
+                if any(k0 - 1.5 < y < k1 + 1.5 for k0, k1 in KY): continue
+                if any(abs(x - l[2]) < .55 and abs(y - l[3]) < 1.4 for l in s.L): continue
+                o = bpy.data.objects.new('piyoda', m[0]); o.scale = (k,) * 3; o.rotation_euler[2] = math.pi if yo > 0 else 0.; C.objects.link(o); s.L.append((o, m, x, y, yo, R.uniform(), dv, tz * k, joy))
+        s.kadr(1)
+    def kadr(s, f, fps=24):
+        t = (f - 1) / fps
+        for o, m, x, y, yo, fz, dv, tz, joy in s.L: o.data = m[int((fz + t / dv) * 24) % 24]; o.location = (x + joy, y + yo * tz * t, .16)

@@ -1,10 +1,13 @@
-"""Protsedurali shaharlar ustida uchish: har kadr guruhi boshqa son (sid) bilan qurilgan shahar."""
+"""Yo'lakda yurish: piyodalar, svetofor, mashinalar (sid=7)."""
 import sys, os; sys.path[:0] = [os.getcwd(), '/home/claude/shahar']
 from megapolis import *
 KADR = [(3, 62, ((-2, -330, 78), (0, 60, 30)), ((4, -245, 66), (0, 160, 34)), 30), (7, 62, ((0, -300, 3.4), (0, 0, 14)), ((0, -190, 34), (6, 120, 44)), 26), (2, 62, ((46, -300, 96), (-30, 80, 38)), ((8, -255, 84), (10, 160, 42)), 32), (4, 62, ((0, -310, 120), (0, 60, 40)), ((0, -215, 58), (0, 160, 52)), 28)]
-KADR = KADR[1:2]
+KADR = [(7, 120, (0, 0, 0), (0, 0, 0), 30)]; KADR[0] = (7, 120, ((0, 0, 2), (0, 1, 2)), ((0, 5, 2), (0, 6, 2)), 30)
 bpy.ops.wm.read_factory_settings(use_empty=True); f = 1; sc = None; J = []
 for i, (sid, n, a, b, lens) in enumerate(KADR): S = shahar(sid, joy=i * 26000.); J.append((S, f, n, a, b, lens, i * 26000.)); f += n
+import piyoda
+S = J[0][0]; be = next(b for a, b in S['KX'] if a < 0 < b); k1 = sorted(S['KY'], key=lambda q: abs(q[0] + 90))[0][1]; y0 = k1 + 3.
+J[0] = (S, 1, 120, ((be + 1.95, y0, 1.62), (be + 1.55, y0 + 14, 1.45)), ((be + 1.95, y0 + 4.6, 1.62), (be + 1.35, y0 + 19, 1.6)), 28, 0.)
 sc, c = osmon(J[0][0], 1280, 720, 40); q = sc.objects['quyosh']; w = sc.world.node_tree; sky = next(n for n in w.nodes if n.type == 'TEX_SKY'); bg = w.nodes['Background']
 def kal(o, yo, v, fr, ip='CONSTANT'): setattr(o, yo, v); o.keyframe_insert(yo, frame=fr)
 for S, f0, n, a, b, lens, x in J:
@@ -26,3 +29,9 @@ def egri(ad):
         for kp in fc.keyframe_points: kp.interpolation = 'CONSTANT'
 for o in (sky.id_data, q.data, q, c.data, c): o.animation_data and egri(o.animation_data)
 sc.frame_start = 1; sc.frame_end = f - 1; sc.render.fps = 24; sc.render.use_motion_blur = False; sc.render.use_persistent_data = True; print('KADRLAR', f - 1)
+
+PY = piyoda.Piyodalar(Mt, S, bpy.context.collection, y0 - 4, y0 + 110, zich=.42, sid=5)
+for l in list(PY.L):                                    # kameraning oldidagi yo'l bo'sh qoladi
+    if l[4] > 0 and l[2] > 0 and l[3] < y0 + 3.2: bpy.data.objects.remove(l[0]); PY.L.remove(l)
+def yur_(s_, *a, PY=PY): PY.kadr(s_.frame_current)
+bpy.app.handlers.frame_change_pre.append(yur_); sc.render.use_persistent_data = False; sc.view_settings.exposure += .8; print('PIYODA', len(PY.L))

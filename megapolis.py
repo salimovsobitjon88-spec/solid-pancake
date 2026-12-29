@@ -48,7 +48,16 @@ def materiallar(R, kech):
     def shisha(nom, yoq, dokon):                        # har deraza alohida: parda, qorong'i xona yoki yoqilgan chiroq
         m = Mt(nom); u = m.N('UVMap', uv_map='uv').outputs[0]; sp = m.N('SeparateXYZ'); m.L(u, sp.inputs[0]); cb = m.N('CombineXYZ'); m.L(m.M('FLOOR', sp.outputs[0]), cb.inputs[0]); m.L(m.M('FLOOR', sp.outputs[1]), cb.inputs[1]); m.L(m.M('MULTIPLY', m.rn(), 977.), cb.inputs[2]); w = m.N('TexWhiteNoise', noise_dimensions='3D'); m.L(cb.outputs[0], w.inputs[0]); sc = m.N('SeparateColor'); m.L(w.outputs[1], sc.inputs[0]); a, b, c = sc.outputs[:3]; fy = m.M('FRACT', sp.outputs[1])
         parda = m.M('MULTIPLY', m.M('GREATER_THAN', a, .58), m.M('GREATER_THAN', fy, m.M('SUBTRACT', 1.05, m.M('MULTIPLY', b, .9)))); ich = m.ar(parda, (.018, .024, .030), m.ar(c, (.20, .18, .15), (.40, .39, .36))); m.rang(ich, .07); m.B.inputs['Specular IOR Level'].default_value = .9; m.B.inputs['Coat Weight'].default_value = .6; m.B.inputs['Coat Roughness'].default_value = .03
-        q = m.M('LESS_THAN', c, yoq); m.L(m.ar(b, (1., .62, .30), (1., .82, .60)), m.B.inputs['Emission Color']); m.L(m.M('MULTIPLY', q, m.M('ADD', m.M('MULTIPLY', a, dokon), dokon * .35)), m.B.inputs['Emission Strength']); D[nom] = m.tayyor()
+        q = m.M('LESS_THAN', c, yoq); m.L(m.ar(b, (1., .62, .30), (1., .82, .60)), m.B.inputs['Emission Color']); m.L(m.M('MULTIPLY', q, m.M('ADD', m.M('MULTIPLY', a, dokon), dokon * .35)), m.B.inputs['Emission Strength'])
+        if nom == 'dokon':                              # vitrina: oyna ortida chuqurlikdagi javon va mollar, tepada chiroqlar (parallaks bilan)
+            g = m.N('NewGeometry'); vm = lambda op, x, y: (lambda n: (m.L(x, n.inputs[0]), m.L(y, n.inputs[1]) if hasattr(y, 'links') else setattr(n.inputs[1], 'default_value', y), n)[-1])(m.N('VectorMath', operation=op)); I_, N_ = g.outputs['Incoming'], g.outputs['Normal']; T_ = vm('CROSS_PRODUCT', N_, (0, 0, 1)).outputs[0]; zz = m.N('SeparateXYZ'); m.L(I_, zz.inputs[0]); dn = m.M('MAXIMUM', vm('DOT_PRODUCT', I_, N_).outputs['Value'], .12); hx = m.M('DIVIDE', vm('DOT_PRODUCT', I_, T_).outputs['Value'], dn); hz = m.M('DIVIDE', zz.outputs[2], dn)
+            px = vm('DOT_PRODUCT', g.outputs['Position'], T_).outputs['Value']; pz = m.N('SeparateXYZ'); m.L(g.outputs['Position'], pz.inputs[0]); pz = pz.outputs[2]
+            def qat(ch, en, bo, zich, z1):               # chuqurligi ch metr qatlam: en x bo katakdagi mollar
+                X = m.M('DIVIDE', m.M('SUBTRACT', px, m.M('MULTIPLY', hx, ch)), en); Z = m.M('DIVIDE', m.M('SUBTRACT', pz, m.M('MULTIPLY', hz, ch)), bo); cc = m.N('CombineXYZ'); m.L(m.M('FLOOR', X), cc.inputs[0]); m.L(m.M('FLOOR', Z), cc.inputs[1]); cc.inputs[2].default_value = ch; n = m.N('TexWhiteNoise', noise_dimensions='3D'); m.L(cc.outputs[0], n.inputs[0]); s3 = m.N('SeparateColor'); m.L(n.outputs[1], s3.inputs[0]); fx, fz = m.M('FRACT', X), m.M('FRACT', Z)
+                bor = m.M('MULTIPLY', m.M('LESS_THAN', m.M('ABSOLUTE', m.M('SUBTRACT', fx, .5)), m.M('ADD', .22, m.M('MULTIPLY', s3.outputs[0], .24))), m.M('LESS_THAN', fz, m.M('ADD', .35, m.M('MULTIPLY', s3.outputs[1], .5)))); bor = m.M('MULTIPLY', bor, m.M('LESS_THAN', s3.outputs[2], zich)); bor = m.M('MULTIPLY', bor, m.M('LESS_THAN', m.M('MULTIPLY', m.M('FLOOR', Z), bo), z1)); return bor, s3.outputs[0], m.M('GREATER_THAN', fz, .93)
+            dv = m.ar(m.M('DIVIDE', pz, 4.), (.16, .11, .07), (.62, .47, .31)); b1, r1, t1 = qat(2.6, .30, .46, .86, 2.4); rg = lambda r: m.ranglar(r, [(.42, .10, .07), (.70, .62, .50), (.08, .16, .26), (.55, .36, .12), (.14, .24, .15), (.75, .72, .68), (.10, .09, .09)])
+            col = m.ar(b1, m.ar(m.M('MULTIPLY', t1, m.M('LESS_THAN', pz, 2.6)), dv, (.16, .10, .06)), rg(r1)); b2, r2, _ = qat(.7, .75, 1.25, 0., 1.); col = m.ar(b2, col, rg(m.M('FRACT', m.M('MULTIPLY', r2, 7.3)))); m.L(col, m.B.inputs['Emission Color']); m.L(m.M('MULTIPLY', m.M('ADD', m.M('MULTIPLY', a, .5), .75), (1.1 if kech else .55)), m.B.inputs['Emission Strength'])
+        D[nom] = m.tayyor()
     shisha('oyna', .20 if kech else .03, 1.5 if kech else 1.); shisha('dokon', .85 if kech else .5, 3.2 if kech else 1.6)
     m = Mt('tom'); D['tom'] = m.rang(m.ar(m.shov(.25, 6), m.ranglar(m.rn(), [(.07, .07, .07), (.15, .14, .135), (.21, .19, .17), (.10, .085, .08)]), (.16, .15, .14)), .95).tayyor()
     for nom, c, r, me in (('metall', (.42, .43, .44), .45, .8), ('temir', (.045, .05, .05), .5, .6), ('chiziq', (.62, .60, .55), .7, 0)): D[nom] = Mt(nom).rang(c, r, me).tayyor()
@@ -104,7 +113,7 @@ def daraxt(R, i, ran):                                  # daraxt: shoxlar rekurs
         for _ in range(3 if lv < 3 else 4): e = d + R.normal(0, .55, 3) + np.array([0, 0, .15]); shox(q, e / np.linalg.norm(e), L_ * R.uniform(.62, .82), r * .6, lv - 1)
     shox(np.zeros(3), np.array([0, 0, 1.]), 2.3, .16, 3)
     for c in uc:
-        for _ in range(26): p = c + R.normal(0, .48, 3); a = R.normal(0, 1, 3); a /= np.linalg.norm(a); b = np.cross(a, R.normal(0, 1, 3)); b /= np.linalg.norm(b); s_ = R.uniform(.13, .24); n = len(v); v.extend([p - a * s_, p + b * s_ * .6, p + a * s_, p - b * s_ * .6]); f.append((n, n + 1, n + 2, n + 3)); mi.append(1)
+        for _ in range(95): p = c + R.normal(0, .46, 3); a = R.normal(0, 1, 3); a /= np.linalg.norm(a); b = np.cross(a, R.normal(0, 1, 3)); b /= np.linalg.norm(b); s_ = R.uniform(.065, .125); n = len(v); v.extend([p - a * s_, p + b * s_ * .6, p + a * s_, p - b * s_ * .6]); f.append((n, n + 1, n + 2, n + 3)); mi.append(1)
     me = bpy.data.meshes.new(f'daraxt{i}'); me.from_pydata([tuple(q) for q in v], [], f); m = Mt('poya'); me.materials.append(m.rang((.09, .065, .045), .9).tayyor()); m = Mt('barg'); oi = m.N('ObjectInfo').outputs['Random']; m.rang(m.ar(m.shov(1.2, 2), m.ranglar(oi, ran), (.10, .13, .03)), .6); m.B.inputs['Transmission Weight'].default_value = 0; m.B.inputs['Subsurface Weight'].default_value = 0; me.materials.append(m.tayyor()); me.polygons.foreach_set('material_index', mi); return me
 def mashina(i, rang):
     pr = [(-2.2, .45), (-2.25, .85), (-1.55, 1.0), (-.95, 1.45), (.75, 1.5), (1.45, 1.05), (2.15, .92), (2.25, .5), (2.1, .3), (-2.1, .3)]; v = []; f = []; mi = []; k = len(pr)
@@ -152,9 +161,14 @@ def shahar(sid, olcham=9, vaqt=None, joy=0.):
                     w = l0 + R.uniform(0, 20)
                     while w < l1: (not bosh(w, 6) or R.random() < .25) and M_.append((ox, o + s_ * (1.9 + 3.5 * k), w, s_, ox == 0 and en > 25)); w += R.exponential(26 if en > 25 else 45) + 7
                 w = l0
-                while w < l1: R.random() < .62 and not bosh(w, 9) and M_.append((ox, o + s_ * (en / 2 - 1.15), w, s_, False)); w += 6.1
+                while w < l1: R.random() < .62 and not bosh(w, 9) and M_.append((ox, o + s_ * (en / 2 - 1.15), w, s_, None)); w += 6.1
     o = T.yoz('shahar', D); import avto; me = [avto.mashina(Mt, i, c, .03) for i, c in enumerate([(.55, .55, .55), (.02, .02, .022), (.62, .62, .60), (.20, .015, .015), (.03, .07, .18), (.12, .12, .13), (.60, .34, .02)])]
-    for ox, u, w, s_, yur in M_: q = bpy.data.objects.new('m', me[R.choice(7, p=[.18, .2, .2, .08, .09, .13, .12])]); q.location = (u, w, 0) if ox == 0 else (w, u, 0); q.rotation_euler[2] = (math.pi / 2 * (1 if s_ > 0 else -1)) if ox == 0 else (0 if s_ < 0 else math.pi); q['yur'] = float(s_) if yur else 0.; C.objects.link(q)
+    me0 = []                                            # turgan mashina: chiroqlari o'chiq
+    for q in me:
+        q = q.copy(); me0.append(q)
+        for k in (3, 4):
+            mm = q.materials[k].copy(); q.materials[k] = mm; bs = mm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; [mm.node_tree.links.remove(l) for l in list(bs.links)]; bs.default_value = 0.
+    for ox, u, w, s_, yur in M_: q = bpy.data.objects.new('m', (me0 if yur is None else me)[R.choice(7, p=[.18, .2, .2, .08, .09, .13, .12])]); q.location = (u, w, 0) if ox == 0 else (w, u, 0); q.rotation_euler[2] = (math.pi / 2 * (1 if s_ > 0 else -1)) if ox == 0 else (0 if s_ < 0 else math.pi); q['yur'] = float(s_) if yur else 0.; C.objects.link(q)
     import svetofor; svetofor.qoy(Mt, C, KX, KY)
     kuz = R.random() < .3; ran = [(.30, .13, .02), (.36, .20, .03), (.14, .14, .03), (.26, .07, .02)] if kuz else [(.045, .10, .02), (.07, .13, .025), (.035, .08, .025)]; tm = [daraxt(R, i, ran) for i in range(4)]
     for x, y, z, k in dar: q = bpy.data.objects.new('d', tm[R.integers(4)]); q.location = (x, y, z); q.scale = (k, k, k * R.uniform(.9, 1.2)); q.rotation_euler[2] = R.uniform(0, 6.3); C.objects.link(q)
