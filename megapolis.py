@@ -76,9 +76,9 @@ def bino(T, R, x0, y0, x1, y1, H, tur):                 # bitta bino: shisha o'z
             else: pp = z
             T.quti(a, Y0, pp, b, Y0 + ch + .1, z1, mt, rn); T.quti(a, Y1 - ch - .1, pp, b, Y1, z1, mt, rn)
         for i in range(ny + 1):
-            c = Y0 + Dd * i / ny; a, b = max(Y0, c - en / 2), min(Y1, c + en / 2); pp = qb if bi == 0 and 0 < i < ny and i % 2 else z; T.quti(X0, a, pp, X0 + ch + .1, b, z1, mt, rn); T.quti(X1 - ch - .1, a, pp, X1, b, z1, mt, rn)
+            c = Y0 + Dd * i / ny; a, b = max(Y0, c - en / 2), min(Y1, c + en / 2); pp = qb if bi == 0 and 0 < i < ny and i % 2 else z; a, b = max(a, Y0 + .015), min(b, Y1 - .015); T.quti(X0 - .012, a, pp, X0 + ch + .1, b, z1 - .01, mt, rn); T.quti(X1 - ch - .1, a, pp, X1 + .012, b, z1 - .01, mt, rn)
         k = .12 if tur == 'shisha' else R.uniform(.25, .6); T.quti(X0 - k, Y0 - k, z1 - .1, X1 + k, Y1 + k, z1 + .35, mt, rn, tag=True); T.quti(X0, Y0, z1 + .35, X1, Y1, z1 + .4, 'tom', float(R.random()))
-        for a, b, c, e in ((X0, Y0, X1, Y0 + .3), (X0, Y1 - .3, X1, Y1), (X0, Y0, X0 + .3, Y1), (X1 - .3, Y0, X1, Y1)): T.quti(a, b, z1 + .3, c, e, z1 + 1.25, mt, rn)
+        for a, b, c, e in ((X0 - .02, Y0 - .02, X1 + .02, Y0 + .3), (X0 - .02, Y1 - .3, X1 + .02, Y1 + .02), (X0 - .01, Y0 + .3, X0 + .3, Y1 - .3), (X1 - .3, Y0 + .3, X1 + .01, Y1 - .3)): T.quti(a, b, z1 + .3, c, e, z1 + 1.25, mt, rn)
         z = z1 + .4
     if tur != 'shisha' and R.random() < .55:            # do'kon soyabonlari
         s_ = float(R.random()); [T.quti(x0 + 1 + i * 5.2, y0 - 1.5, 2.7, x0 + 4.9 + i * 5.2, y0 + .1, 3.05, 'soyabon', s_, tag=True) for i in range(int((w - 1) / 5.2))]; [T.quti(x0 - 1.5, y0 + 1 + i * 5.2, 2.7, x0 + .1, y0 + 4.9 + i * 5.2, 3.05, 'soyabon', s_, tag=True) for i in range(int((d - 1) / 5.2))]
