@@ -2,6 +2,7 @@
 import sys, os; sys.path[:0] = [os.getcwd(), '/home/claude/shahar']
 from megapolis import *
 KADR = [(3, 62, ((-2, -330, 78), (0, 60, 30)), ((4, -245, 66), (0, 160, 34)), 30), (7, 62, ((0, -300, 3.4), (0, 0, 14)), ((0, -190, 34), (6, 120, 44)), 26), (2, 62, ((46, -300, 96), (-30, 80, 38)), ((8, -255, 84), (10, 160, 42)), 32), (4, 62, ((0, -310, 120), (0, 60, 40)), ((0, -215, 58), (0, 160, 52)), 28)]
+KADR = KADR[1:2]
 bpy.ops.wm.read_factory_settings(use_empty=True); f = 1; sc = None; J = []
 for i, (sid, n, a, b, lens) in enumerate(KADR): S = shahar(sid, joy=i * 26000.); J.append((S, f, n, a, b, lens, i * 26000.)); f += n
 sc, c = osmon(J[0][0], 1280, 720, 40); q = sc.objects['quyosh']; w = sc.world.node_tree; sky = next(n for n in w.nodes if n.type == 'TEX_SKY'); bg = w.nodes['Background']
