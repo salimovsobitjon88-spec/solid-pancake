@@ -17,3 +17,4 @@ Kalitlar faqat telefonning o'zida (WebView localStorage) saqlanadi, bu omborga y
 - Izohlar: YouTube va Instagram javobsiz izohlari, AI javob yozadi, qo'lda yoki avtomatik rejimda (oyna ochiq turganda har 10 daqiqa) yuboriladi.
 - AI chat: bepul Gemini kaliti (modelni o'zi tanlaydi) yoki OpenAI-mos xizmat (Groq, OpenRouter, FreeLLMAPI).
 - Jonli efir: telefon ekrani (MediaProjection) va ovoz RootEncoder (JitPack) orqali RTMP'ga uzatiladi, fon xizmati `Efir.java`. YouTube'da efirni ilova o'zi ochadi (liveBroadcasts/liveStreams/bind, autoStart/autoStop) yoki istalgan RTMP manzil.
+- Shaxmat efiri: `shaxmat.js` (bot: alfa-beta, 3 daraja) + `chess-lib.js` (chess.js 1.4.0, BSD-2). Efir chatida «ha»: birinchi yozgan oq, ikkinchisi (20 s ichida) qora, bo'lmasa bot. Yurish 2 daqiqa, «taslim». Hech kim bo'lmasa bot o'zi bilan o'ynaydi, har o'yindan keyin yangi taklif.

@@ -551,6 +551,7 @@
         const e = s.efir;
         return [matn(EF.matn || "Efir ketmoqda"), e?.id && Date.now() - e.vaqt < 864e5 ? matn("Efir havolasi: https://youtu.be/" + e.id + " (YouTube efirni bir necha soniyada ko'rsatadi)") : null,
           matn("Endi istalgan ilovaga yoki o'yinga o'tsangiz bo'ladi: telefon ekrani efirga ketaveradi. To'xtatish uchun shu yerga qayting yoki bildirishnomani bosing."),
+          tug("♟ Shaxmat efirini ochish", () => window.Shaxmat ? Shaxmat.och() : xabar("Shaxmat moduli yuklanmadi")),
           ikkiBos("Efirni to'xtatish", "Rostdan to'xtatilsinmi?", async () => { D.efirToxtat(); EF.holat = "toxtadi"; xabar("Efir to'xtatilmoqda..."); })];
       }
       const yt = !!s.yt?.rt, manba = tanlov([...(yt ? [["yt", "YouTube kanalim (" + (s.yt.kanal || "ulangan") + ")"]] : []), ["rtmp", "Boshqa efir manzili (RTMP kalit)"]]);
@@ -571,6 +572,7 @@
           EF.holat = "ulanmoqda"; xabar("Telefon «ekranni ulashish» ruxsatini so'raydi: «Butun ekran»ni tanlab, «Boshlash»ni bosing");
           if (window.Droid && Droid.awake) Droid.awake(true);
         }),
+        tug("♟ Shaxmat efirini ochish", () => window.Shaxmat ? Shaxmat.och() : xabar("Shaxmat moduli yuklanmadi"), 1),
         qollanma("ef")];
     },
   };
@@ -637,7 +639,7 @@
   function yop() { if (ishlayapti) return xabar("Yuklash tugashini kuting"); IZ.toxtat(); oyna && oyna.remove(); oyna = null; }
 
   window.Tarmoq = {
-    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m),
+    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), ol, efirId: () => ol().efir?.id },
     async och(blob, nom) {
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }
       if (oyna) oyna.remove();
