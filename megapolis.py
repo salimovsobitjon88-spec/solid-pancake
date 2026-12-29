@@ -155,6 +155,7 @@ def shahar(sid, olcham=9, vaqt=None, joy=0.):
                 while w < l1: R.random() < .62 and not bosh(w, 9) and M_.append((ox, o + s_ * (en / 2 - 1.15), w, s_, False)); w += 6.1
     o = T.yoz('shahar', D); import avto; me = [avto.mashina(Mt, i, c, .03) for i, c in enumerate([(.55, .55, .55), (.02, .02, .022), (.62, .62, .60), (.20, .015, .015), (.03, .07, .18), (.12, .12, .13), (.60, .34, .02)])]
     for ox, u, w, s_, yur in M_: q = bpy.data.objects.new('m', me[R.choice(7, p=[.18, .2, .2, .08, .09, .13, .12])]); q.location = (u, w, 0) if ox == 0 else (w, u, 0); q.rotation_euler[2] = (math.pi / 2 * (1 if s_ > 0 else -1)) if ox == 0 else (0 if s_ < 0 else math.pi); q['yur'] = float(s_) if yur else 0.; C.objects.link(q)
+    import svetofor; svetofor.qoy(Mt, C, KX, KY)
     kuz = R.random() < .3; ran = [(.30, .13, .02), (.36, .20, .03), (.14, .14, .03), (.26, .07, .02)] if kuz else [(.045, .10, .02), (.07, .13, .025), (.035, .08, .025)]; tm = [daraxt(R, i, ran) for i in range(4)]
     for x, y, z, k in dar: q = bpy.data.objects.new('d', tm[R.integers(4)]); q.location = (x, y, z); q.scale = (k, k, k * R.uniform(.9, 1.2)); q.rotation_euler[2] = R.uniform(0, 6.3); C.objects.link(q)
     if joy:
