@@ -556,7 +556,7 @@
       }
       const yt = !!s.yt?.rt, manba = tanlov([...(yt ? [["yt", "YouTube kanalim (" + (s.yt.kanal || "ulangan") + ")"]] : []), ["rtmp", "Boshqa efir manzili (RTMP kalit)"]]);
       const nomi = maydon(s.efirNom || "", "Efir sarlavhasi", 1, 100), kor = tanlov([["public", "Ochiq (hammaga)"], ["unlisted", "Havola orqali"], ["private", "Yopiq (sinov uchun)"]]);
-      const [bola, bolaL] = belgi("Bolalar uchun mo'ljallangan"), url = maydon("", "rtmp://... manzil va kalit (masalan rtmp://a.rtmp.youtube.com/live2/KALIT)", 2, 500);
+      const [bola, bolaL] = belgi("Bolalar uchun mo'ljallangan"), url = maydon("", "rtmp://... manzil va kalit. Instagram uchun: manzilni, bo'sh joy, keyin kalitni qo'ying", 2, 500);
       const yon = tanlov([["v", "Vertikal (telefon tik holatda)"], ["g", "Gorizontal (o'yinlar uchun)"]]), sifat = tanlov([["720", "720p (kam internet)"], ["1080", "1080p (tez internet kerak)"]]);
       const ovoz = tanlov([["mik", "Mikrofon ovozi"], ["ichki", "Telefon ichki ovozi (o'yin ovozi)"], ["ikkala", "Ikkalasi: mikrofon va o'yin ovozi"], ["yoq", "Ovozsiz"]]);
       const ytQ = E("div", {}, nomi, kor, bolaL), rtQ = E("div", {}, url); const almash = () => { ytQ.hidden = manba.value !== "yt"; rtQ.hidden = manba.value !== "rtmp"; }; manba.onchange = almash; almash();
@@ -565,7 +565,7 @@
         ikkiBos("Efirni boshlash", "Boshlaymi? Ochiq bo'lsa, hamma ko'radi", async (b) => {
           let manzil;
           if (manba.value === "yt") { if (!nomi.value.trim()) throw Error("Efir sarlavhasini yozing"); qoy((x) => { x.efirNom = nomi.value.trim(); }); manzil = await EF.youtubeOch(nomi.value.trim(), kor.value, bola.checked); }
-          else { manzil = url.value.trim(); if (!/^rtmps?:\/\/\S+$/.test(manzil)) throw Error("Manzil rtmp:// bilan boshlanishi kerak"); qoy((x) => { delete x.efir; }); }
+          else { const q = url.value.trim().split(/\s+/); manzil = q.length === 2 ? q[0].replace(/\/?$/, "/") + q[1] : q.join(""); if (!/^rtmps?:\/\/\S+$/.test(manzil)) throw Error("Manzil rtmp:// bilan boshlanishi kerak"); qoy((x) => { delete x.efir; }); }
           const j = D.efirBoshla(manzil, ovoz.value, yon.value === "v", Number(sifat.value));
           if (j === "ruxsat") return xabar("Mikrofon ruxsatini bering, keyin «Efirni boshlash»ni yana bosing");
           if (j) throw Error(j);
@@ -639,7 +639,7 @@
   function yop() { if (ishlayapti) return xabar("Yuklash tugashini kuting"); IZ.toxtat(); oyna && oyna.remove(); oyna = null; }
 
   window.Tarmoq = {
-    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), ol, efirId: () => ol().efir?.id },
+    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), igApi: (u, y, p) => IG.api(u, y, p), ol, efirId: () => ol().efir?.id },
     async och(blob, nom) {
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }
       if (oyna) oyna.remove();

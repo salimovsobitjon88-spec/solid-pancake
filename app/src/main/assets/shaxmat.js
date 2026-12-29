@@ -34,7 +34,7 @@
   }
 
   // ---------- Holat ----------
-  const S = { g: new C(), oq: "Bot", qora: "Bot", tomon: { w: null, b: null }, navbat: [], holat: "toxtagan", daraja: 2, chat: false, chatId: "", sahifa: "", oxirgiYurish: null, vaqt: 0, matn: "", tarix: [], hisob: { odam: 0, bot: 0, durang: 0 } };
+  const S = { manba: "yt", igNom: "", g: new C(), oq: "Bot", qora: "Bot", tomon: { w: null, b: null }, navbat: [], holat: "toxtagan", daraja: 2, chat: false, chatId: "", sahifa: "", oxirgiYurish: null, vaqt: 0, matn: "", tarix: [], hisob: { odam: 0, bot: 0, durang: 0 } };
   let oyna, el = {}, taymer = 0, chatTaymer = 0, sanoq = 0;
   const API = () => window.Tarmoq && Tarmoq.api;
   const kut = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,7 +48,16 @@
     if (r.s >= 300) { const x = r.j?.error?.errors?.[0]?.reason || r.j?.error?.message || "HTTP " + r.s; throw Error(String(x)); }
     return r.j;
   }
+  async function ig(yol, p) { const a = API(); if (!a?.igApi) throw Error("Tarmoq moduli yo'q"); return a.igApi("GET", yol, p); }
   async function chatTop() {
+    if (S.manba === "ig") {
+      const g = API()?.ol?.().ig || {};
+      if (!g.tok || !g.id) throw Error("Avval «YouTube, Instagram, TikTok» oynasida Instagram'ga ulaning");
+      if (g.tur !== "fb") throw Error("Instagram efir izohlarini o'qish uchun Facebook orqali olingan kalit (EAA bilan boshlanadi) kerak. Instagram kaliti bilan buni o'qib bo'lmaydi");
+      const j = await ig(g.id + "/live_media", { fields: "id" });
+      const id = j?.data?.[0]?.id; if (!id) throw Error("Faol Instagram efiri topilmadi. Avval Instagram'da efirni boshlang");
+      S.igNom = g.nom; return id;
+    }
     const id = API()?.efirId?.();
     let b = id ? await yt("GET", "liveBroadcasts?part=snippet,status&id=" + id) : null;
     let it = b?.items?.[0];
@@ -57,20 +66,30 @@
     return it.snippet.liveChatId;
   }
   let oxirgiYozuv = 0;
+  // Har bir e'lon ekranda ko'rinadi; YouTube'da chatga ham yoziladi (Instagram efiriga API orqali yozib bo'lmaydi)
   async function yoz(t) {
-    if (!S.chat || !S.chatId) return;
+    if (el.elon) el.elon.textContent = t;
+    if (!S.chat || !S.chatId || S.manba !== "yt") return;
     try { await yt("POST", "liveChat/messages?part=snippet", { snippet: { liveChatId: S.chatId, type: "textMessageEvent", textMessageDetails: { messageText: t.slice(0, 200) } } }); oxirgiYozuv = Date.now(); }
     catch (e) { holatMatn("Chatga yozilmadi: " + e.message); }
   }
+  const korilgan = new Set();
   async function chatOqi() {
     clearTimeout(chatTaymer); if (!S.chat || !oyna) return;
     let kutish = 8000;
     try {
-      const j = await yt("GET", "liveChat/messages?" + new URLSearchParams({ liveChatId: S.chatId, part: "snippet,authorDetails", maxResults: "200", ...(S.sahifa ? { pageToken: S.sahifa } : {}) }));
-      const birinchi = !S.sahifa; S.sahifa = j.nextPageToken || S.sahifa; kutish = Math.max(6000, j.pollingIntervalMillis || 6000);
-      if (!birinchi) for (const m of j.items || []) xabarKeldi(m.authorDetails?.channelId, m.authorDetails?.displayName || "tomoshabin", (m.snippet?.displayMessage || "").trim(), m.authorDetails?.isChatOwner);
+      if (S.manba === "ig") {
+        const j = await ig(S.chatId + "/comments", { fields: "id,text,username,timestamp", limit: "50" });
+        const birinchi = !S.sahifa; S.sahifa = "bor";
+        const r = (j?.data || []).filter((m) => !korilgan.has(m.id)).sort((x, y) => String(x.timestamp).localeCompare(String(y.timestamp)));
+        for (const m of r) { korilgan.add(m.id); if (!birinchi) xabarKeldi("ig:" + m.username, m.username || "tomoshabin", (m.text || "").trim(), m.username === S.igNom); }
+      } else {
+        const j = await yt("GET", "liveChat/messages?" + new URLSearchParams({ liveChatId: S.chatId, part: "snippet,authorDetails", maxResults: "200", ...(S.sahifa ? { pageToken: S.sahifa } : {}) }));
+        const birinchi = !S.sahifa; S.sahifa = j.nextPageToken || S.sahifa; kutish = Math.max(6000, j.pollingIntervalMillis || 6000);
+        if (!birinchi) for (const m of j.items || []) xabarKeldi(m.authorDetails?.channelId, m.authorDetails?.displayName || "tomoshabin", (m.snippet?.displayMessage || "").trim(), m.authorDetails?.isChatOwner);
+      }
     } catch (e) {
-      if (/liveChatEnded|liveChatNotFound|forbidden/i.test(e.message)) { S.chat = false; holatMatn("Efir chati tugadi. Bot o'zi o'ynashda davom etadi"); chiz(); return; }
+      if (/liveChatEnded|liveChatNotFound|forbidden|does not exist|Unsupported get request/i.test(e.message)) { S.chat = false; holatMatn("Efir tugadi yoki izohlar yopildi. Bot o'zi o'ynashda davom etadi"); chiz(); return; }
       holatMatn("Chat o'qilmadi: " + e.message); kutish = 15000;
     }
     chatTaymer = setTimeout(chatOqi, kutish);
@@ -109,7 +128,7 @@
     if (S.navbat.length) return odamlarniTayyorla();
     holatMatn("Kim o'ynaydi? Chatga «ha» deb yozing");
     await yoz("♟ Shaxmat o'ynaysizmi? Chatga «ha» deb yozing: birinchi yozgan oq, ikkinchisi qora donalarda o'ynaydi. Bitta bo'lsa, botga qarshi. (Play chess? type: yes)");
-    const meniki = ++sanoq; setTimeout(() => { if (S.holat === "taklif" && sanoq === meniki && !S.navbat.length) { holatMatn("Hech kim yozmadi, bot o'zi o'ynaydi"); botBilanBoshla(); } }, 60000);
+    const meniki = ++sanoq; kutish(60, "taklif", meniki, "Kim o'ynaydi? Chatga «ha» yoki «o'ynayman» yozing", () => { if (!S.navbat.length) { holatMatn("Hech kim yozmadi, bot o'zi o'ynaydi"); botBilanBoshla(); } });
   }
   // Birinchi tomoshabin oq bo'ladi; ikkinchisi 20 soniya ichida «ha» desa qora, bo'lmasa qorani bot o'ynaydi
   function odamlarniTayyorla() {
@@ -117,7 +136,7 @@
     if (S.navbat.length) { S.tomon.b = S.navbat.shift(); return oyinniBoshla(); }
     S.holat = "ikkinchi"; S.qora = "?"; chiz(); holatMatn(S.tomon.w.nom + " oq donalarda. Qora uchun yana kimdir «ha» yozsinmi? 20 soniya");
     yoz("♟ @" + S.tomon.w.nom + " oq donalarda. Yana bir kishi «ha» yozsa, qora donalarda o'ynaydi, aks holda bot o'ynaydi (20 soniya)");
-    const meniki = ++sanoq; setTimeout(() => { if (S.holat === "ikkinchi" && sanoq === meniki) oyinniBoshla(); }, 20000);
+    const meniki = ++sanoq; kutish(20, "ikkinchi", meniki, "Qora donalar uchun chatga «ha» yozing", oyinniBoshla);
   }
   async function oyinniBoshla() {
     S.holat = "odam"; S.g = new C(); S.oq = S.tomon.w.nom; S.qora = S.tomon.b ? S.tomon.b.nom : "Bot"; S.oxirgiYurish = null; S.vaqt = Date.now(); sanoq++; chiz();
@@ -126,6 +145,18 @@
     navbatniDavomEt();
   }
   function botBilanBoshla() { S.holat = "bot"; S.tomon = { w: null, b: null }; S.g = new C(); S.oq = "Bot 1"; S.qora = "Bot 2"; S.oxirgiYurish = null; chiz(); holatMatn("Bot o'zi bilan o'ynayapti" + (S.chat ? ". O'ynamoqchi bo'lsangiz, chatga «ha» yozing" : "")); setTimeout(navbatniDavomEt, 1500); }
+  // Taklifdan keyin ekranda katta teskari sanoq; vaqt tugasa oxir() chaqiriladi
+  function kutish(sekund, holat, meniki, yozuv, oxir) {
+    clearTimeout(taymer); const tugash = Date.now() + sekund * 1000;
+    const qadam = () => {
+      if (S.holat !== holat || sanoq !== meniki || !oyna) return;
+      const q = Math.max(0, Math.ceil((tugash - Date.now()) / 1000));
+      if (el.soat) el.soat.innerHTML = '<div style="font-size:44px;font-weight:900;color:' + (q <= 10 ? "#ff6b6b" : "#ffd166") + '">⏳ ' + Math.floor(q / 60) + ":" + String(q % 60).padStart(2, "0") + '</div><div style="font-size:15px">' + yozuv + "</div>";
+      if (q <= 0) return oxir();
+      taymer = setTimeout(qadam, 250);
+    };
+    qadam();
+  }
   function soat() {
     clearTimeout(taymer);
     const qadam = () => {
@@ -178,11 +209,11 @@
     }
     el.taxta.replaceChildren(...kv);
     el.oq.textContent = "♔ Oq: " + S.oq; el.qora.textContent = "♚ Qora: " + S.qora;
-    el.holat.textContent = S.matn; if (S.holat !== "odam" && el.soat) el.soat.textContent = "";
+    el.holat.textContent = S.matn; if (!["odam", "taklif", "ikkinchi"].includes(S.holat) && el.soat) el.soat.textContent = "";
     el.navbat.textContent = S.chat ? "Navbatda: " + (S.navbat.length ? S.navbat.map((x) => x.nom).join(", ") : "hech kim") + " · Hisob: tomoshabinlar " + S.hisob.odam + ", bot " + S.hisob.bot + ", durang " + S.hisob.durang : "Chat ulanmagan: bot o'zi o'ynaydi";
     const h = S.g.history(); el.yurish.textContent = h.slice(-12).map((x, i) => ((h.length - Math.min(12, h.length) + i) % 2 === 0 ? Math.floor((h.length - Math.min(12, h.length) + i) / 2) + 1 + ". " : "") + x).join(" ");
     el.tarix.textContent = S.tarix.map((x) => x.join(" · ")).join("\n");
-    el.chatTug.textContent = S.chat ? "Efir chatini uzish" : "YouTube efir chatiga ulash";
+    el.chatTug.textContent = S.chat ? "Efir chatini uzish" : "YouTube efir chatiga ulash"; el.igTug.hidden = S.chat;
     el.boshTug.textContent = S.holat === "toxtagan" ? "Boshlash" : "To'xtatish";
   }
   function tug(t, f, s = "") { const b = E("button", { textContent: t, style: "flex:1;min-height:40px;border-radius:8px;background:#4772b3;color:#fff;font-weight:600;padding:0 8px;" + s }); b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await f(); } catch (e) { holatMatn(e.message); } b.disabled = false; }; return b; }
@@ -196,18 +227,23 @@
     el.navbat = E("div", { style: "font-size:13px;color:#ccc;text-align:center" }); el.yurish = E("div", { style: "font:13px monospace;color:#ddd;text-align:center;margin-top:4px;min-height:18px" });
     el.tarix = E("div", { style: "font-size:12px;color:#aaa;white-space:pre-line;margin-top:6px" });
     el.boshTug = tug("Boshlash", async () => { if (S.holat === "toxtagan") { S.holat = "tugadi"; await taklif(); } else toxtat(); });
-    el.chatTug = tug("YouTube efir chatiga ulash", async () => {
+    const ulan = async (manba) => {
       if (S.chat) { S.chat = false; clearTimeout(chatTaymer); S.navbat = []; holatMatn("Chat uzildi"); chiz(); return; }
-      holatMatn("Efir chati qidirilmoqda..."); S.chatId = await chatTop(); S.sahifa = ""; S.chat = true; chiz(); holatMatn("Efir chatiga ulandi"); chatOqi();
+      S.manba = manba; holatMatn(manba === "ig" ? "Instagram efiri qidirilmoqda..." : "Efir chati qidirilmoqda...");
+      try { S.chatId = await chatTop(); } catch (e) { holatMatn(e.message); return; }
+      S.sahifa = ""; korilgan.clear(); S.chat = true; chiz(); holatMatn(manba === "ig" ? "Instagram efir izohlariga ulandi" : "Efir chatiga ulandi"); chatOqi();
       if (S.holat === "bot" || S.holat === "toxtagan" || S.holat === "tugadi") { sanoq++; S.holat = "tugadi"; taklif(); }
-    }, "background:#c4302b");
+    };
+    el.chatTug = tug("YouTube efir chatiga ulash", () => ulan("yt"), "background:#c4302b");
+    el.igTug = tug("Instagram efir izohlariga ulash", () => ulan("ig"), "background:#c13584");
+    el.elon = E("div", { style: "text-align:center;font-weight:800;font-size:17px;color:#fff;background:#2b4a6f;border-radius:8px;padding:6px;margin-top:6px;min-height:22px" });
     const daraja = E("select", { style: "flex:1;min-height:40px;border-radius:8px;background:#282828;color:#fff;border:1px solid #4a4a4a" }, [["1", "Bot: oson"], ["2", "Bot: o'rta"], ["3", "Bot: kuchli"]].map(([v, t]) => E("option", { value: v, textContent: t })));
     daraja.value = String(S.daraja); daraja.onchange = () => { S.daraja = Number(daraja.value); };
-    const boshqaruv = E("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px" }, el.boshTug, el.chatTug, daraja, tug("Yopish", () => { toxtat(); S.chat = false; clearTimeout(chatTaymer); oyna.remove(); oyna = null; if (window.Droid && Droid.awake) Droid.awake(false); }, "background:#444"));
+    const boshqaruv = E("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:8px" }, el.boshTug, el.chatTug, el.igTug, daraja, tug("Yopish", () => { toxtat(); S.chat = false; clearTimeout(chatTaymer); oyna.remove(); oyna = null; if (window.Droid && Droid.awake) Droid.awake(false); }, "background:#444"));
     const yashir = tug("Tugmalarni yashirish", () => { boshqaruv.hidden = !boshqaruv.hidden; yashir.textContent = boshqaruv.hidden ? "⚙" : "Tugmalarni yashirish"; }, "flex:none;background:#333;min-height:32px;font-size:12px");
     oyna = E("div", { style: "position:fixed;inset:0;z-index:9999;background:#1b1b1b;color:#eee;overflow:auto;padding:10px;font:500 14px Roboto,system-ui,sans-serif;touch-action:pan-y" },
-      E("div", { textContent: "♟ Shaxmat efiri", style: "text-align:center;font-weight:800;font-size:20px" }), el.holat, el.qora, el.taxta, el.oq, el.soat, el.navbat, el.yurish,
-      E("div", { textContent: "Chatga «ha» yozing va botga qarshi o'ynang. Yurish: e4, Nf3, O-O yoki e2e4", style: "text-align:center;font-size:13px;color:#9cf;margin-top:6px" }),
+      E("div", { textContent: "♟ Shaxmat efiri", style: "text-align:center;font-weight:800;font-size:20px" }), el.holat, el.qora, el.taxta, el.oq, el.soat, el.elon, el.navbat, el.yurish,
+      E("div", { textContent: "O'ynash uchun chatga «ha» yoki «o'ynayman» yozing. Birinchi yozgan oq, ikkinchisi qora. Yurish: e4, Nf3, O-O yoki e2e4", style: "text-align:center;font-size:13px;color:#9cf;margin-top:6px" }),
       boshqaruv, yashir, el.tarix);
     document.body.append(oyna); if (window.Droid && Droid.awake) Droid.awake(true);
     chiz(); holatMatn(S.holat === "toxtagan" ? "«Boshlash»ni bosing. Efir chatiga ulansangiz, tomoshabinlar o'ynay oladi" : S.matn);
