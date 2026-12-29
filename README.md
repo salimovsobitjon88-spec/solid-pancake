@@ -16,3 +16,4 @@ Kalitlar faqat telefonning o'zida (WebView localStorage) saqlanadi, bu omborga y
 `multfilm-tarmoq` shoxi APK'si `multfilm-tarmoq-apk` shoxiga tushadi.
 - Izohlar: YouTube va Instagram javobsiz izohlari, AI javob yozadi, qo'lda yoki avtomatik rejimda (oyna ochiq turganda har 10 daqiqa) yuboriladi.
 - AI chat: bepul Gemini kaliti (modelni o'zi tanlaydi) yoki OpenAI-mos xizmat (Groq, OpenRouter, FreeLLMAPI).
+- Jonli efir: telefon ekrani (MediaProjection) va ovoz RootEncoder (JitPack) orqali RTMP'ga uzatiladi, fon xizmati `Efir.java`. YouTube'da efirni ilova o'zi ochadi (liveBroadcasts/liveStreams/bind, autoStart/autoStop) yoki istalgan RTMP manzil.

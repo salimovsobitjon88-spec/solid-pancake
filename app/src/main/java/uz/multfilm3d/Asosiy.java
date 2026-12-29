@@ -57,6 +57,7 @@ public class Asosiy extends Activity {
     @Override protected void onDestroy() { if (tarmoq != null) tarmoq.toxta(); super.onDestroy(); }
     @Override protected void onActivityResult(int k, int r, Intent d) {
         if (k == Tarmoq.TANLASH) { tarmoq.tanlandi(r, d); return; }
+        if (k == Tarmoq.EFIR) { tarmoq.efirRuxsat(r, d); return; }
         if (k != 1 || tanlov == null) return; Uri[] u = null;
         if (r == RESULT_OK && d != null) { ClipData c = d.getClipData(); if (c != null) { u = new Uri[c.getItemCount()]; for (int i = 0; i < u.length; i++) u[i] = c.getItemAt(i).getUri(); } else if (d.getData() != null) u = new Uri[]{d.getData()}; }
         tanlov.onReceiveValue(u); tanlov = null;

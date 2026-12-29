@@ -181,6 +181,29 @@ public class Tarmoq {
         a.runOnUiThread(() -> { try { a.startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { } });
     }
 
+    // ---- Jonli efir: ekran ruxsati, keyin Efir xizmati ----
+    static final int EFIR = 6; Intent efirSozlama; boolean bildirishSoraldi;
+    @JavascriptInterface public String efirBoshla(String url, String ovoz, boolean vertikal, int sifat) {
+        if (!url.startsWith("rtmp://") && !url.startsWith("rtmps://")) return "Efir manzili rtmp:// bilan boshlanishi kerak";
+        boolean mik = ovoz.equals("mik") || ovoz.equals("ikkala");
+        java.util.ArrayList<String> kerak = new java.util.ArrayList<>();
+        if (mik && a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) kerak.add(android.Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33 && !bildirishSoraldi && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) { kerak.add(android.Manifest.permission.POST_NOTIFICATIONS); bildirishSoraldi = true; }
+        if (!kerak.isEmpty()) { a.runOnUiThread(() -> a.requestPermissions(kerak.toArray(new String[0]), 7)); return "ruxsat"; }
+        Efir.tinglovchi = this;
+        efirSozlama = new Intent(a, Efir.class).putExtra("url", url).putExtra("ovoz", ovoz).putExtra("vertikal", vertikal).putExtra("sifat", sifat);
+        android.media.projection.MediaProjectionManager m = (android.media.projection.MediaProjectionManager) a.getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE);
+        a.runOnUiThread(() -> { try { a.startActivityForResult(m.createScreenCaptureIntent(), EFIR); } catch (Exception e) { js("_efir", "xato", "Ekran ruxsati oynasi ochilmadi"); } });
+        return "";
+    }
+    void efirRuxsat(int natija, Intent d) {
+        if (natija != Activity.RESULT_OK || d == null || efirSozlama == null) { js("_efir", "toxtadi", "Ekranni ulashishga ruxsat berilmadi"); return; }
+        Intent i = efirSozlama.putExtra("kod", natija).putExtra("data", d);
+        try { if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i); } catch (Exception e) { js("_efir", "xato", "Efir boshlanmadi: " + e.getMessage()); }
+    }
+    @JavascriptInterface public void efirToxtat() { a.runOnUiThread(() -> a.stopService(new Intent(a, Efir.class))); }
+    @JavascriptInterface public boolean efirdami() { return Efir.ishlayapti; }
+
     // ---- Zaxira yo'l: videoni platforma ilovasining o'ziga ulashish ----
     @JavascriptInterface public void ulash(String manba, String paketlar) {
         new Thread(() -> {

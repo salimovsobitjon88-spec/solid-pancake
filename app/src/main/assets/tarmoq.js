@@ -519,6 +519,62 @@
     },
   };
 
+  // ================= Jonli efir: telefon ekrani YouTube'ga (yoki istalgan RTMP manzilga) =================
+  const EF = {
+    holat: "", matn: "",
+    sabab(r) { const x = r.j?.error?.errors?.[0]?.reason || ""; return { liveStreamingNotEnabled: "Kanalingizda jonli efir yoqilmagan. YouTube Studio → «Go live» (Jonli efir) ni bir marta oching va yoqing: birinchi marta 24 soat kutiladi", insufficientLivePermissions: "Bu kanalga jonli efir ruxsati yo'q. Kanal telefon raqami bilan tasdiqlangan bo'lishi kerak (youtube.com/verify)", livePermissionBlocked: "YouTube bu kanalda jonli efirni vaqtincha cheklagan" }[x] || xatoMatni(r, "YouTube"); },
+    async youtubeOch(nomi, kor, bola) {
+      const at = await YT.token(), h = { Authorization: "Bearer " + at, "Content-Type": "application/json" }, A = "https://www.googleapis.com/youtube/v3/";
+      xabar("YouTube'da efir ochilmoqda...");
+      const b = await so("POST", A + "liveBroadcasts?part=snippet,status,contentDetails", { h, tana: JSON.stringify({ snippet: { title: nomi, scheduledStartTime: new Date().toISOString() }, status: { privacyStatus: kor, selfDeclaredMadeForKids: bola }, contentDetails: { enableAutoStart: true, enableAutoStop: true, latencyPreference: "low", enableDvr: true } }) });
+      if (b.s !== 200) throw Error(EF.sabab(b));
+      const st = await so("POST", A + "liveStreams?part=snippet,cdn,contentDetails", { h, tana: JSON.stringify({ snippet: { title: nomi }, cdn: { frameRate: "variable", resolution: "variable", ingestionType: "rtmp" }, contentDetails: { isReusable: false } }) });
+      if (st.s !== 200) throw Error(EF.sabab(st));
+      const bog = await so("POST", A + "liveBroadcasts/bind?" + forma({ id: b.j.id, part: "id,contentDetails", streamId: st.j.id }), { h });
+      if (bog.s !== 200) throw Error(EF.sabab(bog));
+      const ing = st.j.cdn.ingestionInfo;
+      qoy((s) => { s.efir = { id: b.j.id, vaqt: Date.now() }; });
+      return ing.ingestionAddress.replace(/\/+$/, "") + "/" + ing.streamName;
+    },
+    async yop() {
+      const e = ol().efir; if (!e?.id || !ol().yt?.rt) return;
+      try { const at = await YT.token(); await so("POST", "https://www.googleapis.com/youtube/v3/liveBroadcasts/transition?" + forma({ broadcastStatus: "complete", id: e.id, part: "status" }), { h: { Authorization: "Bearer " + at } }); } catch {}
+    },
+    _efir(holat, matn) {
+      EF.holat = holat; EF.matn = matn; xabar(matn);
+      if (holat === "toxtadi" || holat === "xato") { if (window.Droid && Droid.awake) Droid.awake(false); EF.yop(); }
+      if (tab === "ef") chiz();
+    },
+    panel() {
+      const s = ol(), jonli = D.efirdami && D.efirdami() && EF.holat !== "toxtadi";
+      if (jonli || EF.holat === "ulanmoqda") {
+        const e = s.efir;
+        return [matn(EF.matn || "Efir ketmoqda"), e?.id && Date.now() - e.vaqt < 864e5 ? matn("Efir havolasi: https://youtu.be/" + e.id + " (YouTube efirni bir necha soniyada ko'rsatadi)") : null,
+          matn("Endi istalgan ilovaga yoki o'yinga o'tsangiz bo'ladi: telefon ekrani efirga ketaveradi. To'xtatish uchun shu yerga qayting yoki bildirishnomani bosing."),
+          ikkiBos("Efirni to'xtatish", "Rostdan to'xtatilsinmi?", async () => { D.efirToxtat(); EF.holat = "toxtadi"; xabar("Efir to'xtatilmoqda..."); })];
+      }
+      const yt = !!s.yt?.rt, manba = tanlov([...(yt ? [["yt", "YouTube kanalim (" + (s.yt.kanal || "ulangan") + ")"]] : []), ["rtmp", "Boshqa efir manzili (RTMP kalit)"]]);
+      const nomi = maydon(s.efirNom || "", "Efir sarlavhasi", 1, 100), kor = tanlov([["public", "Ochiq (hammaga)"], ["unlisted", "Havola orqali"], ["private", "Yopiq (sinov uchun)"]]);
+      const [bola, bolaL] = belgi("Bolalar uchun mo'ljallangan"), url = maydon("", "rtmp://... manzil va kalit (masalan rtmp://a.rtmp.youtube.com/live2/KALIT)", 2, 500);
+      const yon = tanlov([["v", "Vertikal (telefon tik holatda)"], ["g", "Gorizontal (o'yinlar uchun)"]]), sifat = tanlov([["720", "720p (kam internet)"], ["1080", "1080p (tez internet kerak)"]]);
+      const ovoz = tanlov([["mik", "Mikrofon ovozi"], ["ichki", "Telefon ichki ovozi (o'yin ovozi)"], ["ikkala", "Ikkalasi: mikrofon va o'yin ovozi"], ["yoq", "Ovozsiz"]]);
+      const ytQ = E("div", {}, nomi, kor, bolaL), rtQ = E("div", {}, url); const almash = () => { ytQ.hidden = manba.value !== "yt"; rtQ.hidden = manba.value !== "rtmp"; }; manba.onchange = almash; almash();
+      return [matn("Telefon ekrani va ovoz to'g'ridan-to'g'ri jonli efirga uzatiladi, boshqa ilova kerak emas." + (yt ? "" : " YouTube kanalingizga ilovaning o'zi efir ochishi uchun avval «YouTube» bo'limida kiring.")),
+        manba, ytQ, rtQ, yon, sifat, ovoz,
+        ikkiBos("Efirni boshlash", "Boshlaymi? Ochiq bo'lsa, hamma ko'radi", async (b) => {
+          let manzil;
+          if (manba.value === "yt") { if (!nomi.value.trim()) throw Error("Efir sarlavhasini yozing"); qoy((x) => { x.efirNom = nomi.value.trim(); }); manzil = await EF.youtubeOch(nomi.value.trim(), kor.value, bola.checked); }
+          else { manzil = url.value.trim(); if (!/^rtmps?:\/\/\S+$/.test(manzil)) throw Error("Manzil rtmp:// bilan boshlanishi kerak"); qoy((x) => { delete x.efir; }); }
+          const j = D.efirBoshla(manzil, ovoz.value, yon.value === "v", Number(sifat.value));
+          if (j === "ruxsat") return xabar("Mikrofon ruxsatini bering, keyin «Efirni boshlash»ni yana bosing");
+          if (j) throw Error(j);
+          EF.holat = "ulanmoqda"; xabar("Telefon «ekranni ulashish» ruxsatini so'raydi: «Butun ekran»ni tanlab, «Boshlash»ni bosing");
+          if (window.Droid && Droid.awake) Droid.awake(true);
+        }),
+        qollanma("ef")];
+    },
+  };
+
   // ---- umumiy qismlar ----
   async function ish(b, f) { if (ishlayapti) throw Error("Boshqa yuklash tugashini kuting"); ishlayapti = true; if (oyna) oyna.lock = true; try { window.Droid && Droid.awake && Droid.awake(true); await f(); } finally { ishlayapti = false; if (oyna) oyna.lock = false; window.Droid && Droid.awake && Droid.awake(false); } }
   function tarix(p, t) { qoy((s) => { s.tarix = [[Date.now(), p, V?.nom || "", t], ...(s.tarix || [])].slice(0, 15); }); }
@@ -541,6 +597,13 @@
       "Akkaunt yonidagi «Generate token»ni bosing, chiqqan uzun kalitni nusxalab, shu yerga qo'ying. Ilova ishlab chiqish rejimida qolsa ham o'z akkauntingizga joylash ishlaydi.",
       "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun 12 soatga vaqtinchalik havolaga (litterbox.catbox.moe) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
       "Kuniga 50 tagacha post mumkin."],
+    ef: ["YouTube kanalingiz telefon raqami bilan tasdiqlangan bo'lishi kerak: youtube.com/verify.",
+      "YouTube Studio'da (studio.youtube.com, «Kompyuter versiyasi») «Create» → «Go live» ni bir marta bosib, jonli efirni yoqing. Birinchi marta yoqilganda YouTube 24 soat kutdiradi.",
+      "«YouTube» bo'limida «Desktop app» kaliti bilan kirgan bo'lsangiz, ilova efirni o'zi ochadi. Shu usulda telefon efiridagi 50 obunachi sharti yo'q.",
+      "«Efirni boshlash»dan keyin telefon «ekranni ulashish» ruxsatini so'raydi: «Butun ekran»ni tanlang. Keyin o'yinga yoki istalgan ilovaga o'tsangiz, o'sha efirga ketadi.",
+      "O'yin ovozi efirga ketishi uchun «Telefon ichki ovozi» yoki «Ikkalasi»ni tanlang (Android 10 va yangi). Ba'zi o'yinlar ichki ovozni yozishga ruxsat bermaydi, unda faqat mikrofon ishlaydi.",
+      "TikTok yoki Instagram efir kalitini (RTMP) bergan bo'lsa, «Boshqa efir manzili»ga qo'yib, o'sha yerga ham uzatsa bo'ladi. Odatda bunday kalit faqat ko'p obunachili akkauntlarga beriladi.",
+      "Efir paytida telefonni quvvatga ulab qo'ying, Wi-Fi yoki tez mobil internet kerak (720p uchun taxminan 3 Mbit/s)."],
     ai: ["Google Gemini: aistudio.google.com/apikey sahifasini oching va Google akkauntingiz bilan kiring.",
       "«Create API key» ni bosing, chiqqan kalitni (AIza… bilan boshlanadi) nusxalab, shu yerga qo'ying. Karta so'ramaydi, bepul.",
       "Bepul tarifda kunlik va daqiqalik limit bor: oddiy kanal izohlari va chat uchun odatda yetadi. Limit tugasa, ilova aytadi va keyinroq yana ishlaydi.",
@@ -557,7 +620,7 @@
   function chiz() {
     if (!oyna) return; const s = ol();
     const videoQismi = [bosh("Video"), V ? matn(V.nom + ", " + mb(V.hajm)) : matn("Video tanlanmagan."), tug(V ? "Boshqa video tanlash" : "Galereyadan video tanlash", () => D.tanla(), V ? 1 : 0)];
-    const tablar = E("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:14px" }, [["yt", "YouTube"], ["ig", "Instagram"], ["tt", "TikTok"], ["iz", "Izohlar"], ["ai", "AI chat"]].map(([k, t]) => {
+    const tablar = E("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:14px" }, [["yt", "YouTube"], ["ig", "Instagram"], ["tt", "TikTok"], ["iz", "Izohlar"], ["ai", "AI chat"], ["ef", "Jonli efir"]].map(([k, t]) => {
       const b = E("button", { textContent: t + (s[k]?.rt || s[k]?.tok || s[k]?.kalit ? " ✓" : ""), className: "big" + (tab === k ? "" : " alt"), style: "flex:1 1 30%;min-height:40px" });
       b.onclick = () => { tab = k; qoy((x) => { x.tab = k; }); chiz(); }; return b;
     }));
@@ -565,6 +628,7 @@
     try {
       if (tab === "iz") panel = IZ.panel();
       else if (tab === "ai") panel = AI.bor() ? AI.chat() : AI.sozlash();
+      else if (tab === "ef") panel = EF.panel();
       else { const P = { yt: YT, ig: IG, tt: TT }[tab] || YT, ulangan = tab === "ig" ? !!s.ig?.tok : !!s[tab]?.rt; panel = ulangan ? P.asosiy() : P.ulanmagan(); }
     } catch (e) { panel = [matn(e.message)]; }
     const t = (s.tarix || []).slice(0, 5), yuklashTab = ["yt", "ig", "tt"].includes(tab);
@@ -573,7 +637,7 @@
   function yop() { if (ishlayapti) return xabar("Yuklash tugashini kuting"); IZ.toxtat(); oyna && oyna.remove(); oyna = null; }
 
   window.Tarmoq = {
-    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t),
+    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m),
     async och(blob, nom) {
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }
       if (oyna) oyna.remove();
