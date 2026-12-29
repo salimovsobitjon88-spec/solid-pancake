@@ -79,7 +79,7 @@ public class Tarmoq {
             HttpURLConnection c = null;
             try {
                 c = ulan(usul, url, sarlavha);
-                if (tana != null && !tana.isEmpty()) { byte[] b = tana.getBytes(StandardCharsets.UTF_8); c.setDoOutput(true); c.setFixedLengthStreamingMode(b.length); try (OutputStream o = c.getOutputStream()) { o.write(b); } }
+                if (tana != null && (!tana.isEmpty() || "PUT".equals(usul) || "POST".equals(usul))) { byte[] b = tana.getBytes(StandardCharsets.UTF_8); c.setDoOutput(true); c.setFixedLengthStreamingMode(b.length); try (OutputStream o = c.getOutputStream()) { o.write(b); } }
                 js("_j", id, javob(c));
             } catch (Exception e) { js("_j", id, xato(e)); }
             finally { if (c != null) c.disconnect(); }

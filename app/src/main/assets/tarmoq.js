@@ -62,6 +62,13 @@
       qoy((s) => { s.yt.at = r.j.access_token; s.yt.exp = Date.now() + (r.j.expires_in || 3600) * 1000; });
       return r.j.access_token;
     },
+    qabul(r) { const m = /bytes=0-(\d+)/.exec(r.h?.range || ""); return m ? Number(m[1]) + 1 : 0; },
+    async holat(joy, at) {
+      const r = await so("PUT", joy, { h: { Authorization: "Bearer " + at, "Content-Range": "bytes */" + V.hajm } });
+      if (r.s === 200 || r.s === 201) return { tugadi: true, id: r.j?.id };
+      if (r.s === 308) return { pos: YT.qabul(r) };
+      return {};
+    },
     ulanmagan() {
       const y = ol().yt || {}, cid = maydon(y.cid, "Client ID (…apps.googleusercontent.com)"), sec = maydon(y.sec, "Client secret");
       return [matn("YouTube kanalingizni bir marta ulaysiz. Google Cloud'da «TV and Limited Input devices» turidagi kalit oling (qo'llanma pastda)."),
@@ -102,18 +109,42 @@
       const y = ol().yt, nomi = maydon((V?.nom || "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "), "Sarlavha (100 belgigacha)", 1, 100), tavsif = maydon("", "Tavsif", 4, 5000), teg = maydon("", "Teglar, vergul bilan: multfilm, 3d, uzbek", 1, 400);
       const kor = tanlov([["public", "Ochiq (hammaga)"], ["unlisted", "Havola orqali"], ["private", "Yopiq (faqat men)"]]);
       const [bola, bolaL] = belgi("Bolalar uchun mo'ljallangan (YouTube talab qiladi)"), [ch, yangi] = chiziq();
-      return [matn("Kanal: " + (y.kanal || "ulangan")), nomi, tavsif, teg, kor, bolaL, ch,
+      return [matn("Kanal: " + (y.kanal || "ulangan")), matn("15 daqiqadan uzun video (3 soat va undan ko'p) uchun kanal telefon raqami bilan tasdiqlangan bo'lishi kerak: youtube.com/verify. Yuklash paytida ekran o'chmaydi, internet uzilsa o'zi davom etadi.", "font-size:12px"), nomi, tavsif, teg, kor, bolaL, ch,
         ikkiBos("YouTube'ga yuklash", "Yuklaymi? Tanlangan ko'rinish bilan chiqadi", async (b) => {
           if (!V) throw Error("Avval videoni tanlang"); if (!nomi.value.trim()) throw Error("Sarlavha yozing");
           await ish(b, async () => {
-            const at = await YT.token();
+            let at = await YT.token();
             const meta = { snippet: { title: nomi.value.trim().slice(0, 100), description: tavsif.value, tags: teg.value.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 30), categoryId: "1" }, status: { privacyStatus: kor.value, selfDeclaredMadeForKids: bola.checked } };
-            xabar("YouTube'ga ulanmoqda...");
-            const r = await so("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", { h: { Authorization: "Bearer " + at, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Length": String(V.hajm), "X-Upload-Content-Type": "video/mp4" }, tana: JSON.stringify(meta) });
-            const joy = r.h?.location; if (r.s !== 200 || !joy) throw Error(xatoMatni(r, "YouTube"));
-            xabar("Video yuborilmoqda...");
-            const u = await bolak("PUT", joy, { Authorization: "Bearer " + at, "Content-Type": "video/mp4" }, V.manba, 0, V.hajm, (n) => { yangi(n / V.hajm); xabar("Yuborilmoqda: " + Math.round(n / V.hajm * 100) + "%"); });
-            if ((u.s !== 200 && u.s !== 201) || !u.j?.id) throw Error(xatoMatni(u, "YouTube"));
+            // Uzilib qolgan yuklash bo'lsa (shu video, 6 kundan yangi), qolgan joyidan davom etadi
+            const d = ol().yt.davom; let joy = null, pos = 0;
+            if (d && d.manba === V.manba && d.hajm === V.hajm && Date.now() - d.vaqt < 6 * 864e5) {
+              const h = await YT.holat(d.joy, at).catch(() => null);
+              if (h && h.tugadi) { qoy((s) => { delete s.yt.davom; }); tarix("YouTube", "https://youtu.be/" + h.id); return xabar("Bu video oldin yuklangan ekan: https://youtu.be/" + h.id); }
+              if (h && h.pos != null) { joy = d.joy; pos = h.pos; xabar("Oldingi yuklash " + Math.round(pos / V.hajm * 100) + "% dan davom etadi"); }
+            }
+            if (!joy) {
+              xabar("YouTube'ga ulanmoqda...");
+              const r = await so("POST", "https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", { h: { Authorization: "Bearer " + at, "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Length": String(V.hajm), "X-Upload-Content-Type": "video/mp4" }, tana: JSON.stringify(meta) });
+              joy = r.h?.location; if (r.s !== 200 || !joy) throw Error(xatoMatni(r, "YouTube"));
+              qoy((s) => { s.yt.davom = { joy, manba: V.manba, hajm: V.hajm, vaqt: Date.now() }; });
+            }
+            // 16 MB bo'laklar: har bo'lakdan keyin YouTube qancha olganini aytadi, uzilsa o'sha joydan qayta yuboriladi
+            const C = 16 * MB; let urinish = 0, u = null;
+            while (true) {
+              const n = Math.min(C, V.hajm - pos); let r;
+              try { r = await bolak("PUT", joy, { Authorization: "Bearer " + at, "Content-Type": "video/mp4", "Content-Range": `bytes ${pos}-${pos + n - 1}/${V.hajm}` }, V.manba, pos, n, (k) => { yangi((pos + k) / V.hajm); xabar("Yuborilmoqda: " + ((pos + k) / V.hajm * 100).toFixed(1) + "% (" + mb(pos + k) + " / " + mb(V.hajm) + ")"); }); }
+              catch { r = { s: 0 }; }
+              if (r.s === 200 || r.s === 201) { u = r; break; }
+              if (r.s === 308) { pos = YT.qabul(r); urinish = 0; continue; }
+              if (r.s === 404 || r.s === 410) { qoy((s) => { delete s.yt.davom; }); throw Error("YouTube yuklash sessiyasi tugagan. Qayta bosing, yuklash boshidan boshlanadi"); }
+              if (r.s === 401) { qoy((s) => { s.yt.exp = 0; }); at = await YT.token(); continue; }
+              if (r.s && r.s < 500 && r.s !== 429) throw Error(xatoMatni(r, "YouTube"));
+              if (++urinish > 20) throw Error("Internet uzildi. «YouTube'ga yuklash»ni qayta bosing, yuklash " + Math.round(pos / V.hajm * 100) + "% dan davom etadi");
+              xabar("Internet uzildi, " + Math.min(60, urinish * 5) + " soniyadan keyin davom etadi..."); await kut(Math.min(60, urinish * 5) * 1000);
+              try { at = await YT.token(); const h = await YT.holat(joy, at); if (h.tugadi) { u = { j: { id: h.id } }; break; } if (h.pos != null) pos = h.pos; } catch {}
+            }
+            qoy((s) => { delete s.yt.davom; });
+            if (!u.j?.id) throw Error(xatoMatni(u, "YouTube"));
             tarix("YouTube", "https://youtu.be/" + u.j.id);
             xabar("YouTube'ga yuklandi: https://youtu.be/" + u.j.id + ". YouTube videoni bir necha daqiqa qayta ishlaydi");
           });
@@ -344,6 +375,7 @@
       "«OAuth consent screen» (Google Auth Platform): «External», ilova nomi va emailingizni yozing. «Audience» bo'limida «Publish app» qiling (shunda ruxsat 7 kunda tugamaydi). «Testing»da qolsa, o'zingizni «Test users»ga qo'shing.",
       "«Clients» (Credentials) → «Create client» → turi «TVs and Limited Input devices». Client ID va Client secret'ni nusxalab, shu yerga qo'ying.",
       "«YouTube'ga ulash»ni bosing, chiqqan kodni google.com/device sahifasiga kiriting. «Google bu ilovani tekshirmagan» desa, «Advanced» → «Go to …» ni bosing: bu sizning o'z ilovangiz.",
+      "15 daqiqadan uzun video uchun kanalni telefon raqami bilan tasdiqlang: youtube.com/verify (bir marta). Shundan keyin 12 soatgacha video yuklash mumkin.",
       "Kuniga 100 tagacha video yuklash mumkin, pul olinmaydi."],
     ig: ["Instagram'da: Sozlamalar → «Akkaunt turi va vositalar» → «Professional akkauntga o'tish» (Creator yoki Business). Bepul.",
       "developers.facebook.com ga kiring (Facebook akkaunt kerak), «Create app» → «Manage messaging & content on Instagram» (Instagram API) ni tanlang.",
