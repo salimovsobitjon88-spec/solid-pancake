@@ -108,3 +108,6 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Qoʻshimcha faralar (54037):** qavs bitta yasalib, 3D kursor markaz qilinib 120° dan 3 ta nusxa (Shift+R takrorlaydi); aylana qopqogʻi Grid Fill bilan (yulduzcha burma bermaydi), oʻrta nuqtalar kichraytirib tekislanadi.
 - **Eshik rezinasi (53947):** eshik chetidagi qirra nusxalanadi, Curve ga aylantiriladi, Bevel Depth qalinlik beradi (Resolution 1 yetarli), kerak boʻlsa Mesh ga qaytariladi. Kodda: `curve.bevel_depth`.
 - **Titroq tekshiruvi tayyor videoda:** optik oqim, yuz sohasi: erkak 2,58 dan 0,09 px, ayol 1,14 dan 0,26 px (960x540 da).
+- **Kuzovda teshik, qulf (54438):** kerakli joyga aylana qoʻyiladi, toʻrga undan kattaroq kontur kesiladi, LoopTools Circle tekislaydi, keyin ichkariga ikki marta extrude; aylana atrofida zaxira halqa qoldirilsa silliqlash teshikni tortmaydi.
+- **Orqa qism va fara osti (54354, 54361):** chizmada koʻrinmaydigan yuza qoʻshni qirralardan davom ettiriladi; Subdivision ochilganda oʻtkir koʻringan joy = ulanmagan nuqta (Merge); qirraga Bevel; zich toʻr keyingi qismga ulanishni qiyinlashtiradi, avval siyrak, keyin zich.
+- **Jip kuzovi (54529):** tom, old oyna romi, eshiklar, qanot bitta toʻrdan, qoʻshni qismning qirrasidan nusxa olib davom ettiriladi; oynalar bir xil ichkariga botiriladi; vaqti-vaqti bilan normallar tashqariga oʻgiriladi.
