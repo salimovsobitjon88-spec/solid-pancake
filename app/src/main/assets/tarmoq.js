@@ -397,7 +397,7 @@
     },
     chat() {
       const a = ol().ai, tarixi = a.chat || [];
-      const quti = E("div", { style: "display:flex;flex-direction:column;gap:6px;margin:8px 0" }, tarixi.length ? tarixi.map(([q, t]) => E("div", { textContent: t, style: "padding:8px 10px;border-radius:10px;max-width:88%;white-space:pre-wrap;line-height:1.45;user-select:text;-webkit-user-select:text;" + (q === "user" ? "align-self:flex-end;background:var(--sel);color:#fff" : "align-self:flex-start;background:var(--box)") })) : [matn("Savolingizni yozing: Multfilm 3D'ni ishlatish, ssenariy, video g'oyasi, sarlavha, heshteg va boshqalar.")]);
+      const quti = E("div", { style: "display:flex;flex-direction:column;gap:6px;margin:8px 0" }, tarixi.length ? tarixi.map(([q, t]) => E("div", { textContent: t, style: "padding:8px 10px;border-radius:10px;max-width:88%;white-space:pre-wrap;line-height:1.45;user-select:text;-webkit-user-select:text;" + (q === "user" ? "align-self:flex-end;background:var(--sel);color:#fff" : "align-self:flex-start;background:var(--box)") })) : [matn("Savolingizni istalgan tilda yozing: o'zbekcha, inglizcha, nemischa, fransuzcha, ruscha. AI o'sha tilda javob beradi. Tilni «AI sozlamalari»da qat'iy belgilash ham mumkin.")]);
       const savol = maydon("", "Savol yozing...", 3, 4000);
       return [quti, savol,
         tug("Yuborish", async (b) => {
@@ -409,13 +409,17 @@
         tarixi.length ? ikkiBos("Chatni tozalash", "Rostdan tozalansinmi?", async () => { qoy((s) => { s.ai.chat = []; }); chiz(); }, 1) : null,
         E("details", { style: "margin-top:16px" }, E("summary", { textContent: "AI sozlamalari", style: "font-weight:700;padding:8px 0" }),
           matn("Xizmat: " + (a.tur === "oai" ? a.url : "Google Gemini") + (a.model ? ", model " + a.model : "")),
+          bosh("Javob tili"), matn("Chatda:"), (() => { const t = tanlov(AI.TILLAR); t.value = a.til || "avto"; t.onchange = () => qoy((s) => { s.ai.til = t.value; }); return t; })(),
+          matn("Izohlarga javobda:"), (() => { const t = tanlov(AI.TILLAR); t.value = a.izohTil || "avto"; t.onchange = () => qoy((s) => { s.ai.izohTil = t.value; }); return t; })(),
           (() => { const k = maydon(a.kanal || "", "Kanalingiz haqida (AI izohlarga javobda shuni hisobga oladi): masalan, o'zbek tilidagi 3D multfilmlar, Panda seriali, har kuni yangi qism", 3, 1000); return [k, tug("Saqlash", () => { qoy((s) => { s.ai.kanal = k.value.trim(); }); xabar("Saqlandi"); }, 1)]; })(),
           ikkiBos("AI kalitini o'chirish", "Rostdan o'chsinmi?", async () => { qoy((s) => { delete s.ai; }); chiz(); }, 1),
           matn("Savollar va izohlar matni javob yozish uchun tanlangan AI xizmatiga yuboriladi. Bepul tarifda Google bu matnlardan o'z xizmatini yaxshilashda foydalanishi mumkin.", "font-size:12px")),
       ];
     },
-    tizimChat: () => "Sen Multfilm 3D ilovasidagi yordamchisan. Foydalanuvchi kompyutersiz, faqat telefonda 3D multfilm yaratadi va YouTube, Instagram, TikTok'ga joylaydi. O'zbek tilida, qisqa va aniq javob ber. Bilmasang, bilmasligingni ayt." + (ol().ai?.kanal ? " Kanal haqida: " + ol().ai.kanal : ""),
-    tizimIzoh: () => "Sen video kanal egasi nomidan izohlarga javob yozasan. Izoh qaysi tilda yozilgan bo'lsa, o'sha tilda javob ber. 1-2 qisqa, samimiy gap. Havola, telefon raqam, narx va bajarib bo'lmaydigan va'da yozma. Izoh spam, reklama, haqorat yoki javobga arzimaydigan bo'lsa, faqat O'TKAZ deb yoz. Faqat javob matnini yoz." + (ol().ai?.kanal ? " Kanal haqida: " + ol().ai.kanal : ""),
+    TILLAR: [["avto", "Savol yoki izoh tilida (avtomatik)"], ["uz", "O'zbekcha"], ["en", "English"], ["de", "Deutsch"], ["fr", "Français"], ["ru", "Русский"]],
+    tilQoida(t, avto) { const n = { uz: "o'zbek (lotin yozuvi)", en: "ingliz", de: "nemis", fr: "fransuz", ru: "rus" }[t]; return n ? "Har doim faqat " + n + " tilida javob ber." : avto; },
+    tizimChat: () => "Sen Multfilm 3D ilovasidagi yordamchisan. Foydalanuvchi kompyutersiz, faqat telefonda 3D multfilm yaratadi va YouTube, Instagram, TikTok'ga joylaydi. Qisqa va aniq javob ber. Bilmasang, bilmasligingni ayt. " + AI.tilQoida(ol().ai?.til, "Foydalanuvchi qaysi tilda yozsa (o'zbek, ingliz, nemis, fransuz, rus va boshqalar), o'sha tilda javob ber. U boshqa tilda javob so'rasa, o'sha tilda yoz.") + (ol().ai?.kanal ? " Kanal haqida: " + ol().ai.kanal : ""),
+    tizimIzoh: () => "Sen video kanal egasi nomidan izohlarga javob yozasan. " + AI.tilQoida(ol().ai?.izohTil, "Izoh qaysi tilda yozilgan bo'lsa (o'zbek, ingliz, nemis, fransuz, rus va boshqalar), o'sha tilda javob ber.") + " 1-2 qisqa, samimiy gap. Havola, telefon raqam, narx va bajarib bo'lmaydigan va'da yozma. Izoh spam, reklama, haqorat yoki javobga arzimaydigan bo'lsa, faqat O'TKAZ deb yoz. Faqat javob matnini yoz." + (ol().ai?.kanal ? " Kanal haqida: " + ol().ai.kanal : ""),
   };
 
   // ================= Izohlar: YouTube va Instagram =================
