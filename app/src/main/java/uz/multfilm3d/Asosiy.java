@@ -16,7 +16,7 @@ import java.util.ArrayList;
 
 public class Asosiy extends Activity {
     WebView w; ValueCallback<Uri[]> tanlov; PermissionRequest ruxsat; Uri oxirgi; String oxirgiTur;
-    RandomAccessFile f; File fayl; String nom, tur;
+    RandomAccessFile f; File fayl; String nom, tur; Tarmoq tarmoq;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -30,6 +30,7 @@ public class Asosiy extends Activity {
         final WebViewAssetLoader L = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).addPathHandler("/chiqish/", new WebViewAssetLoader.InternalStoragePathHandler(this, d)).build();
         WebSettings s = w.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100);
         w.addJavascriptInterface(new Kopirik(), "Droid");
+        tarmoq = new Tarmoq(this, w); w.addJavascriptInterface(tarmoq, "TarmoqDroid");
         w.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) { return L.shouldInterceptRequest(r.getUrl()); }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { tashqi(r.getUrl()); return true; }
@@ -53,7 +54,9 @@ public class Asosiy extends Activity {
     File chiqish() { File d = new File(getFilesDir(), "chiqish"); d.mkdirs(); return d; }
     void tashqi(Uri u) { String s = u.getScheme(); if ("https".equals(s)) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { } }
     @Override public void onRequestPermissionsResult(int k, String[] p, int[] g) { if (k == 2 && ruxsat != null) { if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) ruxsat.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE}); else ruxsat.deny(); ruxsat = null; } }
+    @Override protected void onDestroy() { if (tarmoq != null) tarmoq.toxta(); super.onDestroy(); }
     @Override protected void onActivityResult(int k, int r, Intent d) {
+        if (k == Tarmoq.TANLASH) { tarmoq.tanlandi(r, d); return; }
         if (k != 1 || tanlov == null) return; Uri[] u = null;
         if (r == RESULT_OK && d != null) { ClipData c = d.getClipData(); if (c != null) { u = new Uri[c.getItemCount()]; for (int i = 0; i < u.length; i++) u[i] = c.getItemAt(i).getUri(); } else if (d.getData() != null) u = new Uri[]{d.getData()}; }
         tanlov.onReceiveValue(u); tanlov = null;
