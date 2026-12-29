@@ -164,12 +164,26 @@
       if (r.s >= 400 || r.j?.error) { const x = Error(xatoMatni(r, "Instagram")); x.r = r; throw x; }
       return r.j;
     },
+    // Bir nechta Instagram akkaunti: faol akkaunt s.ig da, qolganlari s.igSaqlangan[nom] da, har biri o'z kaliti bilan
+    akkauntlar: () => { const s = ol(); return [...(s.ig?.nom ? [s.ig.nom] : []), ...Object.keys(s.igSaqlangan || {})]; },
+    almash(nom) {
+      qoy((s) => { const k = s.igSaqlangan || {}; if (!k[nom] || s.ig?.nom === nom) return; if (s.ig?.nom) k[s.ig.nom] = s.ig; s.ig = k[nom]; delete k[nom]; s.igSaqlangan = k; });
+    },
+    qoshish() { qoy((s) => { if (s.ig?.nom) { s.igSaqlangan = { ...(s.igSaqlangan || {}), [s.ig.nom]: s.ig }; delete s.ig; s.igQosh = true; } }); },
+    akkPanel() {
+      const r = IG.akkauntlar(); if (!r.length) return null;
+      const sel = r.length > 1 ? tanlov(r.map((n) => [n, "@" + n])) : null;
+      if (sel) { sel.value = ol().ig?.nom || r[0]; sel.onchange = () => { IG.almash(sel.value); xabar("Faol akkaunt: @" + sel.value); chiz(); }; }
+      return E("div", { style: "border:1px solid #444;border-radius:8px;padding:8px;margin:6px 0" }, matn(r.length > 1 ? "Akkauntlar (" + r.length + "). Yuklash, izohlar va efir tanlangan akkauntda bo'ladi:" : "Ulangan akkaunt: @" + r[0]), sel,
+        tug("+ Yana Instagram akkaunt qo'shish", () => { IG.qoshish(); chiz(); }));
+    },
     ulanmagan() {
-      const t = maydon("", "Instagram kaliti (token)", 3, 1000);
-      return [matn("Instagram akkaunti Professional (Creator yoki Business) bo'lishi kerak. Meta dasturchi sahifasida kalit olib, shu yerga qo'ying (qo'llanma pastda). Kalitni boshqa joyga yozmang."), t,
+      const t = maydon("", "Instagram kaliti (token)", 3, 1000), s0 = ol();
+      const ortga = s0.igQosh && Object.keys(s0.igSaqlangan || {}).length ? tug("Bekor qilish", () => { const n = Object.keys(ol().igSaqlangan)[0]; qoy((s) => { s.ig = s.igSaqlangan[n]; delete s.igSaqlangan[n]; s.igQosh = false; }); chiz(); }) : null;
+      return [matn((s0.igQosh ? "Yangi akkaunt uchun kalit qo'ying. Instagram'da o'sha akkauntga o'tib, kalitni o'sha akkaunt uchun oling. " : "") + "Instagram akkaunti Professional (Creator yoki Business) bo'lishi kerak. Meta dasturchi sahifasida kalit olib, shu yerga qo'ying (qo'llanma pastda). Kalitni boshqa joyga yozmang."), ortga, t,
         tug("Kalitni saqlash", async () => {
           const tok = t.value.trim(); if (tok.length < 40 || /\s/.test(tok)) throw Error("Kalit to'liq nusxalanmagan");
-          const tur = IG.tur(tok); qoy((s) => { s.ig = { tok, tur, sana: Date.now() }; });
+          const tur = IG.tur(tok), oldingi = ol().ig; qoy((s) => { s.ig = { tok, tur, sana: Date.now() }; });
           try {
             if (tur === "ig") { let m = await IG.api("GET", "me", { fields: "user_id,username" }); if (Array.isArray(m.data)) m = m.data[0]; qoy((s) => { s.ig.id = String(m.user_id || m.id); s.ig.nom = m.username; }); }
             else {
@@ -178,7 +192,8 @@
               if (!a.length) throw Error("Bu Facebook kalitida Instagram Professional akkauntga bog'langan sahifa topilmadi");
               qoy((s) => { s.ig.id = a[0].id; s.ig.nom = a[0].username; s.ig.boshqa = a.map((x) => [x.id, x.username]); });
             }
-          } catch (e) { qoy((s) => { delete s.ig; }); throw e; }
+          } catch (e) { qoy((s) => { if (oldingi?.nom) s.ig = oldingi; else delete s.ig; }); throw e; }
+          qoy((s) => { s.igQosh = false; if (s.igSaqlangan) delete s.igSaqlangan[s.ig.nom]; });
           t.value = ""; xabar("@" + ol().ig.nom + " ulandi"); chiz();
         }), qollanma("ig")];
     },
@@ -199,7 +214,7 @@
       const g = ol().ig, izoh = maydon("", "Post matni va heshteglar (30 tagacha)", 4, 2200), [lenta, lentaL] = belgi("Lentada ham ko'rinsin", true), [ch, yangi] = chiziq();
       const akkTanlov = g.boshqa && g.boshqa.length > 1 ? tanlov(g.boshqa.map(([i, n]) => [i, "@" + n])) : null;
       if (akkTanlov) { akkTanlov.value = g.id; akkTanlov.onchange = () => qoy((s) => { s.ig.id = akkTanlov.value; s.ig.nom = (s.ig.boshqa.find((x) => x[0] === akkTanlov.value) || [])[1]; }); }
-      return [matn("Akkaunt: @" + g.nom + (g.tur === "fb" ? " (Facebook kaliti orqali)" : "")), akkTanlov, izoh, lentaL, ch,
+      return [IG.akkPanel(), matn("Akkaunt: @" + g.nom + (g.tur === "fb" ? " (Facebook kaliti orqali)" : "")), akkTanlov, izoh, lentaL, ch,
         ikkiBos("Instagram'ga joylash", "Joylaymi? Darrov hammaga ko'rinadi", async (b) => {
           if (!V) throw Error("Avval videoni tanlang");
           if ((izoh.value.match(/#[^\s#]+/g) || []).length > 30) throw Error("Heshteg 30 tadan oshmasin");
@@ -583,7 +598,7 @@
   function sozlama(k, nom, kim) {
     return E("details", { style: "margin-top:16px" }, E("summary", { textContent: "Sozlamalar", style: "font-weight:700;padding:8px 0" }),
       matn(nom + ": " + (kim || "ulangan") + ". Kalitlar faqat shu telefonda saqlanadi."),
-      ikkiBos(nom + " akkauntini uzish", "Rostdan uzilsinmi?", async () => { qoy((s) => { delete s[k]; }); xabar(nom + " uzildi"); chiz(); }, 1), qollanma(k));
+      ikkiBos(nom + " akkauntini uzish", "Rostdan uzilsinmi?", async () => { qoy((s) => { const kim = s[k]?.nom; delete s[k]; const z = k === "ig" && Object.keys(s.igSaqlangan || {})[0]; if (z) { s.ig = s.igSaqlangan[z]; delete s.igSaqlangan[z]; } if (kim && k === "ig") nom = "@" + kim; }); xabar(nom + " uzildi"); chiz(); }, 1), qollanma(k));
   }
   const QOLLANMA = {
     yt: ["Google Cloud: console.cloud.google.com ga telefon brauzerida «Kompyuter versiyasi» bilan kiring va yangi loyiha oching.",
@@ -598,7 +613,8 @@
       "«API setup with Instagram login» → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering: instagram_business_content_publish va izohlarga javob uchun instagram_business_manage_comments.",
       "Akkaunt yonidagi «Generate token»ni bosing, chiqqan uzun kalitni nusxalab, shu yerga qo'ying. Ilova ishlab chiqish rejimida qolsa ham o'z akkauntingizga joylash ishlaydi.",
       "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun 12 soatga vaqtinchalik havolaga (litterbox.catbox.moe) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
-      "Kuniga 50 tagacha post mumkin."],
+      "Kuniga 50 tagacha post mumkin (har bir akkauntga alohida).",
+      "Bir nechta akkaunt: hammasiga bitta Meta ilovasi yetadi. Har bir akkaunt Professional bo'lishi kerak. «Generate access tokens» qismida har biri uchun «Add account» bosib, o'sha akkauntga kirasiz. Agar akkaunt qo'shilmasa: ilovaning «App roles» → «Roles» → «Instagram Testers» qismiga akkaunt nomini qo'shing va taklifni Instagram'da qabul qiling (Sozlamalar → «Website permissions» → «Apps and websites» → «Tester invites»). Har birining kalitini ilovada «+ Yana Instagram akkaunt qo'shish» orqali qo'ying."],
     ef: ["YouTube kanalingiz telefon raqami bilan tasdiqlangan bo'lishi kerak: youtube.com/verify.",
       "YouTube Studio'da (studio.youtube.com, «Kompyuter versiyasi») «Create» → «Go live» ni bir marta bosib, jonli efirni yoqing. Birinchi marta yoqilganda YouTube 24 soat kutdiradi.",
       "«YouTube» bo'limida «Desktop app» kaliti bilan kirgan bo'lsangiz, ilova efirni o'zi ochadi. Shu usulda telefon efiridagi 50 obunachi sharti yo'q.",
