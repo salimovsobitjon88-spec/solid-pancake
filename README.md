@@ -9,8 +9,10 @@ Instagram kaliti va ulagich havolasini bu omborga yozmang: ombor ochiq.
 
 ## YouTube, Instagram, TikTok'ga ilovaning o'zidan yuklash
 Oyna: `app/src/main/assets/tarmoq.js`, telefon tomoni: `Tarmoq.java` (JS nomi `TarmoqDroid`). Claude ham, server ham kerak emas.
-- YouTube: Google "TV and Limited Input devices" kaliti, kod bilan kirish (google.com/device), resumable yuklash.
+- YouTube: Google "Desktop app" kaliti, brauzer orqali kirish (http://127.0.0.1:8723/google/, PKCE), 16 MB bo'laklab resumable yuklash, uzilsa davom etadi; izohlar (youtube.force-ssl).
 - Instagram: Meta dasturchi sahifasidagi kalit. `EAA…` (Facebook) kaliti: fayl to'g'ridan-to'g'ri rupload'ga. `IG…` kaliti: video 12 soatga litterbox.catbox.moe havolasiga qo'yiladi, Instagram o'sha yerdan oladi.
 - TikTok: Login Kit (Desktop), Redirect URI `http://127.0.0.1:8723/tiktok/`, qoralamaga (video.upload) yoki to'g'ridan-to'g'ri (video.publish).
 Kalitlar faqat telefonning o'zida (WebView localStorage) saqlanadi, bu omborga yozilmaydi.
 `multfilm-tarmoq` shoxi APK'si `multfilm-tarmoq-apk` shoxiga tushadi.
+- Izohlar: YouTube va Instagram javobsiz izohlari, AI javob yozadi, qo'lda yoki avtomatik rejimda (oyna ochiq turganda har 10 daqiqa) yuboriladi.
+- AI chat: bepul Gemini kaliti (modelni o'zi tanlaydi) yoki OpenAI-mos xizmat (Groq, OpenRouter, FreeLLMAPI).

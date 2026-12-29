@@ -1,13 +1,13 @@
 /* Multfilm 3D: videoni YouTube, Instagram va TikTok'ga ilovaning o'zidan yuklash.
    Claude ham, server ham kerak emas: kalitlar shu telefonda saqlanadi, so'rovlar Java tomonida (TarmoqDroid) bajariladi. */
 (() => {
-  const D = window.TarmoqDroid || null, K = "tarmoq_v1", PORT = 8723, QAYT = "http://127.0.0.1:" + PORT + "/tiktok/";
+  const D = window.TarmoqDroid || null, K = "tarmoq_v1", PORT = 8723, QAYT = "http://127.0.0.1:" + PORT + "/tiktok/", QAYT_G = "http://127.0.0.1:" + PORT + "/google/";
   const MB = 1024 * 1024;
   // ---- saqlash ----
   const ol = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } };
   const qoy = (f) => { const s = ol(); f(s); try { localStorage.setItem(K, JSON.stringify(s)); } catch {} return s; };
   // ---- kichik yordamchilar ----
-  const E = (t, p = {}, ...b) => { const e = Object.assign(document.createElement(t), p); e.append(...b.flat().filter((x) => x != null && x !== false)); return e; };
+  const E = (t, p = {}, ...b) => { const e = Object.assign(document.createElement(t), p); e.append(...b.flat(Infinity).filter((x) => x != null && x !== false)); return e; };
   const matn = (t, s = "") => E("p", { textContent: t, style: "margin:6px 0;line-height:1.45;color:var(--mut);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere;" + s });
   const bosh = (t) => E("div", { textContent: t, style: "font-weight:700;font-size:15px;margin:16px 0 4px" });
   const tug = (t, f, ikki) => { const b = E("button", { className: "big" + (ikki ? " alt" : ""), textContent: t, style: "width:100%;min-height:44px;margin-top:8px" }); b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await f(b); } catch (e) { xabar(e.message || String(e)); } b.disabled = false; }; return b; };
@@ -22,6 +22,7 @@
   const san = (n) => String(n || "").replace(/[^A-Za-z0-9._-]/g, "_");
   const forma = (o) => Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
   const tasodif = (n) => { const a = crypto.getRandomValues(new Uint8Array(n)); return Array.from(a, (b) => "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"[b % 66]).join(""); };
+  const b64url256 = async (t) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   const hex256 = async (t) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), (b) => b.toString(16).padStart(2, "0")).join("");
   async function nusxa(t, dedi) { try { await navigator.clipboard.writeText(t); } catch { const a = E("textarea", { value: t, style: "position:fixed;opacity:0" }); document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); } xabar(dedi || "Nusxalandi"); }
 
@@ -71,39 +72,31 @@
     },
     ulanmagan() {
       const y = ol().yt || {}, cid = maydon(y.cid, "Client ID (…apps.googleusercontent.com)"), sec = maydon(y.sec, "Client secret");
-      return [matn("YouTube kanalingizni bir marta ulaysiz. Google Cloud'da «TV and Limited Input devices» turidagi kalit oling (qo'llanma pastda)."),
-        cid, sec, tug("YouTube'ga ulash", async () => {
+      const qolda = maydon("", "Brauzer ilovaga qaytmasa: manzil satridagi to'liq havolani shu yerga qo'ying", 2, 2000);
+      return [matn("YouTube kanalingizni bir marta ulaysiz. Google Cloud'da «Desktop app» turidagi kalit oling (qo'llanma pastda). Bu kalit bilan video yuklash ham, izohlarga javob ham ishlaydi."),
+        cid, sec, tug("YouTube'ga kirish", async () => {
           const c = cid.value.trim(), s = sec.value.trim(); if (!c.endsWith(".apps.googleusercontent.com") || !s) throw Error("Client ID va Client secret'ni to'liq nusxalang");
-          qoy((x) => { x.yt = { cid: c, sec: s }; });
-          const r = await so("POST", "https://oauth2.googleapis.com/device/code", { h: { "Content-Type": "application/x-www-form-urlencoded" }, tana: forma({ client_id: c, scope: "https://www.googleapis.com/auth/youtube" }) });
-          if (r.s !== 200) throw Error(xatoMatni(r, "Google") + (r.j?.error === "invalid_client" ? ". Kalit turi «TV and Limited Input devices» bo'lishi kerak" : ""));
-          YT.kod(r.j);
-        }), qollanma("yt")];
+          const ver = tasodif(64), hol = tasodif(24);
+          qoy((x) => { x.yt = { cid: c, sec: s, ver, hol }; });
+          if (!D.tingla(PORT)) throw Error("Telefonda " + PORT + "-port band. Ilovani qayta ochib ko'ring");
+          D.brauzer("https://accounts.google.com/o/oauth2/v2/auth?" + forma({ client_id: c, redirect_uri: QAYT_G, response_type: "code", scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl", access_type: "offline", prompt: "consent", state: hol, code_challenge: await b64url256(ver), code_challenge_method: "S256" }));
+          xabar("Brauzerda YouTube kanalingiz bor Google akkauntini tanlab, ruxsat bering. «Google bu ilovani tekshirmagan» desa, «Advanced» → «Go to …» ni bosing. Keyin shu ilovaga qayting");
+        }), qolda, tug("Havolani tekshirish", () => YT.qaytdi(qolda.value.trim()), 1), qollanma("yt")];
     },
-    kod(d) {
-      const u = d.verification_url || d.verification_uri;
-      bolim(matn("1) «Sahifani ochish»ni bosing. 2) Shu kodni kiriting va YouTube kanalingiz bor Google akkauntini tanlang. 3) «Ruxsat berish»ni bosing. Ilova o'zi ulanadi."),
-        E("div", { textContent: d.user_code, style: "font:700 30px monospace;letter-spacing:4px;text-align:center;margin:14px 0;user-select:text;-webkit-user-select:text" }),
-        tug("Kodni nusxalash", () => nusxa(d.user_code)), tug("Sahifani ochish", () => D.brauzer(u)), tug("Bekor qilish", () => { kutYT = 0; chiz(); }, 1));
-      const meniki = kutYT = Date.now(); let oraliq = (d.interval || 5) * 1000; const tugash = Date.now() + (d.expires_in || 1800) * 1000;
-      (async () => {
-        while (kutYT === meniki && Date.now() < tugash) {
-          await kut(oraliq); if (kutYT !== meniki) return;
-          const y = ol().yt; let r;
-          try { r = await so("POST", "https://oauth2.googleapis.com/token", { h: { "Content-Type": "application/x-www-form-urlencoded" }, tana: forma({ client_id: y.cid, client_secret: y.sec, device_code: d.device_code, grant_type: "urn:ietf:params:oauth:grant-type:device_code" }) }); } catch { continue; }
-          const e = r.j?.error;
-          if (e === "authorization_pending") continue;
-          if (e === "slow_down") { oraliq += 5000; continue; }
-          if (r.s === 200 && r.j.access_token) {
-            qoy((s) => { Object.assign(s.yt, { at: r.j.access_token, rt: r.j.refresh_token, exp: Date.now() + r.j.expires_in * 1000 }); });
-            if (!r.j.refresh_token) { kutYT = 0; xabar("Google uzoq muddatli ruxsat bermadi. Qayta ulab ko'ring"); return chiz(); }
-            try { const k = await so("GET", "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { h: { Authorization: "Bearer " + r.j.access_token } }); const it = k.j?.items?.[0]; qoy((s) => { s.yt.kanal = it ? it.snippet.title : "(kanal topilmadi)"; }); if (!it) xabar("Bu Google akkauntida YouTube kanal yo'q. Avval YouTube ilovasida kanal oching"); } catch {}
-            kutYT = 0; if (!xab.textContent) xabar("YouTube ulandi"); return chiz();
-          }
-          kutYT = 0; xabar(e === "access_denied" ? "Ruxsat berilmadi" : xatoMatni(r, "Google")); return chiz();
-        }
-        if (kutYT === meniki) { kutYT = 0; xabar("Kod muddati tugadi, qayta urinib ko'ring"); chiz(); }
-      })();
+    async qaytdi(havola) {
+      let u; try { u = new URL(havola); } catch { return xabar("Havola noto'g'ri"); }
+      D.toxta(); const y = ol().yt || {}, q = u.searchParams;
+      if (q.get("error")) return xabar(q.get("error") === "access_denied" ? "Ruxsat berilmadi" : "Google: " + q.get("error"));
+      if (!q.get("code")) return xabar("Havolada kod yo'q");
+      if (q.get("state") !== y.hol) return xabar("Havola bu so'rovga tegishli emas. «YouTube'ga kirish»ni qaytadan bosing");
+      try {
+        const r = await so("POST", "https://oauth2.googleapis.com/token", { h: { "Content-Type": "application/x-www-form-urlencoded" }, tana: forma({ client_id: y.cid, client_secret: y.sec, code: q.get("code"), redirect_uri: QAYT_G, grant_type: "authorization_code", code_verifier: y.ver }) });
+        if (!r.j?.access_token) throw Error(xatoMatni(r, "Google") + (r.j?.error === "invalid_client" ? ". Kalit turi «Desktop app» bo'lishi kerak" : ""));
+        if (!r.j.refresh_token) throw Error("Google uzoq muddatli ruxsat bermadi. Qayta kirib ko'ring");
+        qoy((s) => { Object.assign(s.yt, { at: r.j.access_token, rt: r.j.refresh_token, exp: Date.now() + r.j.expires_in * 1000 }); delete s.yt.ver; delete s.yt.hol; });
+        try { const k = await so("GET", "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { h: { Authorization: "Bearer " + r.j.access_token } }); const it = k.j?.items?.[0]; qoy((s) => { s.yt.kanal = it ? it.snippet.title : "(kanal topilmadi)"; s.yt.kid = it?.id; }); if (!it) xabar("Bu Google akkauntida YouTube kanal yo'q. Avval YouTube ilovasida kanal oching"); } catch {}
+        if (!xab.textContent || xab.hidden) xabar("YouTube ulandi"); tab = "yt"; chiz();
+      } catch (e) { xabar(e.message); }
     },
     asosiy() {
       const y = ol().yt, nomi = maydon((V?.nom || "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "), "Sarlavha (100 belgigacha)", 1, 100), tavsif = maydon("", "Tavsif", 4, 5000), teg = maydon("", "Teglar, vergul bilan: multfilm, 3d, uzbek", 1, 400);
@@ -153,7 +146,6 @@
         sozlama("yt", "YouTube", y.kanal)];
     },
   };
-  let kutYT = 0;
 
   // ================= Instagram =================
   const IG = {
@@ -361,6 +353,168 @@
     },
   };
 
+  // ================= AI (bepul Gemini kaliti yoki OpenAI-mos xizmat) =================
+  const AI = {
+    bor: () => !!ol().ai?.kalit,
+    async model() {
+      const a = ol().ai; if (a.model) return a.model;
+      let tanlangan = "gemini-flash-latest";
+      try {
+        const r = await so("GET", "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { h: { "x-goog-api-key": a.kalit } });
+        const v = (r.j?.models || []).filter((m) => (m.supportedGenerationMethods || []).includes("generateContent")).map((m) => m.name.replace(/^models\//, ""))
+          .filter((n) => /^gemini-[\d.]+-flash/.test(n) && !/lite|image|tts|live|audio|thinking|exp/.test(n));
+        const son = (n) => parseFloat((/gemini-([\d.]+)/.exec(n) || [0, 0])[1]);
+        v.sort((x, y) => son(y) - son(x) || /preview/.test(x) - /preview/.test(y) || x.length - y.length);
+        if (v[0]) tanlangan = v[0];
+      } catch {}
+      qoy((s) => { s.ai.model = tanlangan; }); return tanlangan;
+    },
+    // xabarlar: [[rol, matn]], rol "user" yoki "model"
+    async yoz(tizim, xabarlar) {
+      const a = ol().ai; if (!a?.kalit) throw Error("Avval «AI» bo'limida bepul kalitni kiriting");
+      if (a.tur === "oai") {
+        const r = await so("POST", a.url.replace(/\/+$/, "") + "/chat/completions", { h: { Authorization: "Bearer " + a.kalit, "Content-Type": "application/json" }, tana: JSON.stringify({ model: a.model, messages: [{ role: "system", content: tizim }, ...xabarlar.map(([q, t]) => ({ role: q === "model" ? "assistant" : "user", content: t }))] }) });
+        const t = r.j?.choices?.[0]?.message?.content; if (!t) throw Error(xatoMatni(r, "AI")); return t.trim();
+      }
+      const m = await AI.model();
+      const r = await so("POST", "https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", { h: { "x-goog-api-key": a.kalit, "Content-Type": "application/json" }, tana: JSON.stringify({ system_instruction: { parts: [{ text: tizim }] }, contents: xabarlar.map(([q, t]) => ({ role: q, parts: [{ text: t }] })) }) });
+      if (r.s === 404) qoy((s) => { delete s.ai.model; });
+      if (r.s === 429) throw Error("Bepul AI limiti tugadi, birozdan keyin (yoki ertaga) urinib ko'ring");
+      const t = (r.j?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim();
+      if (!t) throw Error(r.j?.error ? xatoMatni(r, "Gemini") + (/location/i.test(r.b) ? ". Bu mamlakatda Gemini API ishlamayapti: «Boshqa xizmat»ni tanlang" : "") : "AI javob bermadi"); return t;
+    },
+    sozlash() {
+      const a = ol().ai || {}, tur = tanlov([["gemini", "Google Gemini (bepul kalit)"], ["oai", "Boshqa xizmat (OpenAI-mos: Groq, OpenRouter, FreeLLMAPI)"]]); tur.value = a.tur || "gemini";
+      const kalit = maydon("", "API kaliti", 1, 300), url = maydon(a.url || "https://api.groq.com/openai/v1", "Manzil (…/v1)", 1, 300), model = maydon(a.tur === "oai" ? a.model : "", "Model nomi (masalan llama-3.3-70b-versatile)", 1, 120);
+      const qosh = E("div", {}, url, model); const kor = () => { qosh.hidden = tur.value !== "oai"; }; tur.onchange = kor; kor();
+      return [matn("AI izohlarga javob yozadi va ilova ichidagi chatda savollaringizga javob beradi. Claude'ning bepul tarifiga ilova ulana olmaydi, shuning uchun bepul Gemini kaliti ishlatiladi."), tur, kalit, qosh,
+        tug("Kalitni saqlash va sinash", async () => {
+          const k = kalit.value.trim(); if (k.length < 20 || /\s/.test(k)) throw Error("Kalit to'liq nusxalanmagan");
+          const eski = ol().ai; qoy((s) => { s.ai = { ...(eski || {}), tur: tur.value, kalit: k, ...(tur.value === "oai" ? { url: url.value.trim(), model: model.value.trim() } : { model: "" }) }; });
+          try { const t = await AI.yoz("Bitta so'z bilan javob ber.", [["user", "Salom deb yoz"]]); xabar("AI ishlayapti (" + (ol().ai.model || "") + "): " + t.slice(0, 60)); kalit.value = ""; chiz(); }
+          catch (e) { qoy((s) => { if (eski) s.ai = eski; else delete s.ai; }); throw e; }
+        }), qollanma("ai")];
+    },
+    chat() {
+      const a = ol().ai, tarixi = a.chat || [];
+      const quti = E("div", { style: "display:flex;flex-direction:column;gap:6px;margin:8px 0" }, tarixi.length ? tarixi.map(([q, t]) => E("div", { textContent: t, style: "padding:8px 10px;border-radius:10px;max-width:88%;white-space:pre-wrap;line-height:1.45;user-select:text;-webkit-user-select:text;" + (q === "user" ? "align-self:flex-end;background:var(--sel);color:#fff" : "align-self:flex-start;background:var(--box)") })) : [matn("Savolingizni yozing: Multfilm 3D'ni ishlatish, ssenariy, video g'oyasi, sarlavha, heshteg va boshqalar.")]);
+      const savol = maydon("", "Savol yozing...", 3, 4000);
+      return [quti, savol,
+        tug("Yuborish", async (b) => {
+          const t = savol.value.trim(); if (!t) return; b.textContent = "AI yozmoqda...";
+          const h = [...(ol().ai.chat || []), ["user", t]];
+          try { const j = await AI.yoz(AI.tizimChat(), h.slice(-20)); qoy((s) => { s.ai.chat = [...h, ["model", j]].slice(-40); }); savol.value = ""; chiz(); }
+          finally { b.textContent = "Yuborish"; }
+        }),
+        tarixi.length ? ikkiBos("Chatni tozalash", "Rostdan tozalansinmi?", async () => { qoy((s) => { s.ai.chat = []; }); chiz(); }, 1) : null,
+        E("details", { style: "margin-top:16px" }, E("summary", { textContent: "AI sozlamalari", style: "font-weight:700;padding:8px 0" }),
+          matn("Xizmat: " + (a.tur === "oai" ? a.url : "Google Gemini") + (a.model ? ", model " + a.model : "")),
+          (() => { const k = maydon(a.kanal || "", "Kanalingiz haqida (AI izohlarga javobda shuni hisobga oladi): masalan, o'zbek tilidagi 3D multfilmlar, Panda seriali, har kuni yangi qism", 3, 1000); return [k, tug("Saqlash", () => { qoy((s) => { s.ai.kanal = k.value.trim(); }); xabar("Saqlandi"); }, 1)]; })(),
+          ikkiBos("AI kalitini o'chirish", "Rostdan o'chsinmi?", async () => { qoy((s) => { delete s.ai; }); chiz(); }, 1),
+          matn("Savollar va izohlar matni javob yozish uchun tanlangan AI xizmatiga yuboriladi. Bepul tarifda Google bu matnlardan o'z xizmatini yaxshilashda foydalanishi mumkin.", "font-size:12px")),
+      ];
+    },
+    tizimChat: () => "Sen Multfilm 3D ilovasidagi yordamchisan. Foydalanuvchi kompyutersiz, faqat telefonda 3D multfilm yaratadi va YouTube, Instagram, TikTok'ga joylaydi. O'zbek tilida, qisqa va aniq javob ber. Bilmasang, bilmasligingni ayt." + (ol().ai?.kanal ? " Kanal haqida: " + ol().ai.kanal : ""),
+    tizimIzoh: () => "Sen video kanal egasi nomidan izohlarga javob yozasan. Izoh qaysi tilda yozilgan bo'lsa, o'sha tilda javob ber. 1-2 qisqa, samimiy gap. Havola, telefon raqam, narx va bajarib bo'lmaydigan va'da yozma. Izoh spam, reklama, haqorat yoki javobga arzimaydigan bo'lsa, faqat O'TKAZ deb yoz. Faqat javob matnini yoz." + (ol().ai?.kanal ? " Kanal haqida: " + ol().ai.kanal : ""),
+  };
+
+  // ================= Izohlar: YouTube va Instagram =================
+  const IZ = {
+    royxat: [], taymer: 0, holat: "",
+    belgila: (k, id) => qoy((s) => { s.izoh = s.izoh || {}; s.izoh[k] = [id, ...(s.izoh[k] || [])].slice(0, 2000); }),
+    korilgan: (id) => { const z = ol().izoh || {}; return (z.javob || []).includes(id) || (z.otkaz || []).includes(id); },
+    async yuklaYT() {
+      const y = ol().yt; if (!y?.rt) return [];
+      const at = await YT.token(), h = { Authorization: "Bearer " + at };
+      if (!y.kid) { const k = await so("GET", "https://www.googleapis.com/youtube/v3/channels?part=id&mine=true", { h }); const id = k.j?.items?.[0]?.id; if (!id) throw Error("YouTube kanal topilmadi"); qoy((s) => { s.yt.kid = id; }); }
+      const kid = ol().yt.kid;
+      const r = await so("GET", "https://www.googleapis.com/youtube/v3/commentThreads?" + forma({ part: "snippet,replies", allThreadsRelatedToChannelId: kid, maxResults: 50, order: "time", textFormat: "plainText" }), { h });
+      if (r.s === 403 && /insufficient|scope/i.test(r.b)) throw Error("YouTube izohlariga ruxsat yo'q: YouTube sozlamalarida uzib, «Desktop app» kaliti bilan qayta kiring");
+      if (r.s !== 200) throw Error(xatoMatni(r, "YouTube izohlar"));
+      const v = (r.j.items || []).filter((t) => { const c = t.snippet.topLevelComment.snippet; return c.authorChannelId?.value !== kid && !(t.replies?.comments || []).some((x) => x.snippet.authorChannelId?.value === kid) && !IZ.korilgan("yt:" + t.id); });
+      const ids = [...new Set(v.map((t) => t.snippet.videoId))].slice(0, 50), nomlar = {};
+      if (ids.length) try { const q = await so("GET", "https://www.googleapis.com/youtube/v3/videos?" + forma({ part: "snippet", id: ids.join(",") }), { h }); (q.j?.items || []).forEach((x) => { nomlar[x.id] = x.snippet.title; }); } catch {}
+      return v.map((t) => { const c = t.snippet.topLevelComment.snippet; return { k: "yt:" + t.id, p: "YouTube", id: t.id, kim: c.authorDisplayName, matn: c.textOriginal || c.textDisplay, video: nomlar[t.snippet.videoId] || "", vaqt: c.publishedAt }; });
+    },
+    async yuklaIG() {
+      const g = ol().ig; if (!g?.tok) return [];
+      const m = await IG.api("GET", g.id + "/media", { fields: "id,caption,comments_count", limit: 15 }).catch((e) => { throw e; });
+      const nat = [];
+      for (const md of (m.data || []).filter((x) => x.comments_count > 0)) {
+        let c; try { c = await IG.api("GET", md.id + "/comments", { fields: "id,text,username,timestamp,replies{username}", limit: 50 }); }
+        catch (e) { throw Error(/permission|scope|#10|#200/i.test(e.message) ? "Instagram izohlariga ruxsat yo'q: kalitni instagram_business_manage_comments ruxsati bilan qayta oling va saqlang" : e.message); }
+        for (const x of c.data || []) {
+          if (x.username === g.nom || (x.replies?.data || []).some((r) => r.username === g.nom) || IZ.korilgan("ig:" + x.id)) continue;
+          nat.push({ k: "ig:" + x.id, p: "Instagram", id: x.id, kim: "@" + (x.username || "?"), matn: x.text || "", video: (md.caption || "").slice(0, 80), vaqt: x.timestamp });
+        }
+      }
+      return nat;
+    },
+    async yukla() {
+      const xatolar = [], nat = [];
+      for (const [f, n] of [[IZ.yuklaYT, "YouTube"], [IZ.yuklaIG, "Instagram"]]) { try { nat.push(...await f()); } catch (e) { xatolar.push(n + ": " + e.message); } }
+      nat.sort((a, b) => String(b.vaqt).localeCompare(String(a.vaqt)));
+      IZ.royxat = nat.slice(0, 40).map((x) => ({ ...x, javob: (IZ.royxat.find((o) => o.k === x.k) || {}).javob || "" }));
+      return xatolar;
+    },
+    async yozJavob(x) { const t = await AI.yoz(AI.tizimIzoh(), [["user", (x.video ? "Video: " + x.video + "\n" : "") + "Izoh muallifi: " + x.kim + "\nIzoh: " + x.matn]]); return t.replace(/^["«]|["»]$/g, "").trim(); },
+    async yubor(x, matn) {
+      matn = matn.trim(); if (!matn) throw Error("Javob bo'sh");
+      if (x.p === "YouTube") {
+        const at = await YT.token();
+        const r = await so("POST", "https://www.googleapis.com/youtube/v3/comments?part=snippet", { h: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, tana: JSON.stringify({ snippet: { parentId: x.id, textOriginal: matn } }) });
+        if (r.s !== 200) throw Error(xatoMatni(r, "YouTube"));
+      } else await IG.api("POST", x.id + "/replies", { message: matn });
+      IZ.belgila("javob", x.k); IZ.royxat = IZ.royxat.filter((o) => o.k !== x.k);
+      qoy((s) => { s.izohTarix = [[Date.now(), x.p, x.kim, matn], ...(s.izohTarix || [])].slice(0, 30); });
+    },
+    // Avtomatik rejim: oyna ochiq turganda har 10 daqiqada yangi izohlarga javob yozib yuboradi
+    async aylanish() {
+      if (!ol().izohAvto || !oyna) return IZ.toxtat();
+      let yuborildi = 0, xato = "";
+      try {
+        if (window.Droid && Droid.awake) Droid.awake(true);
+        const x = await IZ.yukla(); if (x.length) xato = x.join(". ");
+        for (const z of IZ.royxat.slice(0, 10)) {
+          if (!ol().izohAvto) break;
+          try { const j = await IZ.yozJavob(z); if (/^O.?TKAZ\.?$/i.test(j)) { IZ.belgila("otkaz", z.k); IZ.royxat = IZ.royxat.filter((o) => o.k !== z.k); continue; } await IZ.yubor(z, j.slice(0, 1000)); yuborildi++; await kut(4000); }
+          catch (e) { xato = e.message; if (/limit/i.test(e.message)) break; }
+        }
+        IZ.holat = new Date().toLocaleTimeString("ru").slice(0, 5) + " tekshirildi, " + yuborildi + " ta javob yuborildi. " + xato;
+      } catch (e) { IZ.holat = e.message; }
+      if (tab === "iz") chiz();
+      clearTimeout(IZ.taymer); IZ.taymer = setTimeout(IZ.aylanish, 10 * 60 * 1000);
+    },
+    toxtat() { clearTimeout(IZ.taymer); IZ.taymer = 0; if (window.Droid && Droid.awake && !ishlayapti) Droid.awake(false); },
+    panel() {
+      const s = ol(), ytOk = !!s.yt?.rt, igOk = !!s.ig?.tok;
+      if (!ytOk && !igOk) return [matn("Avval YouTube yoki Instagram akkauntini ulang. Izohlarga javob uchun ikkalasi ham kerak emas, bittasi yetadi.")];
+      if (!AI.bor()) return [matn("AI javob yozishi uchun «AI» bo'limida bepul kalitni kiriting. Kalitsiz ham izohlarni ko'rib, javobni o'zingiz yozib yuborishingiz mumkin.")].concat(IZ.ro());
+      return IZ.ro();
+    },
+    ro() {
+      const [avto, avtoL] = belgi("Avtomatik rejim: oyna ochiq turganda har 10 daqiqada yangi izohlarga AI o'zi javob yozib yuboradi", !!ol().izohAvto);
+      avto.disabled = !AI.bor();
+      avto.onchange = () => { qoy((s) => { s.izohAvto = avto.checked; }); if (avto.checked) { IZ.holat = "Tekshirilmoqda..."; IZ.aylanish(); } else { IZ.holat = ""; IZ.toxtat(); } chiz(); };
+      const qatorlar = IZ.royxat.map((x) => {
+        const t = maydon(x.javob, "Javob", 2, 1000); t.oninput = () => { x.javob = t.value; };
+        return E("div", { style: "border-top:1px solid var(--fld);margin-top:12px;padding-top:8px" },
+          E("div", { style: "font-weight:700" }, x.p + " · " + x.kim), x.video ? matn(x.video, "font-size:12px") : null, matn(x.matn, "color:var(--tx)"), t,
+          E("div", { style: "display:flex;gap:6px" },
+            AI.bor() ? tug("AI yozsin", async (b) => { b.textContent = "Yozmoqda..."; try { const j = await IZ.yozJavob(x); x.javob = /^O.?TKAZ\.?$/i.test(j) ? "" : j; t.value = x.javob; if (!x.javob) xabar("AI bu izohga javob kerak emas deb hisobladi"); } finally { b.textContent = "AI yozsin"; } }, 1) : null,
+            ikkiBos("Yuborish", "Yuboraymi?", async () => { await IZ.yubor(x, t.value); xabar("Javob yuborildi"); chiz(); }),
+            tug("O'tkazish", () => { IZ.belgila("otkaz", x.k); IZ.royxat = IZ.royxat.filter((o) => o.k !== x.k); chiz(); }, 1)));
+      });
+      const tarixi = (ol().izohTarix || []).slice(0, 5);
+      return [avtoL, IZ.holat ? matn(IZ.holat, "font-size:12px") : null,
+        tug(IZ.royxat.length ? "Yangilash" : "Javobsiz izohlarni ko'rish", async (b) => { b.textContent = "Yuklanmoqda..."; const x = await IZ.yukla(); xabar(x.length ? x.join(". ") : IZ.royxat.length ? IZ.royxat.length + " ta javobsiz izoh" : "Javobsiz izoh yo'q"); chiz(); }),
+        IZ.royxat.length && AI.bor() ? tug("Hammasiga AI javob yozsin (yubormaydi)", async (b) => { for (const [i, x] of IZ.royxat.entries()) { b.textContent = "Yozmoqda " + (i + 1) + "/" + IZ.royxat.length; if (x.javob) continue; try { const j = await IZ.yozJavob(x); x.javob = /^O.?TKAZ\.?$/i.test(j) ? "" : j; } catch (e) { xabar(e.message); break; } } chiz(); }, 1) : null,
+        qatorlar,
+        tarixi.length ? [bosh("Oxirgi javoblar"), tarixi.map(([v, p, k, m]) => matn(new Date(v).toLocaleString("ru").slice(0, 17) + " · " + p + " · " + k + ": " + m))] : null,
+        matn("Avtomatik javoblar sizning nomingizdan ommaga chiqadi. Juda ko'p bir xil javob YouTube va Instagram'da spam deb hisoblanishi mumkin.", "font-size:12px")];
+    },
+  };
+
   // ---- umumiy qismlar ----
   async function ish(b, f) { if (ishlayapti) throw Error("Boshqa yuklash tugashini kuting"); ishlayapti = true; if (oyna) oyna.lock = true; try { window.Droid && Droid.awake && Droid.awake(true); await f(); } finally { ishlayapti = false; if (oyna) oyna.lock = false; window.Droid && Droid.awake && Droid.awake(false); } }
   function tarix(p, t) { qoy((s) => { s.tarix = [[Date.now(), p, V?.nom || "", t], ...(s.tarix || [])].slice(0, 15); }); }
@@ -373,16 +527,20 @@
     yt: ["Google Cloud: console.cloud.google.com ga telefon brauzerida «Kompyuter versiyasi» bilan kiring va yangi loyiha oching.",
       "«APIs & Services» → «Library» → «YouTube Data API v3» → «Enable».",
       "«OAuth consent screen» (Google Auth Platform): «External», ilova nomi va emailingizni yozing. «Audience» bo'limida «Publish app» qiling (shunda ruxsat 7 kunda tugamaydi). «Testing»da qolsa, o'zingizni «Test users»ga qo'shing.",
-      "«Clients» (Credentials) → «Create client» → turi «TVs and Limited Input devices». Client ID va Client secret'ni nusxalab, shu yerga qo'ying.",
-      "«YouTube'ga ulash»ni bosing, chiqqan kodni google.com/device sahifasiga kiriting. «Google bu ilovani tekshirmagan» desa, «Advanced» → «Go to …» ni bosing: bu sizning o'z ilovangiz.",
+      "«Clients» (Credentials) → «Create client» → turi «Desktop app». Client ID va Client secret'ni nusxalab, shu yerga qo'ying.",
+      "«YouTube'ga kirish»ni bosing: brauzer ochiladi, kanalingiz bor Google akkauntini tanlab ruxsat bering. «Google bu ilovani tekshirmagan» desa, «Advanced» → «Go to …» ni bosing: bu sizning o'z ilovangiz. Keyin ilovaga qayting.",
       "15 daqiqadan uzun video uchun kanalni telefon raqami bilan tasdiqlang: youtube.com/verify (bir marta). Shundan keyin 12 soatgacha video yuklash mumkin.",
       "Kuniga 100 tagacha video yuklash mumkin, pul olinmaydi."],
     ig: ["Instagram'da: Sozlamalar → «Akkaunt turi va vositalar» → «Professional akkauntga o'tish» (Creator yoki Business). Bepul.",
       "developers.facebook.com ga kiring (Facebook akkaunt kerak), «Create app» → «Manage messaging & content on Instagram» (Instagram API) ni tanlang.",
-      "«API setup with Instagram login» → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering (instagram_business_content_publish).",
+      "«API setup with Instagram login» → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering: instagram_business_content_publish va izohlarga javob uchun instagram_business_manage_comments.",
       "Akkaunt yonidagi «Generate token»ni bosing, chiqqan uzun kalitni nusxalab, shu yerga qo'ying. Ilova ishlab chiqish rejimida qolsa ham o'z akkauntingizga joylash ishlaydi.",
       "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun 12 soatga vaqtinchalik havolaga (litterbox.catbox.moe) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
       "Kuniga 50 tagacha post mumkin."],
+    ai: ["Google Gemini: aistudio.google.com/apikey sahifasini oching va Google akkauntingiz bilan kiring.",
+      "«Create API key» ni bosing, chiqqan kalitni (AIza… bilan boshlanadi) nusxalab, shu yerga qo'ying. Karta so'ramaydi, bepul.",
+      "Bepul tarifda kunlik va daqiqalik limit bor: oddiy kanal izohlari va chat uchun odatda yetadi. Limit tugasa, ilova aytadi va keyinroq yana ishlaydi.",
+      "Gemini ishlamasa, «Boshqa xizmat»ni tanlang: masalan console.groq.com da bepul kalit olib, manzil https://api.groq.com/openai/v1 va model nomini yozasiz."],
     tt: ["developers.tiktok.com ga TikTok akkauntingiz bilan kiring, «Manage apps» → «Connect an app».",
       "Ilovaga «Login Kit» va «Content Posting API» mahsulotlarini qo'shing. Login Kit'da platforma «Desktop», Redirect URI: " + QAYT,
       "Content Posting API'da «Upload» (video.upload) yoqing. To'g'ridan-to'g'ri joylash uchun «Direct Post» (video.publish) ni ham yoqing.",
@@ -391,23 +549,27 @@
       "Har bir yuklashdan oldin ilova sizni TikTok'ga qayta yo'naltirmaydi: ruxsat 1 yil amal qiladi."],
   };
   function qollanma(k) { return E("details", { style: "margin-top:12px" }, E("summary", { textContent: "Kalitni qanday olaman?", style: "font-weight:600;padding:6px 0" }), E("ol", { style: "padding-left:20px;margin:4px 0" }, QOLLANMA[k].map((t) => E("li", { textContent: t, style: "margin:6px 0;line-height:1.45;color:var(--mut);user-select:text;-webkit-user-select:text" })))); }
-  function bolim(...b) { ich.replaceChildren(...b.flat().filter(Boolean)); }
+  function bolim(...b) { ich.replaceChildren(...b.flat(Infinity).filter(Boolean)); }
   function chiz() {
     if (!oyna) return; const s = ol();
     const videoQismi = [bosh("Video"), V ? matn(V.nom + ", " + mb(V.hajm)) : matn("Video tanlanmagan."), tug(V ? "Boshqa video tanlash" : "Galereyadan video tanlash", () => D.tanla(), V ? 1 : 0)];
-    const tablar = E("div", { style: "display:flex;gap:6px;margin-top:14px" }, [["yt", "YouTube"], ["ig", "Instagram"], ["tt", "TikTok"]].map(([k, t]) => {
-      const b = E("button", { textContent: t + (s[k]?.rt || s[k]?.tok ? " ✓" : ""), className: "big" + (tab === k ? "" : " alt"), style: "flex:1;min-height:40px" });
-      b.onclick = () => { tab = k; qoy((x) => { x.tab = k; }); kutYT = 0; chiz(); }; return b;
+    const tablar = E("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-top:14px" }, [["yt", "YouTube"], ["ig", "Instagram"], ["tt", "TikTok"], ["iz", "Izohlar"], ["ai", "AI chat"]].map(([k, t]) => {
+      const b = E("button", { textContent: t + (s[k]?.rt || s[k]?.tok || s[k]?.kalit ? " ✓" : ""), className: "big" + (tab === k ? "" : " alt"), style: "flex:1 1 30%;min-height:40px" });
+      b.onclick = () => { tab = k; qoy((x) => { x.tab = k; }); chiz(); }; return b;
     }));
-    const P = { yt: YT, ig: IG, tt: TT }[tab], ulangan = tab === "ig" ? !!s.ig?.tok : !!s[tab]?.rt;
-    let panel; try { panel = ulangan ? P.asosiy() : P.ulanmagan(); } catch (e) { panel = [matn(e.message)]; }
-    const t = (s.tarix || []).slice(0, 5);
-    bolim(videoQismi, tablar, panel, t.length ? [bosh("Oxirgi yuklashlar"), t.map(([v, p, n, x]) => matn(new Date(v).toLocaleString("ru") + " · " + p + " · " + n + " · " + x))] : null);
+    let panel;
+    try {
+      if (tab === "iz") panel = IZ.panel();
+      else if (tab === "ai") panel = AI.bor() ? AI.chat() : AI.sozlash();
+      else { const P = { yt: YT, ig: IG, tt: TT }[tab] || YT, ulangan = tab === "ig" ? !!s.ig?.tok : !!s[tab]?.rt; panel = ulangan ? P.asosiy() : P.ulanmagan(); }
+    } catch (e) { panel = [matn(e.message)]; }
+    const t = (s.tarix || []).slice(0, 5), yuklashTab = ["yt", "ig", "tt"].includes(tab);
+    bolim(yuklashTab ? videoQismi : null, tablar, panel, yuklashTab && t.length ? [bosh("Oxirgi yuklashlar"), t.map(([v, p, n, x]) => matn(new Date(v).toLocaleString("ru") + " · " + p + " · " + n + " · " + x))] : null);
   }
-  function yop() { if (ishlayapti) return xabar("Yuklash tugashini kuting"); kutYT = 0; oyna && oyna.remove(); oyna = null; }
+  function yop() { if (ishlayapti) return xabar("Yuklash tugashini kuting"); IZ.toxtat(); oyna && oyna.remove(); oyna = null; }
 
   window.Tarmoq = {
-    _j, _jarayon, _tanlandi, _qaytdi: (u) => TT.qaytdi(u), _xabar: (t) => xabar(t),
+    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t),
     async och(blob, nom) {
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }
       if (oyna) oyna.remove();
