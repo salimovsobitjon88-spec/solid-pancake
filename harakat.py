@@ -43,7 +43,7 @@ def ravon(W, x, z, dt, sek, fps, tezlik, S=8, ov=(.8, 1.5)):   # yurishni davriy
     N = int(sek * fps) + 1; u = np.arange(N) / fps * tezlik; nh = lambda k: 6 if k[:5] in ('thigh', 'calf_', 'foot_', 'ball_') else 3 if k[:5] in ('upper', 'lower', 'hand_') else 2; mos = lambda Y, v, H=S: A(v, T)[:, :1 + 2 * H] @ np.linalg.lstsq(A(t, T), Y, rcond=1e-3)[0][:1 + 2 * H]; R1 = {k: om[k] * Ro.from_rotvec(mos(rv[k], u, nh(k))) for k in W}; R2 = {k: om[k] * Ro.from_rotvec(mos(rv[k], u + T / 2, nh(k))) for k in W}; Y = {}
     for k in W: a = R1[k]; b = Ro.from_matrix(M @ R2[juft(k)].as_matrix() @ M); Y[k] = (a * Ro.from_rotvec((a.inv() * b).as_rotvec() * .5)).as_matrix()
     to = lambda y, q: (mos(y[:, None], u, 2)[:, 0] + q * mos(y[:, None], u + T / 2, 2)[:, 0]) / 2; pt = np.polyfit(t, x, 1); print('davr', round(float(T), 2), 's; qoldiq', round(math.degrees(xat(T) ** .5), 1), 'gradus'); return Y, to(x - np.polyval(pt, t), -1), to(z, 1), N
-def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=1, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1., simm=False, bosh_tinch=.2, tizza=0., qol=None, nigoh=None, bosh_qism=.35, engash=None, silliq=None):
+def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1., fps=24, qol_yaqin=0., qadam=1, togri=True, bosh_kotar=0., oxirga=False, umumiy=None, uzun=None, kaft=0., imo=1., tush=1., simm=False, bosh_tinch=.2, tizza=0., qol=None, nigoh=None, bosh_qism=.35, engash=None, silliq=None, tinch=None):
     G, P, dt = oqi(f)
     if uzun and not simm: G, P = davom(G, P, dt, uzun * tezlik + .1, max(4, int(bosh / dt)), min(len(P['Hips']) - 1, int((tugash or 1e9) / dt))); bosh, tugash = 0., None
     a = max(4, int(bosh / dt)); b = min(len(P['Hips']) - 1, int((tugash or 1e9) / dt)); n = int((b - a) * dt * fps / tezlik); ix = np.clip((a + np.arange(n) / fps * tezlik / dt).round().astype(int), 1, b); ix = np.arange(a, b) if simm else ix; B = r.data.bones; NB = ['Root', *[x.name for x in B if x.name in XAR]]
@@ -87,6 +87,11 @@ def harakat(r, f, kadr0=1, joy=(0, 0), yon=None, bosh=0., tugash=None, tezlik=1.
         for k in list(W):
             sg = silliq[1] if k[:5] in ('upper', 'lower', 'hand_') else silliq[2] if k[:5] in ('thigh', 'calf_', 'foot_', 'ball_') else silliq[0]; q_ = Ro.from_matrix(W[k]).as_quat(); q_ *= np.cumprod(np.r_[1, np.where((q_[1:] * q_[:-1]).sum(1) < 0, -1, 1)])[:, None]; q_ = gs(q_, sg * fps, axis=0, mode='nearest'); W[k] = Ro.from_quat(q_ / np.linalg.norm(q_, axis=1, keepdims=True)).as_matrix()
         pos = gs(pos, silliq[2] * fps, axis=0, mode='nearest')
+    if tinch is not None:                           # gavda tebranishi: tinch = ulush (0..1), o'rtacha holatdan og'ish shunga kamayadi; qo'llar gavda bilan birga
+        eski = Ro.from_matrix(W['spine_03'])
+        for k in ('pelvis', 'spine_01', 'spine_02', 'spine_03'): q_ = Ro.from_matrix(W[k]); m_ = q_.mean(); W[k] = (m_ * Ro.from_rotvec((m_.inv() * q_).as_rotvec() * tinch)).as_matrix()
+        D3 = (Ro.from_matrix(W['spine_03']) * eski.inv()).as_matrix(); pos = pos.mean(0) + (pos - pos.mean(0)) * tinch
+        for k in [k for k in W if k[:5] in ('clavi', 'upper', 'lower', 'hand_', 'neck_', 'head')]: W[k] = D3 @ W[k]
     if engash:                                      # gavda egilishi: engash=(chegara, ulush), chegaradan ortig'i ulushga kamayadi, qo'llar gavda bilan birga buriladi
         def tekis(q): z = q[:, :, 2]; ti = np.degrees(np.arccos(np.clip(z[:, 2], -1, 1))); x = np.cross(z, [0, 0, 1.]); x /= np.linalg.norm(x, axis=1, keepdims=True) + 1e-9; o_ = np.maximum(ti - engash[0], 0); return Ro.from_rotvec(x * np.radians(o_ - engash[0] * 1.2 * np.tanh(o_ * engash[1] / engash[0] / 1.2))[:, None]).as_matrix()
         D3 = tekis(W['spine_03'])

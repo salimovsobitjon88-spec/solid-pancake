@@ -34,6 +34,12 @@ def qism(m, O, tur, nom, mt, r=None, kalit=False, silliq=1, surish=0.):
             if len(z): g = o.vertex_groups.new(name=n); [g.add([int(x)], float(W[x, k]), 'REPLACE') for x in z]
         q = o.modifiers.new('suyak', 'ARMATURE'); q.object = r; o.modifiers.move(len(o.modifiers) - 1, 0); o.parent = r
     return o, p
+def til_past(O, h=.045):                             # til pastki tish orqasida yotadi: gapirganda tepaga chiqib qolmasin
+    for o in O.values():
+        if getattr(o, 'type', '') == 'MESH' and 'tongue' in o.name:
+            for b in (o.data.shape_keys.key_blocks if o.data.shape_keys else [o.data.vertices]):
+                L_ = b.data if hasattr(b, 'data') else b
+                for v in L_: v.co.z -= h
 def koks_tekis(m, o, kuch=1., past=None, qat=.03):
     """erkak kiyimi: gavda qismi past darajali silliq shakl bilan qayta quriladi (ko'krak do'ngi, osti va yonidagi yoy chiziq qolmaydi). Tugma va hoshiya qalinligi saqlanadi"""
     J = m['J']; me = o.data; n = len(me.vertices); X = np.empty(n * 3); me.vertices.foreach_get('co', X); X = X.reshape(-1, 3); sh = J['l-shoulder']; z1 = sh[2] + .15; z0 = J['pelvis'][2] + .1; gi = {g.index for g in o.vertex_groups if any(k in g.name for k in ('arm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))}; q = np.array([sum(g.weight for g in v.groups if g.group in gi) for v in me.vertices]); kl = np.array([sum(g.weight for g in v.groups if g.group in gi) for v in me.vertices]) < .30; B = m['B'][:13380]; cy = B[(np.abs(B[:, 2] - (z0 + z1) / 2) < 1.) & (np.abs(B[:, 0]) < .5)][:, 1]; cy = (cy.min() + cy.max()) / 2
@@ -123,7 +129,7 @@ def inson(X):
         z = np.where(W[:, k] > .003)[0]
         if len(z): g = o.vertex_groups.new(name=n); [g.add([int(x)], float(W[x, k]), 'REPLACE') for x in z]
     q = o.modifiers.new('suyak', 'ARMATURE'); q.object = r; o.modifiers.move(len(o.modifiers) - 1, 0); o.parent = r
-    koz(m, O, X.get('koz', 'brown'), r); qism(m, O, 'teeth', 'teeth_base', rasmli('teeth', 'teeth_base', dag=.15, yalt=.5), r, True, 0); qism(m, O, 'tongue', 'tongue01', rasmli('tongue', 'tongue01', dag=.3, yalt=.5), r, True, 1)
+    koz(m, O, X.get('koz', 'brown'), r); qism(m, O, 'teeth', 'teeth_base', rasmli('teeth', 'teeth_base', tus=(1.9, 1.86, 1.76), dag=.18, yalt=.5), r, True, 0); qism(m, O, 'tongue', 'tongue01', rasmli('tongue', 'tongue01', dag=.3, yalt=.5), r, True, 1); til_past(O)
     for tur, n, c in (('eyebrows', 'eyebrow%03d' % X.get('qosh', 1), X.get('qr', (.03, .018, .011) if X['mel'] > .3 else (.25, .22, .19))), ('eyelashes', 'eyelashes%02d' % X.get('kiprik', 1), (.012, .008, .006))):
         k, t, Bq = yangi(n); g = rasm(t, PRX[tur, n]['texture']); Bq.inputs['Base Color'].default_value = (*c, 1); Bq.inputs['Roughness'].default_value = .55; Bq.inputs['Specular IOR Level'].default_value = .2; e = t.nodes.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.use_clamp = True; e.inputs[1].default_value = X.get('qz', 1.) if tur == 'eyebrows' else 1.; t.links.new(g.outputs[1], e.inputs[0]); t.links.new(e.outputs[0], Bq.inputs['Alpha']); q = qism(m, O, tur, n, k, r, True, 1)[0]; q.visible_shadow = tur != 'eyebrows'
     if 'soqol' in X: soqol(m, O, sifat.soch_mat(X.get('smel', X['mel']), .25, 'soqol_m'), **X['soqol']); [bogla(O[k], m, r) for k in O if 'soqol' in k]
