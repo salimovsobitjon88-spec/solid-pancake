@@ -177,28 +177,51 @@
       return E("div", { style: "border:1px solid #444;border-radius:8px;padding:8px;margin:6px 0" }, matn(r.length > 1 ? "Akkauntlar (" + r.length + "). Yuklash, izohlar va efir tanlangan akkauntda bo'ladi:" : "Ulangan akkaunt: @" + r[0]), sel,
         tug("+ Yana Instagram akkaunt qo'shish", () => { IG.qoshish(); chiz(); }));
     },
+    // Kalitni tekshirib, akkauntni ulaydi. Hammasi telefon va Instagram orasida, oraliq server yo'q
+    async ula(tok) {
+      tok = String(tok || "").replace(/\s+/g, ""); if (!/^(IG|EAA)[A-Za-z0-9_-]{40,}$/.test(tok)) throw Error("Bu Instagram kaliti emas. Kalit «IG» yoki «EAA» bilan boshlanadigan uzun yozuv, uni to'liq nusxalang");
+      const tur = IG.tur(tok), oldingi = ol().ig; qoy((s) => { s.ig = { tok, tur, sana: Date.now() }; });
+      try {
+        if (tur === "ig") { let m = await IG.api("GET", "me", { fields: "user_id,username" }); if (Array.isArray(m.data)) m = m.data[0]; qoy((s) => { s.ig.id = String(m.user_id || m.id); s.ig.nom = m.username; }); }
+        else {
+          const m = await IG.api("GET", "me/accounts", { fields: "name,instagram_business_account{id,username}" });
+          const a = (m.data || []).map((p) => p.instagram_business_account).filter(Boolean);
+          if (!a.length) throw Error("Bu Facebook kalitida Instagram Professional akkauntga bog'langan sahifa topilmadi");
+          qoy((s) => { s.ig.id = a[0].id; s.ig.nom = a[0].username; s.ig.boshqa = a.map((x) => [x.id, x.username]); });
+        }
+      } catch (e) { qoy((s) => { if (oldingi?.nom) s.ig = oldingi; else delete s.ig; }); throw e; }
+      qoy((s) => { s.igQosh = false; if (s.igSaqlangan) delete s.igSaqlangan[s.ig.nom]; });
+      xabar("@" + ol().ig.nom + " ulandi. Endi videoni shu yerdan joylaysiz"); chiz();
+    },
     ulanmagan() {
-      const t = maydon("", "Instagram kaliti (token)", 3, 1000), s0 = ol();
-      const ortga = s0.igQosh && Object.keys(s0.igSaqlangan || {}).length ? tug("Bekor qilish", () => { const n = Object.keys(ol().igSaqlangan)[0]; qoy((s) => { s.ig = s.igSaqlangan[n]; delete s.igSaqlangan[n]; s.igQosh = false; }); chiz(); }) : null;
-      return [matn((s0.igQosh ? "Yangi akkaunt uchun kalit qo'ying. Instagram'da o'sha akkauntga o'tib, kalitni o'sha akkaunt uchun oling. " : "") + "Instagram akkaunti Professional (Creator yoki Business) bo'lishi kerak. Meta dasturchi sahifasida kalit olib, shu yerga qo'ying (qo'llanma pastda). Kalitni boshqa joyga yozmang."), ortga, t,
-        tug("Kalitni saqlash", async () => {
-          const tok = t.value.trim(); if (tok.length < 40 || /\s/.test(tok)) throw Error("Kalit to'liq nusxalanmagan");
-          const tur = IG.tur(tok), oldingi = ol().ig; qoy((s) => { s.ig = { tok, tur, sana: Date.now() }; });
-          try {
-            if (tur === "ig") { let m = await IG.api("GET", "me", { fields: "user_id,username" }); if (Array.isArray(m.data)) m = m.data[0]; qoy((s) => { s.ig.id = String(m.user_id || m.id); s.ig.nom = m.username; }); }
-            else {
-              const m = await IG.api("GET", "me/accounts", { fields: "name,instagram_business_account{id,username}" });
-              const a = (m.data || []).map((p) => p.instagram_business_account).filter(Boolean);
-              if (!a.length) throw Error("Bu Facebook kalitida Instagram Professional akkauntga bog'langan sahifa topilmadi");
-              qoy((s) => { s.ig.id = a[0].id; s.ig.nom = a[0].username; s.ig.boshqa = a.map((x) => [x.id, x.username]); });
-            }
-          } catch (e) { qoy((s) => { if (oldingi?.nom) s.ig = oldingi; else delete s.ig; }); throw e; }
-          qoy((s) => { s.igQosh = false; if (s.igSaqlangan) delete s.igSaqlangan[s.ig.nom]; });
-          t.value = ""; xabar("@" + ol().ig.nom + " ulandi"); chiz();
-        }),
-        E("div", { style: "border-top:1px solid #444;margin-top:12px;padding-top:8px" }, matn("Kalitsiz yo'l: videoni Instagram ilovasiga uzatib, o'sha yerda o'zingiz joylaysiz. Video faqat Instagram'ga ketadi."),
-          tug("Instagram ilovasida ochish", () => V ? D.ulash(V.manba, "com.instagram.android") : xabar("Avval tepada videoni tanlang"), 1)),
-        qollanma("ig")];
+      const t = maydon("", "yoki kalitni shu yerga qo'ying", 2, 1000), s0 = ol(), bosqich = s0.igBosqich || {};
+      const ortga = s0.igQosh && Object.keys(s0.igSaqlangan || {}).length ? tug("Bekor qilish", () => { const n = Object.keys(ol().igSaqlangan)[0]; qoy((s) => { s.ig = s.igSaqlangan[n]; delete s.igSaqlangan[n]; s.igQosh = false; }); chiz(); }, 1) : null;
+      const qadam = (n, nom, izoh, tugma, url) => {
+        const c = E("input", { type: "checkbox", checked: !!bosqich[n], style: "width:22px;height:22px;flex:none" }); c.onchange = () => qoy((s) => { s.igBosqich = { ...(s.igBosqich || {}), [n]: c.checked }; });
+        return E("div", { style: "border:1px solid var(--fld);border-radius:10px;padding:10px;margin-top:10px" }, E("label", { style: "display:flex;gap:10px;align-items:center;font-weight:700" }, c, n + ". " + nom), izoh.map((x) => matn(x)), url ? tug(tugma, () => D.brauzer(url), 1) : null);
+      };
+      return [bosh(s0.igQosh ? "Yana bir akkauntni ulash" : "Instagram'ni ulash"), matn("Bir marta ulanadi. Keyin ilova videoni Instagram'ga o'zi joylaydi: Claude ham, kompyuter ham kerak emas. Kalit faqat shu telefonda saqlanadi."), ortga,
+        qadam(1, "Akkauntni Professional qiling", ["Instagram ilovasida: Sozlamalar → «Akkaunt turi va vositalar» → «Professional akkauntga o'tish» → Creator. Bepul. Akkaunt ochiq (public) bo'lsin."], "Instagram'ni ochish", "https://www.instagram.com/accounts/convert_to_professional_account/"),
+        qadam(2, "Meta'da ilova oching", ["Facebook akkaunt bilan kiring. «Create app» → nom va email → «Manage messaging & content on Instagram» → «Next» → «Create app». Biznes so'rasa, hozircha ulamaslikni tanlang.", "Sahifa kichik ko'rinsa, brauzer menyusida «Kompyuter versiyasi»ni yoqing."], "Meta sahifasini ochish", "https://developers.facebook.com/apps/creation/"),
+        qadam(3, "Kalit oling", ["Ilovangizda «Use cases» → «Customize» → «API setup with Instagram login».", "«Add all required permissions» bosing va ro'yxatda instagram_business_content_publish borligini tekshiring.", "«Generate access tokens» → «Add account» → Instagram'ga kiring. Keyin «Generate token» → «Copy». Kalit bir marta ko'rsatiladi."], "Ilovalarim sahifasini ochish", "https://developers.facebook.com/apps/"),
+        E("div", { style: "border:1px solid var(--fld);border-radius:10px;padding:10px;margin-top:10px" }, E("div", { textContent: "4. Kalitni qo'ying", style: "font-weight:700" }),
+          tug("Nusxalangan kalit bilan ulash", async () => { let k = t.value; if (!k.trim()) k = D.bufer ? D.bufer() : ""; if (!k.trim()) throw Error("Nusxalangan kalit topilmadi. Uni maydonga barmoq bilan bosib turib qo'ying"); xabar("Tekshirilmoqda..."); await IG.ula(k); }), t),
+        E("details", { style: "margin-top:12px" }, E("summary", { textContent: "Akkaunt qo'shilmayaptimi?", style: "font-weight:600;padding:6px 0" }),
+          matn("Meta'dagi ilovangizda «App roles» → «Roles» → «Add people» → «Instagram Tester» → akkaunt nomini yozing."), matn("Keyin Instagram saytida taklifni qabul qiling: «Apps and websites» → «Tester invites» → «Accept». So'ng 3-qadamni takrorlang."),
+          tug("Taklifni qabul qilish sahifasi", () => D.brauzer("https://www.instagram.com/accounts/manage_access/"), 1)),
+        E("div", { style: "border-top:1px solid var(--fld);margin-top:14px;padding-top:8px" }, bosh("Ulamasdan joylash"), matn("Video Instagram ilovasiga o'tadi, u yerda o'zingiz «Ulashish»ni bosasiz. Kalit kerak emas."),
+          tug("Instagram ilovasida ochish", () => V ? D.ulash(V.manba, "com.instagram.android") : xabar("Avval tepada videoni tanlang"), 1),
+          window.Insta ? tug("Claude serveri orqali ulash", () => { yop(); Insta.och(); }, 1) : null)];
+    },
+    // Instagram kaliti bilan Meta faylni o'zi yuklab oladi, shuning uchun videoga vaqtinchalik ochiq havola kerak. Biri ishlamasa, ikkinchisi
+    async havola(yangi) {
+      const nom = san(V.nom).replace(/(\.mp4)?$/i, ".mp4"), j = (n) => { yangi(n / V.hajm * 0.6); xabar("Video yuborilmoqda: " + Math.round(n / V.hajm * 100) + "%"); }, xatolar = [];
+      const yollar = [
+        async () => { const r = await formaYukla("https://litterbox.catbox.moe/resources/internals/api.php", { reqtype: "fileupload", time: "12h" }, "fileToUpload", nom, V.manba, j); if (r.s !== 200) throw Error("HTTP " + r.s); return (r.b || "").trim(); },
+        ...(V.hajm < 95e6 ? [async () => { const r = await formaYukla("https://tmpfiles.org/api/v1/upload", {}, "file", nom, V.manba, j); return String(r.j?.data?.url || "").replace(/^http:/, "https:").replace("tmpfiles.org/", "tmpfiles.org/dl/"); }] : []),
+      ];
+      for (const y of yollar) try { const u = await y(); if (/^https:\/\/\S+$/.test(u)) return u; throw Error("havola kelmadi"); } catch (e) { xatolar.push(e.message); }
+      throw Error("Video vaqtinchalik havolaga chiqmadi (" + xatolar.join("; ") + "). Birozdan keyin qayta urinib ko'ring yoki «Instagram ilovasida ochish»ni bosing");
     },
     async kuzat(cid, yangi) {
       for (let i = 0; i < 60; i++) {
@@ -224,21 +247,8 @@
           await ish(b, async () => {
             const g = ol().ig, t = await IG.tok(), p = { media_type: "REELS", caption: izoh.value, share_to_feed: lenta.checked ? "true" : "false" };
             let cid = null;
-            // 1-yo'l: faylni to'g'ridan-to'g'ri Meta serveriga (Facebook kalitida rasmiy, Instagram kalitida sinab ko'riladi)
-            try {
-              xabar("Instagram'ga ulanmoqda...");
-              const k = await IG.api("POST", g.id + "/media", { ...p, upload_type: "resumable" });
-              if (!k.uri) throw Error("uri yo'q");
-              await IG.rupload(k.uri, t, yangi); cid = k.id;
-            } catch (e) { if (g.tur === "fb") throw e; }
-            // 2-yo'l (Instagram kaliti): video 12 soatlik vaqtinchalik havolaga qo'yiladi, Instagram uni o'sha yerdan oladi
-            if (!cid) {
-              xabar("Video vaqtinchalik havolaga yuborilmoqda...");
-              const r = await formaYukla("https://litterbox.catbox.moe/resources/internals/api.php", { reqtype: "fileupload", time: "12h" }, "fileToUpload", san(V.nom).replace(/(\.mp4)?$/i, ".mp4"), V.manba, (n) => { yangi(n / V.hajm * 0.6); xabar("Vaqtinchalik havolaga: " + Math.round(n / V.hajm * 100) + "%"); });
-              const url = (r.b || "").trim(); if (r.s !== 200 || !/^https:\/\/\S+$/.test(url)) throw Error("Vaqtinchalik havola olinmadi: " + (r.b || r.s).toString().slice(0, 200));
-              xabar("Instagram videoni olmoqda...");
-              cid = (await IG.api("POST", g.id + "/media", { ...p, video_url: url })).id;
-            }
+            if (g.tur === "fb") { xabar("Instagram'ga ulanmoqda..."); const k = await IG.api("POST", g.id + "/media", { ...p, upload_type: "resumable" }); if (!k.uri) throw Error("Instagram yuklash manzilini bermadi"); await IG.rupload(k.uri, t, yangi); cid = k.id; }
+            else { const url = await IG.havola(yangi); xabar("Instagram videoni olmoqda..."); cid = (await IG.api("POST", g.id + "/media", { ...p, video_url: url })).id; }
             await IG.kuzat(cid, yangi);
             xabar("Joylanmoqda...");
             const m = await IG.api("POST", g.id + "/media_publish", { creation_id: cid }); yangi(1);
@@ -615,7 +625,7 @@
       "developers.facebook.com ga kiring (Facebook akkaunt kerak), «Create app» → «Manage messaging & content on Instagram» (Instagram API) ni tanlang.",
       "«API setup with Instagram login» → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering: instagram_business_content_publish va izohlarga javob uchun instagram_business_manage_comments.",
       "Akkaunt yonidagi «Generate token»ni bosing, chiqqan uzun kalitni nusxalab, shu yerga qo'ying. Ilova ishlab chiqish rejimida qolsa ham o'z akkauntingizga joylash ishlaydi.",
-      "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun 12 soatga vaqtinchalik havolaga (litterbox.catbox.moe) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
+      "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun vaqtinchalik havolaga (litterbox.catbox.moe yoki tmpfiles.org, ko'pi bilan 12 soat) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
       "Kuniga 50 tagacha post mumkin (har bir akkauntga alohida).",
       "Bir nechta akkaunt: hammasiga bitta Meta ilovasi yetadi. Har bir akkaunt Professional bo'lishi kerak. «Generate access tokens» qismida har biri uchun «Add account» bosib, o'sha akkauntga kirasiz. Agar akkaunt qo'shilmasa: ilovaning «App roles» → «Roles» → «Instagram Testers» qismiga akkaunt nomini qo'shing va taklifni Instagram'da qabul qiling (Sozlamalar → «Website permissions» → «Apps and websites» → «Tester invites»). Har birining kalitini ilovada «+ Yana Instagram akkaunt qo'shish» orqali qo'ying."],
     ef: ["YouTube kanalingiz telefon raqami bilan tasdiqlangan bo'lishi kerak: youtube.com/verify.",
@@ -659,7 +669,8 @@
 
   window.Tarmoq = {
     _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), igApi: (u, y, p) => IG.api(u, y, p), ol, efirId: () => ol().efir?.id },
-    async och(blob, nom) {
+    async och(blob, nom, bolimi) {
+      if (bolimi) tab = bolimi;
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }
       if (oyna) oyna.remove();
       xab = E("div", { hidden: true, role: "status", style: "position:sticky;top:0;z-index:1;background:var(--sel);color:#fff;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text" }); ich = E("div");

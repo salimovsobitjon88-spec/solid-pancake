@@ -176,6 +176,16 @@ public class Tarmoq {
     }
     @JavascriptInterface public synchronized void toxta() { try { if (server != null) server.close(); } catch (Exception e) { } server = null; }
 
+    // Nusxalangan matn (Instagram kalitini qo'yish tugmasi uchun), asosiy oqimda o'qiladi
+    @JavascriptInterface public String bufer() {
+        java.util.concurrent.FutureTask<String> f = new java.util.concurrent.FutureTask<>(() -> {
+            android.content.ClipboardManager m = (android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            android.content.ClipData d = m == null ? null : m.getPrimaryClip(); if (d == null || d.getItemCount() == 0) return "";
+            CharSequence t = d.getItemAt(0).coerceToText(a); return t == null ? "" : t.toString();
+        });
+        a.runOnUiThread(f); try { return f.get(3, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { return ""; }
+    }
+
     @JavascriptInterface public void brauzer(String url) {
         Uri u = Uri.parse(url); if (!"https".equals(u.getScheme())) return;
         a.runOnUiThread(() -> { try { a.startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { } });
