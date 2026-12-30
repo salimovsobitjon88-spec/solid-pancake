@@ -1,7 +1,7 @@
 name: Multfilm 3D APK
 on:
   push:
-    branches: [multfilm]
+    branches: [multfilm, multfilm-tarmoq]
 permissions: { contents: write }
 jobs:
   apk:
@@ -16,5 +16,5 @@ jobs:
       - name: APK alohida shoxga qo'yiladi
         run: |
           mkdir /tmp/t && cp app/build/outputs/apk/release/app-release.apk /tmp/t/Multfilm3D.apk && cd /tmp/t
-          git init -q -b multfilm-apk && git add . && git -c user.name=apk -c user.email=apk@users.noreply.github.com commit -qm "Multfilm3D.apk"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" multfilm-apk
+          git init -q -b "${GITHUB_REF_NAME}-apk" && git add . && git -c user.name=apk -c user.email=apk@users.noreply.github.com commit -qm "Multfilm3D.apk"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "${GITHUB_REF_NAME}-apk"
