@@ -195,7 +195,10 @@
           } catch (e) { qoy((s) => { if (oldingi?.nom) s.ig = oldingi; else delete s.ig; }); throw e; }
           qoy((s) => { s.igQosh = false; if (s.igSaqlangan) delete s.igSaqlangan[s.ig.nom]; });
           t.value = ""; xabar("@" + ol().ig.nom + " ulandi"); chiz();
-        }), qollanma("ig")];
+        }),
+        E("div", { style: "border-top:1px solid #444;margin-top:12px;padding-top:8px" }, matn("Kalitsiz yo'l: videoni Instagram ilovasiga uzatib, o'sha yerda o'zingiz joylaysiz. Video faqat Instagram'ga ketadi."),
+          tug("Instagram ilovasida ochish", () => V ? D.ulash(V.manba, "com.instagram.android") : xabar("Avval tepada videoni tanlang"), 1)),
+        qollanma("ig")];
     },
     async kuzat(cid, yangi) {
       for (let i = 0; i < 60; i++) {
