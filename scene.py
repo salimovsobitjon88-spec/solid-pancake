@@ -27,6 +27,8 @@ yelka(1, h1, h2, 7.5, 4.6, 58); yelka(KS - .6, h1, h2, 6.6, 4.4, 60); yelka(KS -
 [setattr(k, 'interpolation', 'LINEAR') for ow in (c, c.data) for la in ow.animation_data.action.layers for st in la.strips for cb in st.channelbags for fc in cb.fcurves for k in fc.keyframe_points]
 for fonar_k in sc.objects:
     if fonar_k.type == 'LIGHT' and fonar_k.name.startswith('fonar'): fonar_k.data.energy *= .06
+for v_k in sc.objects:                              # vitrina nuri soch chetini sarg'aytirmasin: yaqindagisi xira va oqroq
+    if v_k.type == 'LIGHT' and v_k.name.startswith('vitrina') and (v_k.location - h2).length < 70: v_k.data = v_k.data.copy(); v_k.data.energy *= .14; v_k.data.color = (1, .93, .86)
 l = bpy.data.lights.new('yuz', 'AREA'); l.size = 6; l.energy = 680; l.color = (1, .82, .62); q = bpy.data.objects.new('yuz', l); ct = (h1 + h2) / 2; u = h2 - h1; u.z = 0; u.normalize(); nn = V((u.y, -u.x, 0)); nn = nn if nn.y < 0 else -nn; q.location = ct + nn * 10 + V((0, 0, 4.5)); q.rotation_euler = (ct - q.location).to_track_quat('-Z', 'Y').to_euler(); q.visible_camera = False; sc.collection.objects.link(q)
 sc.frame_end = TO; sc.frame_set(1)
 sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure += 0.15      # haqiqiy videoga solishtirib: kontrast va yorug'lik
