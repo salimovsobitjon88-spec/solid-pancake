@@ -35,6 +35,7 @@
   // Bular ilovaning o'z 62 ta amaliga qo'shimcha
   const QOSH = {
     holat: async () => holat(),
+    yordam: async () => window.__t.allPrompt("").split("\n\nHozir ochiq oyna:")[0], // barcha amallarning to'liq qo'llanmasi
     surat: async (a, j) => { j.surat = await surat(a); return "surat tayyor"; },
     mediaqosh: async (a) => { const f = await olibKel(a); await window.__t.addMedia(f); const m = (window.__t.S.media || []).slice(-1)[0]; window.__t.mui(); return { media: m && m.id, uzunlik: m && m.dur }; },
     modelqosh: async (a) => { const f = await olibKel(a, "model/gltf-binary"); await window.__t.addGlb(f); const o = window.__t.S.objs.slice(-1)[0]; return { id: o.id, nom: o.name }; },
