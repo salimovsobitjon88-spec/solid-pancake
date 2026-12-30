@@ -76,3 +76,46 @@ def kozyum(O, F):                                  # boshqa kalitlarga tegmay ko
             if ks and n in ks.key_blocks:
                 for f in F:
                     for j, v in ((-3, 0), (0, 1), (1, 1), (5, 0)): ks.key_blocks[n].value = v; ks.key_blocks[n].keyframe_insert('value', frame=f + j)
+# ---- aniq gap: inglizcha matndan lab shakllari (viseme). Yopiq tovushda (m, b, p) lab albatta yopiladi, f/v da pastki lab tishga tegadi ----
+VIS = dict(
+    M=dict(a_mouthPressLeft=.35, a_mouthPressRight=.35), F=dict(a_jawOpen=.05, a_mouthLowerDownLeft=-.25, a_mouthLowerDownRight=-.25, a_mouthUpperUpLeft=.22, a_mouthUpperUpRight=.22),
+    A=dict(a_jawOpen=.42, a_mouthLowerDownLeft=.20, a_mouthLowerDownRight=.20, a_mouthUpperUpLeft=.10, a_mouthUpperUpRight=.10), E=dict(a_jawOpen=.22, a_mouthStretchLeft=.28, a_mouthStretchRight=.28, a_mouthLowerDownLeft=.24, a_mouthLowerDownRight=.24, a_mouthUpperUpLeft=.12, a_mouthUpperUpRight=.12),
+    I=dict(a_jawOpen=.11, a_mouthStretchLeft=.34, a_mouthStretchRight=.34, a_mouthLowerDownLeft=.26, a_mouthLowerDownRight=.26, a_mouthUpperUpLeft=.10, a_mouthUpperUpRight=.10), O=dict(a_jawOpen=.26, a_mouthFunnel=.42, a_mouthPucker=.15), U=dict(a_jawOpen=.10, a_mouthPucker=.52, a_mouthFunnel=.18),
+    T=dict(a_jawOpen=.09, a_mouthLowerDownLeft=.18, a_mouthLowerDownRight=.18, a_mouthUpperUpLeft=.05, a_mouthUpperUpRight=.05), R=dict(a_jawOpen=.11, a_mouthPucker=.24, a_mouthFunnel=.18), S=dict(a_jawOpen=.04, a_mouthStretchLeft=.20, a_mouthStretchRight=.20, a_mouthLowerDownLeft=.24, a_mouthLowerDownRight=.24, a_mouthUpperUpLeft=.08, a_mouthUpperUpRight=.08), H=dict(a_jawOpen=.13))
+def _tovush(so):                                   # taxminiy o'qilish qoidalari -> (shakl, nisbiy uzunlik)
+    import re; Q = [('tion', 'S A T'), ('ough', 'O'), ('igh', 'A I'), ('you', 'I U'), ('ch', 'S'), ('sh', 'S'), ('th', 'T'), ('ph', 'F'), ('wh', 'U'), ('qu', 'T U'), ('ck', 'T'), ('ng', 'T'), ('ee', 'I'), ('ea', 'I'), ('oo', 'U'), ('ou', 'A U'), ('ow', 'A U'), ('oa', 'O U'), ('oi', 'O I'), ('oy', 'O I'), ('ai', 'E I'), ('ay', 'E I'), ('ey', 'E I'), ('ar', 'A R'), ('or', 'O R'), ('er', 'R'), ('ir', 'R'), ('ur', 'R'), ('aw', 'O'), ('au', 'O')]
+    T_ = dict(a='A', e='E', i='I', o='O', u='A', y='I', m='M', b='M', p='M', f='F', v='F', w='U', r='R', s='S', z='S', c='T', x='T S', j='S', h='H', l='T', d='T', t='T', n='T', k='T', g='T', q='T'); R = []; so = re.sub("[^a-z]", '', so.lower())
+    if len(so) > 3 and so.endswith('e') and so[-2] not in 'aeiou': so = so[:-1]
+    while so:
+        k, v = next(((k, v) for k, v in Q if so.startswith(k)), (so[0], T_[so[0]])); so = so[len(k):]
+        for t in v.split():
+            if not R or R[-1] != t: R.append(t)
+    return [(t, 1.55 if t in 'AEIOU' else 1.0) for t in R]
+def gap(O, a, matn, asos=None, fps=24, tez=1., kuch=1., urgu=(), sid=1):
+    """matn -> har kadrda lab shakli. a: boshlanish kadri; qaytaradi: tugash kadri. Urg'uli so'zda ('urgu') qosh ko'tariladi, lab kengroq ochiladi"""
+    import numpy as np; from scipy.ndimage import gaussian_filter1d; from inson import mimk
+    asos = asos or {}; t = 0.; L = []; UR = []; B_ = .072 / tez * fps                     # bir undosh ~72 ms
+    for i, s in enumerate(matn.split()):
+        kk = s.strip('.,!?').lower() in [u.lower() for u in urgu]; t0 = t
+        for v, d in _tovush(s): L.append((t, t + d * B_ * (1.2 if kk else 1.), v, 1.25 if kk else 1.)); t = L[-1][1]
+        if kk: UR.append((t0, t))
+        t += {',': 5., '.': 9., '?': 9., '!': 8.}.get(s[-1], .35) * tez ** -1
+    n = int(t) + 6; q = 8; X = {k: np.zeros(n * q) for v in VIS.values() for k in v}; yo = np.zeros(n * q)
+    for t0, t1, v, u in L:
+        s_ = slice(int((t0 + .5) * q), int((t1 + .5) * q)); yo[s_] = 1. if v == 'M' else 0.
+        for k, w in VIS[v].items(): X[k][s_] = w * kuch * (u if 'jaw' in k else 1.)
+    bir = lambda x, s: gaussian_filter1d(x, s * q)
+    m = np.clip(bir(yo, .55) * 1.55, 0, 1)                                                 # lab yopilishi qo'shni unlidan ustun turadi
+    for k in X: X[k] = bir(X[k], 1.25 if 'jaw' in k else .95) * (1. if 'Press' in k else 1 - m)
+    qo = np.zeros(n * q)
+    for t0, t1 in UR: qo[int(max(0, t0 - 2) * q):int((t1 + 3) * q)] = .32
+    qo = bir(qo, 2.4)
+    mimk(O, max(1, a - 2), **asos); X['qosh_kotar'] = asos.get('qosh_kotar', 0) + qo              # ko'z yumish kalitiga tegilmaydi
+    for x in O.values():
+        if x and getattr(x.data, 'shape_keys', None):
+            for b in x.data.shape_keys.key_blocks[1:]:
+                if b.name in X:
+                    for f in range(n): b.value = max(-.3, float(X[b.name][f * q])); b.keyframe_insert('value', frame=a + f)
+    mimk(O, a + n + 3, **asos); return a + n
+def gap_uz(matn, fps=24):                          # tez=1 da gap necha kadr
+    return sum(d for s in matn.split() for v, d in _tovush(s)) * .072 * fps + sum({',': 5., '.': 9., '?': 9., '!': 8.}.get(s[-1], .35) for s in matn.split()) + 6
