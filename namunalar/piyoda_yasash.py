@@ -23,7 +23,7 @@ def rasm(ma):                                       # asosiy rangga ulangan rasm
         if n.type=='TEX_IMAGE' and n.image and 'norm' not in n.image.name.lower():return n.image,None
         nav+=[l.from_node for i in n.inputs for l in i.links]
     return None,tuple(s.default_value)[:3]
-Q=[('teri','tana',9500),('poy','shoes',1100),('koz','high-poly',260),('qosh','eyebrow',200)];ks=[]
+Q=[('teri','tana',9500),('poy','shoes',1100),('koz','high-poly',1600),('qosh','eyebrow',200)];ks=[]
 for o in bpy.data.objects:
     if o.type!='MESH' or any(k in o.name for k in('teeth','tongue','eyelash')) or o.hide_render or not o.material_slots:continue
     k=next(((a,c) for a,b,c in Q if b in o.name),('kiyim',7000));ks.append((o,*k))

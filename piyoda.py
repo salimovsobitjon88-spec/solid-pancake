@@ -7,6 +7,9 @@ def material(Mt, nom, rough, tus=None, tukli=0.):
     a.L(c, a.B.inputs['Base Color']); a.B.inputs['Roughness'].default_value = rough
     if tukli: a.B.inputs['Sheen Weight'].default_value = tukli
     if nom == 'pteri': a.B.inputs['Subsurface Weight'].default_value = .2; a.B.inputs['Subsurface Scale'].default_value = .01
+    if nom == 'psoch':                              # soch tolalari: tik cho'zilgan chiziqlar rangda va bo'rtmada
+        mp = a.N('Mapping'); mp.inputs['Scale'].default_value = (420, 420, 14); a.L(a.N('TexCoord').outputs['Object'], mp.inputs[0]); z = a.shov(1., 3, mp.outputs[0]); k = a.N('MapRange'); k.inputs[1].default_value = .3; k.inputs[2].default_value = .7; k.inputs[3].default_value = .25; k.inputs[4].default_value = 1.25; a.L(z, k.inputs[0]); h = a.N('VectorMath', operation='SCALE'); a.L(c, h.inputs[0]); a.L(k.outputs[0], h.inputs[3]); a.L(h.outputs[0], a.B.inputs['Base Color'])
+        b = a.N('Bump'); b.inputs['Strength'].default_value = .8; b.inputs['Distance'].default_value = .004; a.L(z, b.inputs['Height']); a.L(b.outputs[0], a.B.inputs['Normal']); a.B.inputs['Specular IOR Level'].default_value = .35
     return a.tayyor()
 def meshlar(Mt, kim, tus, i):                       # 24 holat mesh, materiallari umumiy
     if kim not in _K: d = np.load(f'{J}/piyoda_{kim}.npz'); _K[kim] = {k: d[k] for k in d.files}
