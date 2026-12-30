@@ -248,5 +248,14 @@
     document.body.append(oyna); if (window.Droid && Droid.awake) Droid.awake(true);
     chiz(); holatMatn(S.holat === "toxtagan" ? "«Boshlash»ni bosing. Efir chatiga ulansangiz, tomoshabinlar o'ynay oladi" : S.matn);
   }
-  window.Shaxmat = { och, _test: { S, botYurish, yurishniTop, xabarKeldi, taklif, tugat, odamlarniTayyorla } };
+  // Claude boshqaruvi: {ish: "och|boshla|toxtat|yop|chat|holat", manba: "yt|ig", daraja: 1-3}
+  async function boshqar({ ish = "holat", manba = "yt", daraja } = {}) {
+    if (ish === "holat") return { ochiq: !!oyna, holat: S.holat, chat: S.chat, oq: S.oq, qora: S.qora, hisob: S.hisob, xabar: S.matn };
+    if (ish !== "yop" && !oyna) och(); if (daraja) S.daraja = Math.max(1, Math.min(3, +daraja));
+    if (ish === "boshla" && S.holat === "toxtagan") el.boshTug.click(); if (ish === "toxtat" && S.holat !== "toxtagan") toxtat();
+    if (ish === "chat" && !S.chat) { (manba === "ig" ? el.igTug : el.chatTug).click(); await new Promise((r) => setTimeout(r, 4000)); if (!S.chat) throw Error(S.matn); }
+    if (ish === "yop" && oyna) { toxtat(); S.chat = false; clearTimeout(chatTaymer); oyna.remove(); oyna = null; }
+    return boshqar({});
+  }
+  window.Shaxmat = { och, boshqar, _test: { S, botYurish, yurishniTop, xabarKeldi, taklif, tugat, odamlarniTayyorla } };
 })();

@@ -669,6 +669,23 @@
 
   window.Tarmoq = {
     _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), igApi: (u, y, p) => IG.api(u, y, p), ol, efirId: () => ol().efir?.id },
+    // ---- Claude boshqaruvi uchun ----
+    holat: () => { const s = ol(); return { instagram: IG.akkauntlar(), instagram_faol: s.ig?.nom || "", youtube: s.yt?.rt ? s.yt.kanal || "ulangan" : "", tiktok: s.tt?.rt ? s.tt.nom || "ulangan" : "", oxirgi: (s.tarix || []).slice(0, 5) }; },
+    async izohlar() { if (!D) throw Error("faqat Android ilovada"); const xatolar = await IZ.yukla(); return { izohlar: IZ.royxat.map(({ k, p, kim, matn, video, vaqt }) => ({ k, p, kim, matn, video, vaqt })), xatolar }; },
+    async izohJavob(k, m) { const x = IZ.royxat.find((o) => o.k === k); if (!x) throw Error("bunday izoh yo'q, avval izohlar"); await IZ.yubor(x, String(m || "")); return "javob yuborildi"; },
+    async joyla({ qayerga, akkaunt, matn: m = "", sarlavha = "", teglar = "", korinish = "public", bolalar = false, video }) {
+      if (!D) throw Error("faqat Android ilovada"); if (ishlayapti) throw Error("boshqa yuklash ketmoqda");
+      const t = { instagram: "ig", youtube: "yt", tiktok: "tt" }[qayerga]; if (!t) throw Error("qayerga: instagram, youtube yoki tiktok");
+      const s = ol(); if (!(t === "ig" ? s.ig?.tok : s[t]?.rt)) throw Error(qayerga + " ilovaga ulanmagan");
+      if (t === "ig" && akkaunt) { const n = String(akkaunt).replace(/^@/, ""); if (!IG.akkauntlar().includes(n)) throw Error("bunday akkaunt ulanmagan: " + n); IG.almash(n); }
+      const nom = video || window.__lastNom; if (!nom) throw Error("avval video chiqaring (sahnavideo yoki montajvideo)");
+      V = null; await Tarmoq.och(video ? null : window.__last, nom, t); if (!V) throw Error("video topilmadi: " + nom);
+      const M = ich.querySelectorAll("textarea"), I = ich.querySelectorAll("input:not([type=checkbox])");
+      if (t === "ig") M[0].value = m; if (t === "yt") { I[0].value = sarlavha || nom; I[1].value = teglar; M[0].value = m; ich.querySelector("select").value = korinish; ich.querySelector("input[type=checkbox]").checked = !!bolalar; }
+      const b = [...ich.querySelectorAll("button")].find((x) => x.textContent === { ig: "Instagram'ga joylash", yt: "YouTube'ga yuklash", tt: "TikTok'ga yuborish" }[t]); if (!b) throw Error("joylash tugmasi topilmadi");
+      const oldin = JSON.stringify(ol().tarix || []); b.click(); await kut(80); b.click(); await kut(300); while (ishlayapti) await kut(500);
+      const x = xab?.textContent || ""; if (JSON.stringify(ol().tarix || []) === oldin && !/oldin yuklangan/.test(x)) throw Error(x || "joylanmadi"); return x;
+    },
     async och(blob, nom, bolimi) {
       if (bolimi) tab = bolimi;
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }

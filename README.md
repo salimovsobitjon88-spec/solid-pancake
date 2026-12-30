@@ -24,3 +24,6 @@ Kalitlar faqat telefonning o'zida (WebView localStorage) saqlanadi, bu omborga y
 `multfilm` va `multfilm-tarmoq` endi bir xil: Yomg'ir haykaltarosh, YouTube/Instagram/TikTok, jonli efir va shaxmat bitta APK'da. Yangi ish `multfilm` shoxida davom etadi.
 - `hayvon.js`: 10 ta realistik hayvonning chopish, sakrash, gapirish, salom, raqs, o'tirish, ishlash va uxlash harakatlari (suyaklar formula bilan).
 - Video 2K va 4K gacha. Chizish oynasi butun ekranda, ikki barmoq bilan kattalashadi (`Droid.toliq`).
+
+## Claude boshqaruvi
+`boshqar.js` ilova ochiq turganda `public.multfilm_sync` (Supabase, `server/multfilm/sxema.sql`) orqali `multfilm.buyruq` navbatidan amallarni olib bajaradi, natija, `multfilm.holat` va surat (JPEG base64) qaytaradi. Telefon ulash: ilovadagi kodni egasi Claude'ga yozadi, `multfilm.qurilma` da `ok = true` qilinadi. Obyektni `"id":"@Nomi"` bilan ham ko'rsatsa bo'ladi. Joylash (`joyla`) faqat egasi suhbatda aniq aytganda.
