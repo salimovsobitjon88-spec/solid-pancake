@@ -154,3 +154,4 @@ Jami: 61 ta. Navbatda: 182 ta.
   - Barmoq izi: yuzada yoʻnalish maydoni boʻyicha fazasi moslangan toʻlqin, oraligʻi 0,47 mm. Tomir: yuza boʻylab shoxlanib oʻsadigan chiziq, 0,02-1,16 mm boʻrtadi. Teri rangi: melanin 0,6-27% va qondan hisoblanadi.
   - Musht: suyakning oʻzi bilan 915 nuqta bir-biriga kirgan, toʻqnashuv yechimidan keyin 150.
   - Mato: membrana + ikki yuzli burchak egilishi. Bizda: Blender Cloth, ishladi: plash.py (yoqa HOOK bilan spine_03 da, suyakka bogʻlangan kapsula toʻsiqlar, WIND 92 + TURBULENCE 30, gravitatsiya -30, 1 birlik = 10 sm, natija npz ga pishiriladi).
+- **Oʻz xatomiz (plash.py):** odam yasalgach mimk() chaqirilmasa ogʻzi ochilib, koʻzi botib chiqadi; erkin_barmoq() boʻlmasa barmoqlar yoyilib turadi; HR.harakat simm=True da yon=0 boʻlsin (yon=90 da bosh har qadamda 35 gradus sakraydi). Kadrni kichik holda emas, yuzni yaqindan tekshirish kerak. Shamol doimiy boʻlsa plashch torayib qotib qoladi: kuch va yoʻnalish kalitlari kerak.

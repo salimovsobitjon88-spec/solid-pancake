@@ -6,7 +6,9 @@ except ImportError: from p1 import ODAM
 import harakat as HR, numpy as np
 BM = lambda f: next(p for p in ('inson_asos/mocap/' + f, '/home/' + 'claude/real/mocap/b/' + f) if os.path.exists(p))
 bpy.ops.wm.read_factory_settings(use_empty=True); m, O = inson(ODAM['ayol']); r = O['suyak']; r.location.z = -m['tag_z']; turish(r); sc, c = yuz.studiya(1280, 720, 32); sc.render.fps = 24; [bpy.data.objects.remove(l) for l in list(sc.objects) if l.type == 'LIGHT']
-TO = HR.harakat(r, BM('02_01.bvh'), 1, (0, 0), yon=90, tezlik=.92, bosh=.1, uzun=5.6, simm=True, qol=(12, .5, 2.)); sc.frame_start = 1; sc.frame_end = TO
+from tanaq import erkin_barmoq
+[erkin_barmoq(r, n_, .5) for n_ in 'lr']; TO = HR.harakat(r, BM('02_01.bvh'), 1, (0, 0), yon=0, tezlik=.92, bosh=.1, uzun=5.6, simm=True, qol=(12, .5, 2.)); sc.frame_start = 1; sc.frame_end = TO
+[mimk(O, f_, kulgi=k_, qosh_kotar=.08, **e_) for f_, k_, e_ in ((1, .12, {}), (60, .15, {}), (63, .15, dict(koz_yum_L=1, koz_yum_R=1)), (66, .15, {}), (TO, .28, {}))]
 def suyak(b, f): sc.frame_set(f); return r.matrix_world @ r.pose.bones[b].head
 p1_, p2_ = suyak('pelvis', 1), suyak('pelvis', TO); YL, YR, NK, SP = [suyak(b, 1) for b in ('upperarm_l', 'upperarm_r', 'neck_01', 'spine_03')]; print('PLASH', TO, [round(x, 1) for x in p1_], [round(x, 1) for x in p2_], 'yelka', [round(x, 2) for x in YL], [round(x, 2) for x in YR], 'boyin', [round(x, 2) for x in NK], flush=True)
 def suyakka(o, b): W_ = o.matrix_world.copy(); o.parent = r; o.parent_type = 'BONE'; o.parent_bone = b; bpy.context.view_layer.update(); o.matrix_world = W_
@@ -23,14 +25,16 @@ for i in range(nt):
     t = i / (nt - 1)
     for j in range(na):
         a = math.radians(-138 + 276 * j / (na - 1)); a_ = a + math.pi / 2   # orqa = +Y tomoni
-        k = min(1, t / .17); rx = .78 + 1.75 * k ** .7 + 1.5 * t; ry = .85 + 1.05 * k ** .8 + 1.9 * t; z = NK.z - .34 - .34 * k ** 1.6 - UZ * max(0, t - .10); v.append((cx + rx * math.cos(a_), cy + ry * math.sin(a_), z))
+        k = min(1, t / .17); rx = .78 + 1.75 * k ** .7 + 2.3 * t; ry = .85 + 1.05 * k ** .8 + 1.9 * t; z = NK.z - .34 - .34 * k ** 1.6 - UZ * max(0, t - .10); v.append((cx + rx * math.cos(a_), cy + ry * math.sin(a_), z))
 f = [(i * na + j, i * na + j + 1, i * na + na + j + 1, i * na + na + j) for i in range(nt - 1) for j in range(na - 1)]; me = bpy.data.meshes.new('plashch'); me.from_pydata(v, [], f); me.shade_smooth(); P = bpy.data.objects.new('plashch', me); sc.collection.objects.link(P); g = P.vertex_groups.new(name='pin'); [g.add([i * na + j for j in range(na)], [1., .9, .35][i], 'REPLACE') for i in range(3)]
 P.parent = None; bg = bpy.data.objects.new('yoqa', None); sc.collection.objects.link(bg); bg.location = NK; bpy.context.view_layer.update(); suyakka(bg, 'spine_03'); h = P.modifiers.new('h', 'HOOK'); h.object = bg; h.vertex_group = 'pin'; bpy.context.view_layer.update(); h.matrix_inverse = bg.matrix_world.inverted()
-q = P.modifiers.new('mato', 'CLOTH'); s = q.settings; s.quality = 9; s.mass = .24; s.air_damping = 1.; s.tension_stiffness = s.compression_stiffness = 22; s.shear_stiffness = 9; s.bending_stiffness = .6; s.tension_damping = s.compression_damping = 6; s.vertex_group_mass = 'pin'; s.pin_stiffness = 1.; q.collision_settings.distance_min = .07; q.collision_settings.collision_quality = 4; q.collision_settings.use_self_collision = True; q.collision_settings.self_distance_min = .05; q.point_cache.frame_start = -35; q.point_cache.frame_end = TO
+q = P.modifiers.new('mato', 'CLOTH'); s = q.settings; s.quality = 9; s.mass = .24; s.air_damping = 1.; s.tension_stiffness = s.compression_stiffness = 22; s.shear_stiffness = 9; s.bending_stiffness = .12; s.tension_damping = s.compression_damping = 6; s.vertex_group_mass = 'pin'; s.pin_stiffness = 1.; q.collision_settings.distance_min = .07; q.collision_settings.collision_quality = 4; q.collision_settings.use_self_collision = True; q.collision_settings.self_distance_min = .05; q.point_cache.frame_start = -35; q.point_cache.frame_end = TO
 sc.gravity = (0, 0, -30.)
 def maydon(tur, kuch, **k):
     e = bpy.data.objects.new(tur, None); sc.collection.objects.link(e); bpy.context.view_layer.objects.active = e; [o.select_set(False) for o in sc.objects]; e.select_set(True); bpy.ops.object.forcefield_toggle(); e.field.type = tur; e.field.strength = kuch; [setattr(e.field, a, b) for a, b in k.items()]; return e
-sh = maydon('WIND', float(os.environ.get('SH', 92)), flow=1., noise=1.2); sh.rotation_euler = V((.10, 1, .30)).to_track_quat('Z', 'Y').to_euler(); maydon('TURBULENCE', float(os.environ.get('TB', 30)), size=6., flow=.5, use_global_coords=True)
+sh = maydon('WIND', float(os.environ.get('SH', 84)), flow=1., noise=2.5); sh.rotation_euler = V((.10, 1, .30)).to_track_quat('Z', 'Y').to_euler(); maydon('TURBULENCE', float(os.environ.get('TB', 75)), size=4., flow=.4, use_global_coords=True)
+for f_ in range(-35, TO + 9, 4):                     # epkin: kuchi va yo'nalishi o'zgarib turadi
+    u_ = f_ / 24; sh.field.strength = float(os.environ.get('SH', 84)) * (1.15 + .55 * math.sin(u_ * 3.3) + .30 * math.sin(u_ * 7.9 + 1)); sh.field.keyframe_insert('strength', frame=f_); sh.rotation_euler = V((.55 * math.sin(u_ * 2.6 + .8) - .25, 1, .34 + .22 * math.sin(u_ * 4.7))).to_track_quat('Z', 'Y').to_euler(); sh.keyframe_insert('rotation_euler', frame=f_)
 su = P.modifiers.new('sub', 'SUBSURF'); su.levels = 0; su.render_levels = 1; so = P.modifiers.new('q', 'SOLIDIFY'); so.thickness = .03
 mt = bpy.data.materials.new('qizil'); mt.use_nodes = True; t = mt.node_tree; B = t.nodes['Principled BSDF']; B.inputs['Base Color'].default_value = (.42, .008, .012, 1); B.inputs['Roughness'].default_value = .75; B.inputs['Sheen Weight'].default_value = .35; T_ = t.nodes.new('ShaderNodeBsdfTranslucent'); T_.inputs[0].default_value = (.95, .035, .02, 1); mx = t.nodes.new('ShaderNodeMixShader'); mx.inputs[0].default_value = .45; t.links.new(B.outputs[0], mx.inputs[1]); t.links.new(T_.outputs[0], mx.inputs[2]); t.links.new(mx.outputs[0], t.nodes['Material Output'].inputs[0]); me.materials.append(mt)
 # --- bug'doyzor va quyosh botishi ---
