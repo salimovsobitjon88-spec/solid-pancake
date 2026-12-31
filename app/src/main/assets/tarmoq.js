@@ -197,9 +197,11 @@
       try {
         if (tur === "ig") { let m = await IG.api("GET", "me", { fields: "user_id,username" }); if (Array.isArray(m.data)) m = m.data[0]; qoy((s) => { s.ig.id = String(m.user_id || m.id); s.ig.nom = m.username; }); }
         else {
-          const m = await IG.api("GET", "me/accounts", { fields: "name,instagram_business_account{id,username}" });
-          const a = (m.data || []).map((p) => p.instagram_business_account).filter(Boolean);
-          if (!a.length) throw Error("Bu Facebook kalitida Instagram Professional akkauntga bog'langan sahifa topilmadi");
+          // Yangi ilovalar (Unified login) kaliti: akkauntlar me/assigned_instagram_accounts da; eski Facebook kaliti: sahifaga bog'langan me/accounts
+          let a = [];
+          try { a = ((await IG.api("GET", "me/assigned_instagram_accounts", { fields: "id,username" })).data || []).filter((x) => x.id); } catch {}
+          if (!a.length) { const m = await IG.api("GET", "me/accounts", { fields: "name,instagram_business_account{id,username}" }); a = (m.data || []).map((p) => p.instagram_business_account).filter(Boolean); }
+          if (!a.length) throw Error("Bu kalitda Instagram Professional akkaunt topilmadi. Meta sahifasida «Add account» bilan akkauntni qo'shib, kalitni qayta oling");
           qoy((s) => { s.ig.id = a[0].id; s.ig.nom = a[0].username; s.ig.boshqa = a.map((x) => [x.id, x.username]); });
         }
       } catch (e) { qoy((s) => { if (oldingi?.nom) s.ig = oldingi; else delete s.ig; }); throw e; }
