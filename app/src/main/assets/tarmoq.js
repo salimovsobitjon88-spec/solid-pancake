@@ -169,10 +169,23 @@
     almash(nom) {
       qoy((s) => { const k = s.igSaqlangan || {}; if (!k[nom] || s.ig?.nom === nom) return; if (s.ig?.nom) k[s.ig.nom] = s.ig; s.ig = k[nom]; delete k[nom]; s.igSaqlangan = k; });
     },
-    qoshish() { qoy((s) => { if (s.ig?.nom) { s.igSaqlangan = { ...(s.igSaqlangan || {}), [s.ig.nom]: s.ig }; delete s.ig; s.igQosh = true; } }); },
+    // Hamma akkaunt kalitini yangilab turadi (kalit 60 kun yashaydi, 7 kunda bir yangilanadi), faol bo'lmaganlarini ham
+    async yangilaHamma() {
+      if (!D || IG.yangilanyapti) return; IG.yangilanyapti = true;
+      try {
+        for (const nom of IG.akkauntlar()) {
+          const s0 = ol(), g = s0.ig?.nom === nom ? s0.ig : s0.igSaqlangan?.[nom]; if (!g || g.tur !== "ig" || Date.now() - (g.sana || 0) < 7 * 864e5) continue;
+          let r; try { r = await so("GET", "https://graph.instagram.com/refresh_access_token?" + forma({ grant_type: "ig_refresh_token", access_token: g.tok })); } catch { continue; }
+          const joy = (s) => s.ig?.nom === nom ? s.ig : s.igSaqlangan?.[nom];
+          if (r.j?.access_token) qoy((s) => { const x = joy(s); if (x && x.tok === g.tok) { x.tok = r.j.access_token; x.sana = Date.now(); delete x.eski; } });
+          else if (r.s === 400 || r.s === 401) qoy((s) => { const x = joy(s); if (x && x.tok === g.tok) x.eski = 1; });
+        }
+      } finally { IG.yangilanyapti = false; }
+    },
+    qoshish() { qoy((s) => { if (s.igBosqich) { delete s.igBosqich[1]; delete s.igBosqich[3]; } if (s.ig?.nom) { s.igSaqlangan = { ...(s.igSaqlangan || {}), [s.ig.nom]: s.ig }; delete s.ig; s.igQosh = true; } }); },
     akkPanel() {
       const r = IG.akkauntlar(); if (!r.length) return null;
-      const sel = r.length > 1 ? tanlov(r.map((n) => [n, "@" + n])) : null;
+      const sel = r.length > 1 ? tanlov(r.map((n) => { const s = ol(), g = s.ig?.nom === n ? s.ig : s.igSaqlangan?.[n]; return [n, "@" + n + (g?.eski ? " (kalit eskirgan, qayta ulang)" : "")]; })) : null;
       if (sel) { sel.value = ol().ig?.nom || r[0]; sel.onchange = () => { IG.almash(sel.value); xabar("Faol akkaunt: @" + sel.value); chiz(); }; }
       return E("div", { style: "border:1px solid #444;border-radius:8px;padding:8px;margin:6px 0" }, matn(r.length > 1 ? "Akkauntlar (" + r.length + "). Yuklash, izohlar va efir tanlangan akkauntda bo'ladi:" : "Ulangan akkaunt: @" + r[0]), sel,
         tug("+ Yana Instagram akkaunt qo'shish", () => { IG.qoshish(); chiz(); }));
@@ -200,7 +213,7 @@
         const c = E("input", { type: "checkbox", checked: !!bosqich[n], style: "width:22px;height:22px;flex:none" }); c.onchange = () => qoy((s) => { s.igBosqich = { ...(s.igBosqich || {}), [n]: c.checked }; });
         return E("div", { style: "border:1px solid var(--fld);border-radius:10px;padding:10px;margin-top:10px" }, E("label", { style: "display:flex;gap:10px;align-items:center;font-weight:700" }, c, n + ". " + nom), izoh.map((x) => matn(x)), url ? tug(tugma, () => D.brauzer(url), 1) : null);
       };
-      return [bosh(s0.igQosh ? "Yana bir akkauntni ulash" : "Instagram'ni ulash"), matn("Bir marta ulanadi. Keyin ilova videoni Instagram'ga o'zi joylaydi: Claude ham, kompyuter ham kerak emas. Kalit faqat shu telefonda saqlanadi."), ortga,
+      return [bosh(s0.igQosh ? "Yana bir akkauntni ulash" : "Instagram'ni ulash"), matn("Bir marta ulanadi. Keyin ilova videoni Instagram'ga o'zi joylaydi: Claude ham, pullik xizmat ham kerak emas. Kalit faqat shu telefonda saqlanadi va o'zi yangilanib turadi."), s0.igQosh ? matn("2-qadam qayta kerak emas: bitta Meta ilovasi hamma akkauntingizga yetadi. 1, 3 va 4-qadamni bajaring.") : null, ortga,
         qadam(1, "Akkauntni Professional qiling", ["Instagram ilovasida: Sozlamalar → «Akkaunt turi va vositalar» → «Professional akkauntga o'tish» → Creator. Bepul. Akkaunt ochiq (public) bo'lsin."], "Instagram'ni ochish", "https://www.instagram.com/accounts/convert_to_professional_account/"),
         qadam(2, "Meta'da ilova oching", ["Facebook akkaunt bilan kiring. «Create app» → nom va email → «Manage messaging & content on Instagram» → «Next» → «Create app». Biznes so'rasa, hozircha ulamaslikni tanlang.", "Sahifa kichik ko'rinsa, brauzer menyusida «Kompyuter versiyasi»ni yoqing."], "Meta sahifasini ochish", "https://developers.facebook.com/apps/creation/"),
         qadam(3, "Kalit oling", ["Ilovangizda «Use cases» → «Customize» → «API setup with Instagram login».", "«Add all required permissions» bosing va ro'yxatda instagram_business_content_publish borligini tekshiring.", "«Generate access tokens» → «Add account» → Instagram'ga kiring. Keyin «Generate token» → «Copy». Kalit bir marta ko'rsatiladi."], "Ilovalarim sahifasini ochish", "https://developers.facebook.com/apps/"),
@@ -219,6 +232,7 @@
       const yollar = [
         async () => { const r = await formaYukla("https://litterbox.catbox.moe/resources/internals/api.php", { reqtype: "fileupload", time: "12h" }, "fileToUpload", nom, V.manba, j); if (r.s !== 200) throw Error("HTTP " + r.s); return (r.b || "").trim(); },
         ...(V.hajm < 95e6 ? [async () => { const r = await formaYukla("https://tmpfiles.org/api/v1/upload", {}, "file", nom, V.manba, j); return String(r.j?.data?.url || "").replace(/^http:/, "https:").replace("tmpfiles.org/", "tmpfiles.org/dl/"); }] : []),
+        ...(V.hajm < 125e6 ? [async () => { const r = await formaYukla("https://uguu.se/upload", {}, "files[]", nom, V.manba, j); return String(r.j?.files?.[0]?.url || ""); }] : []),
       ];
       for (const y of yollar) try { const u = await y(); if (/^https:\/\/\S+$/.test(u)) return u; throw Error("havola kelmadi"); } catch (e) { xatolar.push(e.message); }
       throw Error("Video vaqtinchalik havolaga chiqmadi (" + xatolar.join("; ") + "). Birozdan keyin qayta urinib ko'ring yoki «Instagram ilovasida ochish»ni bosing");
@@ -240,20 +254,27 @@
       const g = ol().ig, izoh = maydon("", "Post matni va heshteglar (30 tagacha)", 4, 2200), [lenta, lentaL] = belgi("Lentada ham ko'rinsin", true), [ch, yangi] = chiziq();
       const akkTanlov = g.boshqa && g.boshqa.length > 1 ? tanlov(g.boshqa.map(([i, n]) => [i, "@" + n])) : null;
       if (akkTanlov) { akkTanlov.value = g.id; akkTanlov.onchange = () => qoy((s) => { s.ig.id = akkTanlov.value; s.ig.nom = (s.ig.boshqa.find((x) => x[0] === akkTanlov.value) || [])[1]; }); }
-      return [IG.akkPanel(), matn("Akkaunt: @" + g.nom + (g.tur === "fb" ? " (Facebook kaliti orqali)" : "")), akkTanlov, izoh, lentaL, ch,
+      const hamma = IG.akkauntlar().length > 1 ? IG.akkauntlar().map((n) => { const [c, l] = belgi("@" + n, n === g.nom); return [n, c, l]; }) : [];
+      return [IG.akkPanel(), hamma.length ? E("div", { style: "margin:8px 0" }, matn("Qaysi akkauntlarga joylansin?"), hamma.map((x) => x[2])) : matn("Akkaunt: @" + g.nom + (g.tur === "fb" ? " (Facebook kaliti orqali)" : "")), hamma.length ? null : akkTanlov, izoh, lentaL, ch,
         ikkiBos("Instagram'ga joylash", "Joylaymi? Darrov hammaga ko'rinadi", async (b) => {
           if (!V) throw Error("Avval videoni tanlang");
           if ((izoh.value.match(/#[^\s#]+/g) || []).length > 30) throw Error("Heshteg 30 tadan oshmasin");
           await ish(b, async () => {
-            const g = ol().ig, t = await IG.tok(), p = { media_type: "REELS", caption: izoh.value, share_to_feed: lenta.checked ? "true" : "false" };
-            let cid = null;
-            if (g.tur === "fb") { xabar("Instagram'ga ulanmoqda..."); const k = await IG.api("POST", g.id + "/media", { ...p, upload_type: "resumable" }); if (!k.uri) throw Error("Instagram yuklash manzilini bermadi"); await IG.rupload(k.uri, t, yangi); cid = k.id; }
-            else { const url = await IG.havola(yangi); xabar("Instagram videoni olmoqda..."); cid = (await IG.api("POST", g.id + "/media", { ...p, video_url: url })).id; }
-            await IG.kuzat(cid, yangi);
-            xabar("Joylanmoqda...");
-            const m = await IG.api("POST", g.id + "/media_publish", { creation_id: cid }); yangi(1);
-            let link = ""; try { link = (await IG.api("GET", m.id, { fields: "permalink" })).permalink || ""; } catch {}
-            tarix("Instagram", link || "@" + g.nom); xabar("@" + g.nom + " ga joylandi" + (link ? ": " + link : ""));
+            const asl = ol().ig.nom, kimga = hamma.length > 1 ? hamma.filter(([, c]) => c.checked).map(([n]) => n) : [asl], natija = []; let havola = "", ok = 0;
+            if (!kimga.length) throw Error("Kamida bitta akkauntni belgilang");
+            for (const [i, nom] of kimga.entries()) {
+              IG.almash(nom); const old = kimga.length > 1 ? "(" + (i + 1) + "/" + kimga.length + ") @" + nom + ": " : "";
+              try {
+                const g = ol().ig, t = await IG.tok(), p = { media_type: "REELS", caption: izoh.value, share_to_feed: lenta.checked ? "true" : "false" }; let cid = null;
+                if (g.tur === "fb") { xabar(old + "Instagram'ga ulanmoqda..."); const k = await IG.api("POST", g.id + "/media", { ...p, upload_type: "resumable" }); if (!k.uri) throw Error("Instagram yuklash manzilini bermadi"); await IG.rupload(k.uri, t, yangi); cid = k.id; }
+                else { havola ||= await IG.havola(yangi); xabar(old + "Instagram videoni olmoqda..."); cid = (await IG.api("POST", g.id + "/media", { ...p, video_url: havola })).id; }
+                await IG.kuzat(cid, yangi); xabar(old + "Joylanmoqda...");
+                const m = await IG.api("POST", g.id + "/media_publish", { creation_id: cid }); yangi(1); ok++;
+                let link = ""; try { link = (await IG.api("GET", m.id, { fields: "permalink" })).permalink || ""; } catch {}
+                tarix("Instagram", link || "@" + nom); natija.push("@" + nom + " ga joylandi" + (link ? ": " + link : ""));
+              } catch (e) { if (kimga.length === 1) throw e; natija.push("@" + nom + ": " + e.message); }
+            }
+            IG.almash(asl); xabar(natija.join("\n"));
           });
         }),
         tug("Instagram ilovasida ochish", () => V ? D.ulash(V.manba, "com.instagram.android") : xabar("Avval videoni tanlang"), 1),
@@ -625,7 +646,7 @@
       "developers.facebook.com ga kiring (Facebook akkaunt kerak), «Create app» → «Manage messaging & content on Instagram» (Instagram API) ni tanlang.",
       "«API setup with Instagram login» → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering: instagram_business_content_publish va izohlarga javob uchun instagram_business_manage_comments.",
       "Akkaunt yonidagi «Generate token»ni bosing, chiqqan uzun kalitni nusxalab, shu yerga qo'ying. Ilova ishlab chiqish rejimida qolsa ham o'z akkauntingizga joylash ishlaydi.",
-      "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun vaqtinchalik havolaga (litterbox.catbox.moe yoki tmpfiles.org, ko'pi bilan 12 soat) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
+      "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun vaqtinchalik havolaga (litterbox.catbox.moe, tmpfiles.org yoki uguu.se, ko'pi bilan 12 soat) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
       "Kuniga 50 tagacha post mumkin (har bir akkauntga alohida).",
       "Bir nechta akkaunt: hammasiga bitta Meta ilovasi yetadi. Har bir akkaunt Professional bo'lishi kerak. «Generate access tokens» qismida har biri uchun «Add account» bosib, o'sha akkauntga kirasiz. Agar akkaunt qo'shilmasa: ilovaning «App roles» → «Roles» → «Instagram Testers» qismiga akkaunt nomini qo'shing va taklifni Instagram'da qabul qiling (Sozlamalar → «Website permissions» → «Apps and websites» → «Tester invites»). Har birining kalitini ilovada «+ Yana Instagram akkaunt qo'shish» orqali qo'ying."],
     ef: ["YouTube kanalingiz telefon raqami bilan tasdiqlangan bo'lishi kerak: youtube.com/verify.",
@@ -667,6 +688,7 @@
   }
   function yop() { if (ishlayapti) return xabar("Yuklash tugashini kuting"); IZ.toxtat(); oyna && oyna.remove(); oyna = null; }
 
+  setTimeout(() => IG.yangilaHamma().catch(() => {}), 6000);
   window.Tarmoq = {
     _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), igApi: (u, y, p) => IG.api(u, y, p), ol, efirId: () => ol().efir?.id },
     // ---- Claude boshqaruvi uchun ----
@@ -690,7 +712,7 @@
       if (bolimi) tab = bolimi;
       if (!D) { alert("Bu qism faqat Android ilovada ishlaydi"); return; }
       if (oyna) oyna.remove();
-      xab = E("div", { hidden: true, role: "status", style: "position:sticky;top:0;z-index:1;background:var(--sel);color:#fff;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text" }); ich = E("div");
+      xab = E("div", { hidden: true, role: "status", style: "position:sticky;top:0;z-index:1;background:var(--sel);color:#fff;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere;white-space:pre-line;user-select:text;-webkit-user-select:text" }); ich = E("div");
       const quti = E("div", { style: "max-height:86dvh;overflow:auto;touch-action:pan-y" }, E("div", { textContent: "YouTube, Instagram, TikTok'ga joylash", style: "font-weight:700;font-size:17px" }), xab, ich, tug("Yopish", yop, 1));
       oyna = E("div", { className: "sheet" }, quti); document.body.append(oyna);
       if (nom) {
