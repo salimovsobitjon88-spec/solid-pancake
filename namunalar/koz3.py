@@ -2,7 +2,7 @@
 Dars: 1000055970 ("Procedural iris"). koz3(joy, R, rang) -> [shox parda+oq, iris]; -Y ga qaraydi"""
 import bpy, numpy as np, math
 from scipy.ndimage import map_coordinates, gaussian_filter
-RANG = dict(yashil=((.105, .150, .100), (.25, .135, .05)), kok=((.10, .17, .26), (.26, .20, .11)), jigar=((.085, .038, .014), (.20, .095, .03)), och=((.17, .085, .03), (.30, .17, .06)))
+RANG = dict(yashil=((.105, .150, .100), (.25, .135, .05)), kok=((.10, .17, .26), (.26, .20, .11)), jigar=((.050, .021, .009), (.105, .046, .016)), och=((.095, .045, .018), (.18, .090, .032)))
 def iris(na=1000, nr=120, sid=3, rang='yashil', q0=.36):
     rg = np.random.default_rng(sid); a = np.linspace(0, 2 * np.pi, na, endpoint=False); u = np.linspace(0, 1, nr); U, A = np.meshgrid(u, a, indexing='ij')
     def N(ka, ku, w=0.):                              # aylana bo'ylab davriy, radius bo'ylab sekin shovqin
