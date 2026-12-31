@@ -227,9 +227,10 @@ c = bpy.data.objects.new("c", cam); sc.collection.objects.link(c); sc.camera = c
 c.location = (0, -11.8, 2.7); c.rotation_euler = (Vector((0, 0, 2.25)) - c.location).to_track_quat('-Z', 'Y').to_euler()
 
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
-sc.cycles.samples = 20 if FULL else 48; sc.cycles.use_denoising = True
+sc.cycles.samples = 12 if FULL else 48; sc.cycles.use_denoising = True
 sc.render.use_persistent_data = True
 sc.render.resolution_x, sc.render.resolution_y = 720, 1280
+if FULL: sc.render.resolution_percentage = 75
 sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 92
 if FULL:
     sc.render.filepath = "frames/f"; bpy.ops.render.render(animation=True)

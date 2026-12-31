@@ -16,10 +16,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6
       - run: pip install bpy==4.2.0
       - run: |
-          rm -rf out; MODE=$(cat mode.txt) python panda.py
+          rm -rf out; MODE=$(cat mode.txt) python panda.py || test -f frames/f0216.jpg; ls -l out
           if [ -d frames ]; then
             python wav.py
-            ffmpeg -v error -framerate 24 -i frames/f%04d.jpg -i s.wav -c:v libx264 -profile:v main -level 4.0 -pix_fmt yuv420p -crf 21 -c:a aac -shortest -movflags +faststart out/pandavoy_3d.mp4
+            ffmpeg -v error -framerate 24 -i frames/f%04d.jpg -i s.wav -vf scale=720:1280:flags=lanczos -c:v libx264 -profile:v main -level 4.0 -pix_fmt yuv420p -crf 21 -c:a aac -shortest -movflags +faststart out/pandavoy_3d.mp4
           fi
       - run: |
           git config user.name render; git config user.email render@users.noreply.github.com
