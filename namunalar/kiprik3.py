@@ -4,7 +4,7 @@ from collections import defaultdict
 def _chiz(P, n):                                         # nuqtalar yo'li bo'yicha teng n nuqta
     d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; t = np.linspace(0, d[-1], n) if np.isscalar(n) else np.asarray(n) * d[-1]
     return np.stack([np.interp(t, d, P[:, k]) for k in range(3)], 1)
-def tolali(o, ust=105, ost=58, uz=.088, uz_ost=.05, r=.00075, rang=(.012, .008, .006), sid=4, qad=9):
+def tolali(o, ust=105, ost=58, uz=.088, uz_ost=.05, r=.00075, rang=(.012, .008, .006), sid=4, qad=9, drv=True):
     rn = np.random.RandomState(sid); q = o.data; P = np.array([v.co for v in q.vertices]); par = list(range(len(P)))
     def f(a):
         while par[a] != a: a = par[a]
@@ -56,6 +56,7 @@ def tolali(o, ust=105, ost=58, uz=.088, uz_ost=.05, r=.00075, rang=(.012, .008, 
             if 'koz_yum' in kb.name:                     # qovoq tushganda ustki kiprik oldinga-pastga buriladi
                 dz = s @ M[:3, :3].T[:, 2]; bu = np.where(YU, np.clip(-dz / (abs(dz[YU].min()) + 1e-6) * 3, .55, 1) * 1.45 if dz[YU].min() < -.02 else 0, 0); W3 = ild @ M[:3, :3].T; c0 = W3[:, :3].mean(1, keepdims=True); h = W3 - c0; ca, sa = np.cos(bu)[:, None], np.sin(bu)[:, None]; h = np.stack([h[..., 0], h[..., 1] * ca + h[..., 2] * -sa, h[..., 1] * sa + h[..., 2] * ca], -1); h[..., 1] -= bu[:, None] * .010; IS = (h + c0) @ I[:3, :3].T
             yk = y.shape_key_add(name=kb.name, from_mix=False); yk.data.foreach_set('co', (IS + s[:, None]).reshape(-1)); yk.slider_min, yk.slider_max = kb.slider_min, kb.slider_max; yk.value = kb.value
+            if not drv: continue
             fc = [x for x in (q.shape_keys.animation_data.drivers if q.shape_keys.animation_data else []) if x.data_path == f'key_blocks["{kb.name}"].value']
             dr = yk.driver_add('value').driver; dr.type = 'SUM'; vr = dr.variables.new(); vr.targets[0].id_type = 'KEY'; vr.targets[0].id = q.shape_keys; vr.targets[0].data_path = f'key_blocks["{kb.name}"].value'
     for md in o.modifiers:

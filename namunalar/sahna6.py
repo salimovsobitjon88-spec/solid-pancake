@@ -1,5 +1,5 @@
 """Kechki ko'cha: erkak va ayol suhbatlashadi (CMU 18_08 + 19_08)"""
-import sys, os; sys.path[:0] = [p for p in (os.getcwd(), os.path.join(os.getcwd(), 'namunalar'), '/home/claude/bola') if os.path.isdir(p)]; sys.argv = ['t']
+import sys, os; sys.path[:0] = [p for p in (os.getcwd(), os.path.join(os.getcwd(), 'namunalar')) if os.path.isdir(p)]; sys.argv = ['t']
 from joy import *
 from tanaq import erkin_barmoq
 from kocha import kocha
@@ -15,7 +15,7 @@ def juft(n1, n2): return min(HR.harakat(r, BM('18_08.bvh'), 1, (JX, JY), bosh_ko
 juft('ozi', 'ozi'); sc.frame_set(50); a_, b_ = [q.matrix_world @ q.pose.bones['head'].head for q in (r, r2)]; yb = lambda p, q: math.degrees(math.atan2(q.x - p.x, -(q.y - p.y))); print('nigoh', yb(a_, b_), yb(b_, a_)); TO = juft(yb(a_, b_), yb(b_, a_))   # har biri suhbatdoshiga qaraydi
 AY, ER = "Hi! I was waiting for you.", "Sorry I'm late. Let's walk."
 def ayt(O_, a, b, matn, asos, urgu): z = MV.gap_uz(matn) / max(8., b - a); z = min(1.45, max(.8, z)); return MV.gap(O_, a, matn, asos, tez=z, urgu=urgu)
-AA, EA = dict(kulgi=.42, qosh_kotar=.16), dict(kulgi=.24, qosh_kotar=.20, qosh_xafa=.12)
+AA, EA = dict(kulgi=.42, qosh_kotar=.12), dict(kulgi=.28, qosh_kotar=.10)
 print('gap', ayt(O2, 6, 56, AY, AA, ('hi', 'waiting'))); mimk(O2, 66, kulgi=.30, qosh_kotar=.1); mimk(O2, TO, kulgi=.45, qosh_kotar=.1); MV.kozyum(O2, (24, 71, 98))
 mimk(O, 1, **EA); mimk(O, 50, **{**EA, 'kulgi': .32}); print('gap', ayt(O, 61, TO - 8, ER, EA, ('late', 'walk'))); mimk(O, TO, **{**EA, 'kulgi': .4}); MV.kozyum(O, (14, 58, 92))
 [bpy.data.objects.remove(l) for l in list(sc.objects) if l.type == 'LIGHT']; kocha(sc); w = bpy.data.worlds.new('kech'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.20, .27, .42, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55; sc.view_settings.exposure = .55; sc.view_settings.white_balance_temperature = 5200; sc.cycles.volume_bounces = 0
@@ -31,4 +31,4 @@ for v_k in sc.objects:                              # vitrina nuri soch chetini 
     if v_k.type == 'LIGHT' and v_k.name.startswith('vitrina') and (v_k.location - h2).length < 70: v_k.data = v_k.data.copy(); v_k.data.energy *= .14; v_k.data.color = (1, .93, .86)
 l = bpy.data.lights.new('yuz', 'AREA'); l.size = 6; l.energy = 680; l.color = (1, .82, .62); q = bpy.data.objects.new('yuz', l); ct = (h1 + h2) / 2; u = h2 - h1; u.z = 0; u.normalize(); nn = V((u.y, -u.x, 0)); nn = nn if nn.y < 0 else -nn; q.location = ct + nn * 10 + V((0, 0, 4.5)); q.rotation_euler = (ct - q.location).to_track_quat('-Z', 'Y').to_euler(); q.visible_camera = False; sc.collection.objects.link(q)
 sc.frame_end = TO; sc.frame_set(1)
-sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure += 0.15      # haqiqiy videoga solishtirib: kontrast va yorug'lik
+sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure += 0.5      # haqiqiy videoga solishtirib: kontrast va yorug'lik

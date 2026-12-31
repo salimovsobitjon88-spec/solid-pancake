@@ -3,7 +3,7 @@ Dars: 1000055970 ("Procedural iris"). koz3(joy, R, rang) -> [shox parda+oq, iris
 import bpy, numpy as np, math
 from scipy.ndimage import map_coordinates, gaussian_filter
 RANG = dict(yashil=((.105, .150, .100), (.25, .135, .05)), kok=((.10, .17, .26), (.26, .20, .11)), jigar=((.085, .038, .014), (.20, .095, .03)), och=((.17, .085, .03), (.30, .17, .06)))
-def iris(na=1400, nr=170, sid=3, rang='yashil', q0=.36):
+def iris(na=1000, nr=120, sid=3, rang='yashil', q0=.36):
     rg = np.random.default_rng(sid); a = np.linspace(0, 2 * np.pi, na, endpoint=False); u = np.linspace(0, 1, nr); U, A = np.meshgrid(u, a, indexing='ij')
     def N(ka, ku, w=0.):                              # aylana bo'ylab davriy, radius bo'ylab sekin shovqin
         T = rg.normal(0, 1, (int(ku) + 6, int(ka))); T /= 1.9; return map_coordinates(T, [U * ku + 2, (A + w) / (2 * np.pi) * ka], order=3, mode='grid-wrap')
@@ -32,3 +32,17 @@ def koz3(joy, R, rang='yashil', sid=3, q0=.36, ota=None):
     q = bpy.data.meshes.new('ich'); an = np.linspace(0, 2 * np.pi, 48, endpoint=False); q.from_pydata([(x * ri * 1.1, -R * .72, z * ri * 1.1) for x, z in zip(np.cos(an), np.sin(an))], [], [list(range(48))]); mq = bpy.data.materials.new('ich'); mq.use_nodes = True; mq.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.001, .001, .001, 1); mq.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0; q.materials.append(mq); S.append(bpy.data.objects.new('ich', q))
     for o in S: C.objects.link(o); o.location = joy; o.parent = ota
     return S
+
+def ulash(O, rang, r, sid=3):
+    """aktyor ko'ziga ulash: bosh bilan yuradi, qara_x / qara_z mimika kalitlari bilan aylanadi; eski ko'z yashiriladi"""
+    e = O['high-poly']; v = np.array([x.co for x in e.data.vertices]); D = {'green': 'yashil', 'blue': 'kok', 'lightblue': 'kok', 'brown': 'jigar', 'brownlight': 'och'}; vg = e.vertex_groups
+    for sd in (1, -1):
+        k = np.where(v[:, 0] * sd > 0)[0]; w = v[k]; lo, hi = w.min(0), w.max(0); R = (hi[0] - lo[0]) / 2; ce = np.array([(lo[0] + hi[0]) / 2, lo[1] + R * 1.10, (lo[2] + hi[2]) / 2]); og = {vg[g.group].name: g.weight for g in e.data.vertices[int(k[0])].groups}
+        for y in koz3((0, 0, 0), R, D.get(rang, 'jigar'), sid if sd > 0 else sid + 2):
+            y.location = 0, 0, 0; P = np.empty(len(y.data.vertices) * 3); y.data.vertices.foreach_get('co', P); P = P.reshape(-1, 3); y.parent = e.parent; y.matrix_parent_inverse = e.matrix_parent_inverse.copy(); y.matrix_basis = e.matrix_basis.copy()
+            y.data.vertices.foreach_set('co', (P + ce).astype('f4').ravel()); y.shape_key_add(name='Basis')
+            for n, ax, an in (('qara_x', 2, .42), ('qara_z', 0, -.30)):
+                c, s = math.cos(an), math.sin(an); M = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) if ax == 2 else np.array([[1, 0, 0], [0, c, -s], [0, s, c]]); q = y.shape_key_add(name=n, from_mix=False); q.data.foreach_set('co', (P @ M.T + ce).astype('f4').ravel()); q.slider_min, q.slider_max, q.value = -1., 1.2, 0
+            for n, w_ in og.items(): y.vertex_groups.new(name=n).add(list(range(len(P))), w_, 'REPLACE')
+            y.modifiers.new('suyak', 'ARMATURE').object = r; O[f'k3_{y.name}'] = y
+    e.hide_render = True

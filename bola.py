@@ -5,7 +5,7 @@ from mathutils.bvhtree import BVHTree
 from scipy.spatial import cKDTree
 PI = math.pi; sm = asos.sm; g_ = lambda P, c, r: np.exp(-(((P - np.array(c)) / np.array(r)) ** 2).sum(-1))
 U_ = 'expression/units/caucasian/'
-IFODA = {'kulgi': [('mouth-corner-puller', 1.), ('eye-left-slit', .25), ('eye-right-slit', .25)], 'ogiz_och': [('mouth-open', 1.)], 'ogiz_O': [('mouth-pursing', .75), ('mouth-open', .30)], 'xafa': [('mouth-depression', .9)], 'koz_yum_L': [('eye-left-closure', 1.32)], 'koz_yum_R': [('eye-right-closure', 1.32)], 'qosh_kotar': [('eyebrows-left-up', 1.), ('eyebrows-right-up', 1.)], 'qosh_jahl': [('eyebrows-left-down', 1.), ('eyebrows-right-down', 1.)], 'qosh_xafa': [('eyebrows-left-inner-up', 1.), ('eyebrows-right-inner-up', 1.)]}
+IFODA = {'kulgi': [('mouth-corner-puller', 1.), ('eye-left-slit', .25), ('eye-right-slit', .25)], 'ogiz_och': [('mouth-open', 1.)], 'ogiz_O': [('mouth-pursing', .75), ('mouth-open', .30)], 'xafa': [('mouth-depression', .9)], 'koz_yum_L': [('eye-left-closure', 1.06)], 'koz_yum_R': [('eye-right-closure', 1.06)], 'qosh_kotar': [('eyebrows-left-up', 1.), ('eyebrows-right-up', 1.)], 'qosh_jahl': [('eyebrows-left-down', 1.), ('eyebrows-right-down', 1.)], 'qosh_xafa': [('eyebrows-left-inner-up', 1.), ('eyebrows-right-inner-up', 1.)]}
 LR_ = lambda n, w: [(n.replace('*', 'l'), w), (n.replace('*', 'r'), w)]
 def model(yosh={'child': 1.}, erkak=1., bosh=1.22, koz=1.10, nishon=(), tabiiy=False, **k):
     """bosh, koz: multfilm nisbati (1 = tabiiy). nishon: [('nose/nose-scale-vert-incr', .4), ...] yuzga o'ziga xoslik beradi"""
