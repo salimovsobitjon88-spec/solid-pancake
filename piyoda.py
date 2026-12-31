@@ -41,14 +41,16 @@ def meshlar(Mt, kim, tus, i):                       # 24 holat mesh, materiallar
 TUS = [(1, 1, 1), (.55, .5, .5), (1.5, 1.25, 1.05), (.7, .95, .8)]
 class Piyodalar:                                    # yo'lak bo'ylab yuruvchilar; kadr(f) har kadrda holat va joyni qo'yadi
     def __init__(s, Mt, S, C, y0, y1, zich=.09, kim=None, sid=1, joy=0., turlar=2, x_max=30.):
-        R = np.random.default_rng(sid); kim = kim or sorted(os.path.basename(p)[7:-4] for p in glob.glob(J + '/piyoda_*.npz')); T = [(*meshlar(Mt, k, TUS[j], j), k) for k in kim for j in range(turlar)]; s.L = []; s.H = []; KY = S['KY']; a, b = next((a, b) for a, b in S['KX'] if a < 0 < b)
+        R = np.random.default_rng(sid); kim = kim or sorted(os.path.basename(p)[7:-4] for p in glob.glob(J + '/piyoda_*.npz')); T = [(*meshlar(Mt, k, TUS[j], j), k) for k in kim for j in range(turlar)]; s.L = []; s.H = []; nav = []; KY = S['KY']; a, b = next((a, b) for a, b in S['KX'] if a < 0 < b)
         for e, q in ((a, -1), (b, 1)):
             for _ in range(int((y1 - y0) * zich)):
-                yo = R.choice([-1, 1]); y = R.uniform(y0, y1); m, dv, tz, km = T[R.integers(len(T))]; k = R.uniform(.95, 1.05); x = e + q * (R.uniform(1.65, 2.15) if yo > 0 else R.uniform(2.45, 3.0))
+                yo = R.choice([-1, 1]); y = R.uniform(y0, y1); nav = (nav or list(R.permutation(len(T)))); m, dv, tz, km = T[nav.pop()]; k = R.uniform(.95, 1.05); x = e + q * (R.uniform(1.65, 2.15) if yo > 0 else R.uniform(2.45, 3.0))
                 if any(k0 - 1.5 < y < k1 + 1.5 for k0, k1 in KY): continue
                 if any(abs(x - l[2]) < .55 and abs(y - l[3]) < 1.4 for l in s.L): continue
                 o = bpy.data.objects.new('piyoda', m[0]); o.scale = (k,) * 3; o.rotation_euler[2] = math.pi if yo > 0 else 0.; C.objects.link(o); s.L.append((o, m, x, y, yo, R.uniform(), dv, tz * k, joy)); s.H.append((soch_qoy(o, km, C), soch(km)[1]))
         s.kadr(1)
+    def ol(s, l):                                   # bitta piyodani sochi bilan birga olib tashlash
+        i = next(i for i, x in enumerate(s.L) if x is l); [bpy.data.objects.remove(o) for o in (s.H[i][0], l[0])]; s.L.pop(i); s.H.pop(i)
     def kadr(s, f, fps=24):
         t = (f - 1) / fps
         for (o, m, x, y, yo, fz, dv, tz, joy), (q, M) in zip(s.L, s.H): i = int((fz + t / dv) * 24) % 24; o.data = m[i]; q.matrix_basis = M[i]; o.location = (x + joy, y + yo * tz * t, .16)

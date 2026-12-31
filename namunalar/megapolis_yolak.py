@@ -6,7 +6,7 @@ KADR = [(7, 120, (0, 0, 0), (0, 0, 0), 30)]; KADR[0] = (7, 120, ((0, 0, 2), (0, 
 bpy.ops.wm.read_factory_settings(use_empty=True); f = 1; sc = None; J = []
 for i, (sid, n, a, b, lens) in enumerate(KADR): S = shahar(sid, joy=i * 26000.); J.append((S, f, n, a, b, lens, i * 26000.)); f += n
 import piyoda
-S = J[0][0]; be = next(b for a, b in S['KX'] if a < 0 < b); k1 = sorted(S['KY'], key=lambda q: abs(q[0] + 90))[0][1]; y0 = k1 + 3.
+S = J[0][0]; be = next(b for a, b in S['KX'] if a < 0 < b); k1 = sorted(S['KY'], key=lambda q: abs(q[0] + 90))[0][1]; y0 = k1 + 12.5
 J[0] = (S, 1, 120, ((be + 1.95, y0, 1.62), (be + 1.55, y0 + 14, 1.45)), ((be + 1.95, y0 + 4.6, 1.62), (be + 1.35, y0 + 19, 1.6)), 28, 0.)
 sc, c = osmon(J[0][0], 1280, 720, 40); q = sc.objects['quyosh']; w = sc.world.node_tree; sky = next(n for n in w.nodes if n.type == 'TEX_SKY'); bg = w.nodes['Background']
 def kal(o, yo, v, fr, ip='CONSTANT'): setattr(o, yo, v); o.keyframe_insert(yo, frame=fr)
@@ -32,8 +32,10 @@ sc.frame_start = 1; sc.frame_end = f - 1; sc.render.fps = 24; sc.render.use_moti
 
 PY = piyoda.Piyodalar(Mt, S, bpy.context.collection, y0 - 4, y0 + 110, zich=.42, sid=5)
 for l in list(PY.L):                                    # kameraning oldidagi yo'l bo'sh qoladi
-    if l[4] > 0 and l[2] > 0 and l[3] < y0 + 4.5: bpy.data.objects.remove(l[0]); PY.L.remove(l)
+    if l[4] > 0 and l[2] > 0 and l[3] < y0 + 4.5: PY.ol(l)
 for l in list(PY.L):                                    # kameraga 3 m dan yaqin keladigan kishi olinadi
-    if l[2] > 0 and any((lambda q: abs(l[2] - q[0]) < 2.2 and -1. < l[3] + l[4] * l[7] * (g - 1) / 24 - q[1] < 3.)((be + 1.95, y0 + 4.6 * (g - 1) / 119)) for g in range(1, 121, 4)): bpy.data.objects.remove(l[0]); PY.L.remove(l)
+    if l[2] > 0 and any((lambda q: abs(l[2] - q[0]) < 2.2 and -1. < l[3] + l[4] * l[7] * (g - 1) / 24 - q[1] < 3.)((be + 1.95, y0 + 4.6 * (g - 1) / 119)) for g in range(1, 121, 4)): PY.ol(l)
+for o in list(sc.objects):                              # kadr oldini to'sadigan daraxt olinadi
+    if o.type == 'MESH' and o.data.name.startswith('daraxt') and 0 < o.location.x - be < 5 and y0 - 1 < o.location.y < y0 + 9: bpy.data.objects.remove(o)
 def yur_(s_, *a, PY=PY): PY.kadr(s_.frame_current)
-bpy.app.handlers.frame_change_pre.append(yur_); sc.render.use_persistent_data = False; sc.view_settings.exposure += 1.05; print('PIYODA', len(PY.L))
+bpy.app.handlers.frame_change_pre.append(yur_); sc.render.use_persistent_data = False; sc.view_settings.exposure += 1.3; print('PIYODA', len(PY.L))
