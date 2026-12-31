@@ -117,6 +117,8 @@ def bol(R, x0, y0, x1, y1, mn, mx):                     # kvartalni uchastkalarg
     t = R.uniform(.38, .62)
     if w > d: m = x0 + w * t; return bol(R, x0, y0, m, y1, mn, mx) + bol(R, m, y0, x1, y1, mn, mx)
     m = y0 + d * t; return bol(R, x0, y0, x1, m, mn, mx) + bol(R, x0, m, x1, y1, mn, mx)
+def kamay(me, k):                                   # mayda to'rda yasalgan shaklni qirrasini saqlab siyraklashtirish
+    o = bpy.data.objects.new('kamay', me); bpy.context.collection.objects.link(o); d = o.modifiers.new('d', 'DECIMATE'); d.ratio = k; q = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); bpy.data.meshes.remove(me); q.shade_smooth(); return q
 def daraxt(R, i, ran):                                  # daraxt: shoxlar rekursiv, barglar yaproqcha yuzalar
     v = []; f = []; mi = []; uc = []
     def shox(p, d, L_, r, lv):
@@ -178,7 +180,7 @@ def shahar(sid, olcham=9, vaqt=None, joy=0.):
                     while w < l1: (not bosh(w, 6) or R.random() < .25) and M_.append((ox, o + s_ * (1.9 + 3.5 * k), w, s_, ox == 0 and en > 25)); w += R.exponential(26 if en > 25 else 45) + 7
                 w = l0
                 while w < l1: R.random() < .62 and not bosh(w, 9) and M_.append((ox, o + s_ * (en / 2 - 1.15), w, s_, None)); w += 6.1
-    o = T.yoz('shahar', D); import avto; me = [avto.mashina(Mt, i, c, .03) for i, c in enumerate([(.55, .55, .55), (.02, .02, .022), (.62, .62, .60), (.20, .015, .015), (.03, .07, .18), (.12, .12, .13), (.60, .34, .02)])]
+    o = T.yoz('shahar', D); import avto; me = [kamay(avto.mashina(Mt, i, c, .015), .24) for i, c in enumerate([(.55, .55, .55), (.02, .02, .022), (.62, .62, .60), (.20, .015, .015), (.03, .07, .18), (.12, .12, .13), (.60, .34, .02)])]
     me0 = []                                            # turgan mashina: chiroqlari o'chiq
     for q in me:
         q = q.copy(); me0.append(q)
