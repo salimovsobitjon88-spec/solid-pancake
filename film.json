@@ -1,16 +1,11 @@
 {
- "nom": "qulf",
+ "nom": "toster",
  "size": 720,
- "namuna": 28,
- "fps": 30,
+ "namuna": 32,
+ "fps": 24,
  "mashina": 16,
  "daqiqa": 320,
  "kadrlar": [
-  {
-   "id": "qulf",
-   "sahna": "sahnalar/qulf.py",
-   "dan": 1,
-   "gacha": 720
-  }
+  {"id": "toster", "sahna": "sahnalar/toster.py", "dan": 1, "gacha": 576}
  ]
 }
