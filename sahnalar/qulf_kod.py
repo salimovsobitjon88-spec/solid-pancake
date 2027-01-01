@@ -124,7 +124,7 @@ def setf(t):
     for i,x in enumerate(XP):
         def hh(px): return max(Z0,prof(px-k1,CUTS) if k1<13 else -9,prof(px-k2,BADC) if k2<13 else -9)
         z=max(hh(x),hh(x-.07)-.03,hh(x+.07)-.03); kp[i].location=(x,0,z); dz=max(z+KL[i],R if abs(rot)>8 else -9); dp[i].location=(x,0,dz+.004); o,s_=sp[i]; o.location=(x,0,dz+DL+.03); o.scale=(1,1,TOP+.37-(dz+DL+.03))
-    gl=seg(t,14.3,14.8)*(1-seg(t,16.3,16.7)); ln.scale=(max(.001,gl),1,1); LINE.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=7*gl
+    gl=seg(t,14.3,14.8)*(1-seg(t,16.3,16.7)); ln.scale=(gl,1,1) if gl>.01 else (0,0,0); ln.hide_render=gl<=.01; LINE.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=7*gl
     pu=.5+.5*math.sin(t*9); hi=seg(t,5.4,5.9)*(1-seg(t,7.6,8.1)); bad=seg(t,20.7,21)*(1-seg(t,22.2,22.5)); blk=seg(t,8.6,8.9)*(1-seg(t,10.1,10.4))
     for m,k in((PINK,.12*hi),(PIND,.12*hi+.5*blk*pu)): m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=k
     for o,m in((kp[2],BAD if bad>.02 else PINK),):
