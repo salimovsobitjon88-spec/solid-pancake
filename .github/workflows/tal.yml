@@ -1,0 +1,22 @@
+name: Talaffuz tozalash
+on:
+  push: { branches: [ovoz-talaffuz], paths: [ish.txt] }
+concurrency: { group: talaffuz }
+permissions: { contents: write }
+jobs:
+  tal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/huggingface, key: talaffuz-1 }
+      - run: pip install -q torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && pip install -q omnivoice soundfile pynacl && sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          python -m venv ~/vc && ~/vc/bin/pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          ~/vc/bin/pip install -q "setuptools<81" wheel numpy && ~/vc/bin/pip install -q chatterbox-tts soundfile "setuptools<81"
+          ~/vc/bin/python -c "from chatterbox.vc import ChatterboxVC; ChatterboxVC.from_pretrained('cpu'); print('vc tayyor')"
+      - run: ISH=$(cat ish.txt) python ish.py
+        env: { MANBA: "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" }
