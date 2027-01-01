@@ -27,7 +27,7 @@ def gildirak(R=.345, en=.245, disk=.262):
     rez = M('rezina', (.012, .012, .013), 0, .62); al = M('disk', (.20, .205, .215), 1, .24, Coat_Weight=.6, Coat_Roughness=.05); qo = M('diskqora', (.015, .015, .017), .6, .35); po = M('polat', (.45, .44, .43), 1, .28, Anisotropic=.6); qi = M('qisqich', (.55, .02, .015), 0, .25, Coat_Weight=1.)
     yon = [(disk + .002, h - .012), (disk + .010, h - .002), (disk + .025, h + .006), (R - .045, h + .008), (R - .020, h), (R - .007, h - .014), (R - .001, h - .030)]; iz = []
     for y in (.062, .020): iz += [(R, y + .007), (R - .008, y + .005), (R - .008, y - .005), (R, y - .007)]
-    pr = yon + iz + [(r, -y) for r, y in iz[::-1]] + [(r, -y) for r, y in yon[::-1]]; charx('shina', pr, rez, 160, ota=g)
+    pr = yon + iz + [(r, -y) for r, y in iz[::-1]] + [(r, -y) for r, y in yon[::-1]]; __import__('qoplama').shina(g, rez)
     charx('gardish', [(disk + .004, h - .010), (disk + .006, h - .002), (disk - .004, h + .001), (disk - .010, h - .010), (disk - .016, h - .030), (disk - .030, -.02), (disk - .034, -h + .03), (disk, -h + .01)], al, 160, ota=g)
     # darsdagi disk: ikki plastina, orasida 40 qanotcha, teshiklar, 10 qisqich va murvat
     def plast(y0, y1): return [(.112, y0), (.186, y0), (.188, y0 - .0015), (.188, y1 + .0015), (.186, y1), (.112, y1), (.112, y0)]

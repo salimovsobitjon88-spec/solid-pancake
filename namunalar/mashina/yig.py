@@ -1,5 +1,6 @@
 from detal import *
 import kuzov as KZ
+from qoplama import karbon
 def chiziq(bvh, pts, oq, ich, n=40, tek=None):
     """(y,z) siniq chiziqni yuzaga tushiradi"""
     P = np.array(pts, float); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; u = np.linspace(0, d[-1], n); R = []
@@ -33,8 +34,8 @@ def kozgu(s, b, qora, al, qp):
 def mashina(rang=(.34, .008, .006), sub=4, chiroq=1.):
     v, f, mt, cr = yasa(); o, nn = quyish('tor', v, f, mt, cr, sub); R = panellar(o, nn); bpy.data.objects.remove(o)
     b = M('kuzov'); boyoq(b, rang); qp = M('qoraplastik', (.012, .012, .013), 0, .38); ql = M('qoralak', (.008, .008, .009), 0, .12, Coat_Weight=1.); ich = M('ichqora', (.004, .004, .004), 0, .8)
-    oyna = shisha('oyna', (.42, .45, .44)); tin = shisha('faraoyna', (.93, .94, .95)); qiz = shisha('qizil', (.5, .008, .006)); al = M('xrom', (.75, .76, .78), 1, .08)
-    for n, p in R.items(): p.data.materials[0] = oyna if 'oyna' in n else tin if n == 'fara' else qiz if n == 'orqachiroq' else ql if n == 'qirra' and 0 else qp if n in ('diffuzor', 'etak') else b
+    oyna = shisha('oyna', (.42, .45, .44)); tin = shisha('faraoyna', (.93, .94, .95)); qiz = shisha('qizil', (.5, .008, .006)); kb = karbon(); al = M('xrom', (.75, .76, .78), 1, .08)
+    for n, p in R.items(): p.data.materials[0] = oyna if 'oyna' in n else tin if n == 'fara' else qiz if n == 'orqachiroq' else ql if n == 'qirra' and 0 else kb if n in ('diffuzor', 'etak') else b
     for n, oq, Rr in (('panjara', -1, .024), ('havo', -1, .017), ('orqapanjara', 1, .017)): p = R.pop(n); panjara(p, ql, ich, Rr, .0030, .016, .020, oq); bpy.data.objects.remove(p)
     for n, oq, e in (('fara', -1, .060), ('orqachiroq', 1, .050)): orq(R[n], M('chiroqich', (.03, .03, .032), .5, .3) if n == 'fara' else M('qizilich', (.12, .004, .004), .2, .35), e, oq)
     for n, r, m in (('panjara', .0055, ql), ('havo', .0045, ql), ('orqapanjara', .0045, ql), ('fara', .0028, ql), ('orqachiroq', .0035, ql), ('yonhavo', .005, ql), ('yonoyna', .0035, ql), ('oldoyna', .0025, qp), ('orqaoyna', .0025, qp)):
@@ -65,7 +66,7 @@ def mashina(rang=(.34, .008, .006), sub=4, chiroq=1.):
     te = M('charm', (.22, .10, .05), 0, .5); quti((-2.0, -.70, .17), (2.0, .70, .21), ich, .01); quti((-.78, -.66, .20), (-.45, .66, .80), ich, .06); quti((.62, -.7, .2), (.72, .7, .86), ich, .02)
     for s in (1, -1): quti((-.20, s * .18, .26), (.32, s * .62, .42), te, .06); quti((.28, s * .19, .36), (.42, s * .61, .90), te, .06, .28); quti((.46, s * .29, .90), (.54, s * .50, 1.02), te, .04, .2)
     bpy.ops.mesh.primitive_torus_add(major_radius=.165, minor_radius=.014, location=(-.36, .40, .80), rotation=(0, math.radians(-68), 0)); bpy.context.object.data.materials.append(qp)
-    for s in (1, -1): kozgu(s, b, ql, al, qp)
+    for s in (1, -1): kozgu(s, kb, ql, al, qp)
     p = R.pop('yonhavo'); q = p.copy(); q.data = p.data.copy(); bpy.context.collection.objects.link(q); q.data.materials[0] = ich; q.scale.y = .94; bpy.data.objects.remove(p)
     for s in (1, -1):
         for i in range(4): z = .36 + i * .075; quti((.50, s * .885, z), (.69, s * .905, z + .012), ql, .004)
@@ -78,9 +79,9 @@ def mashina(rang=(.34, .008, .006), sub=4, chiroq=1.):
         pl = yumaloq(.292, .080, .028, siljish=-s * .035); mesh('quvurtag', [(x0, s * .575 + a, .405 + b) for a, b in pl], [tuple(range(len(pl)))], ich, False)
         ramka('quvur', (x0, s * .575, .405), .300, .088, .030, [(-.06, .004), (.012, .004), (.018, .001), (.018, -.004), (.012, -.007), (-.01, -.008)], ql, sl=-s * .035)
         for e in (-.070, .070): ramka('quvur2', (x0, s * .575 + e, .405), .116, .058, .022, [(.001, .001), (.024, .002), (.028, .000), (.028, -.003), (.022, -.005), (.001, -.008)], al, sl=-s * .02)
-    yy = np.linspace(-.80, .80, 41); vv = [(OLD_X(5 * min(abs(q) / .80, 1) ** .9, 5) + dx, q, z) for q in yy for dx, z in ((-.030, .170), (-.034, .177), (-.030, .184), (.25, .184), (.25, .170))]; burchak(mesh('old_lab', vv, [(i * 5 + k, i * 5 + (k + 1) % 5, i * 5 + 5 + (k + 1) % 5, i * 5 + 5 + k) for i in range(40) for k in range(5)], ql))
+    yy = np.linspace(-.80, .80, 41); vv = [(OLD_X(5 * min(abs(q) / .80, 1) ** .9, 5) + dx, q, z) for q in yy for dx, z in ((-.030, .170), (-.034, .177), (-.030, .184), (.25, .184), (.25, .170))]; burchak(mesh('old_lab', vv, [(i * 5 + k, i * 5 + (k + 1) % 5, i * 5 + 5 + (k + 1) % 5, i * 5 + 5 + k) for i in range(40) for k in range(5)], kb))
     for i in range(-3, 4):
-        w = .005; A = [(1.84, .245), (2.05, .190), (2.150, .205), (2.172, .262), (2.120, .330), (2.02, .31)]; vv = [(x, i * .175 * (1 + .04 * (x - 1.84)) + t, z) for t in (-w, w) for x, z in A]; o = mesh('qanotcha', vv, [tuple(range(5, -1, -1)), tuple(range(6, 12))] + [(k, (k + 1) % 6, 6 + (k + 1) % 6, 6 + k) for k in range(6)], ql, False); q = o.modifiers.new('b', 'BEVEL'); q.width = .002; q.segments = 2
+        w = .005; A = [(1.84, .245), (2.05, .190), (2.150, .205), (2.172, .262), (2.120, .330), (2.02, .31)]; vv = [(x, i * .175 * (1 + .04 * (x - 1.84)) + t, z) for t in (-w, w) for x, z in A]; o = mesh('qanotcha', vv, [tuple(range(5, -1, -1)), tuple(range(6, 12))] + [(k, (k + 1) % 6, 6 + (k + 1) % 6, 6 + k) for k in range(6)], kb, False); q = o.modifiers.new('b', 'BEVEL'); q.width = .002; q.segments = 2
     # orqa chiroq boʻlmalari
     dq = M('chiroqtosiq', (.02, .003, .003), .3, .25); rq = M('reflektor', (.45, .012, .010), .7, .18)
     for yy in [q for k in range(1, 7) for q in (k * .125, -k * .125)]:

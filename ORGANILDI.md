@@ -202,3 +202,12 @@ Kamchilik: old gʻildirak kamari lab ustiga sal chiqadi, koʻzgu sodda, orqa bam
 - Dasta: knife bilan kontur, inset, ichkariga extrude; qirra Mark Sharp + Auto Smooth 180.
 - Shina: 64 nuqtali aylana, yon tomoni bevel bilan shishiriladi.
 Amalda: teshikli disk, murvatlar, dasta qilindi va yaqindan tekshirildi. Dasta eshikka oʻyilmagan, yuzaga qoʻyilgan ramka.
+
+### Ruscha superkar seriyasi: 54249 kapot, 54251 yon, 54270 orqa, 54282 bamper/gʻildirak/koʻzgu, 54278 material
+- Chizma kub oʻlchamiga moslanadi; toʻr chetidan boshlanadi; **qarama-qarshi tomonlarda nuqta soni teng** boʻlsa Grid Fill toza toʻldiradi, keyin nuqtalar tekislanadi. Har nuqta uch koʻrinishda tekshiriladi. Panel cheti qoʻshni paneldan Shift+D, P bilan olinadi, shunda tirqish teng chiqadi. Modifikator tartibi: Mirror, Solidify, Subdivision 2.
+- Boʻyoq: Noise Scale 1000-1500, Detail 15, Color Ramp 3 kalit (asosiy rang, biroz och, biroz toʻq); Metallic .73, Roughness .275; zarra Voronoi 1000 → Normal Map .5. Karbon tekstura Scale 25, Color Ramp bilan toʻqlashtiriladi. Fara shishasi Glass .15, oyna toʻqroq. Chiroq Emission 4,5 + Glass Mix .75; stop 2-3. Shina: naqsh baland toʻrdan Normal map qilib pishiriladi.
+### Ruscha boshlangʻich seriya: 54291 studiya, 54298, 54305, 54312, 54319
+- Chizmani kesishdan oldin yoʻnalish nuqtalari (fara, koʻzgu, dasta) barcha koʻrinishda mosligi chiziq bilan tekshiriladi. Kub ichi 4 rasm bilan, normal ichkariga, Backface Culling. Zich gʻildirakdan emas, siyrak joydan boshlanadi. Toʻr bir tekis boʻlmasa silliqlashda doʻmboq chiqadi: **avval siyrak, keyin Ctrl+R**.
+### Amalda (54278 asosida, kod bilan): qoplama.py
+- Shina relyefi haqiqiy geometriya (720x93), karbon 2x2 twill tasviri numpy bilan yasalib Box projection qilinadi, usti lak.
+- XATO VA SABAB: panel chetidagi oq nuqtalar. Chet 2,2 mm surilganda zich qatordan oʻtib yuza buklangan (466 qirra). Yechim: 12 mm atrofidagi nuqtalarni ham mutanosib surish. Tekshiruv: `e.calc_face_angle() > 2.5` soni 0 boʻlishi kerak.

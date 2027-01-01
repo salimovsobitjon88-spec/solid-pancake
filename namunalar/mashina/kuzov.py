@@ -104,20 +104,30 @@ def panellar(o, nn, tirqish=.0022, ich=.016):
         bm = b0.copy(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index != i], context='FACES')
         if not bm.faces: continue
         bm.normal_update(); nr = {q: q.normal.copy() for q in bm.verts}; ch = [e for e in bm.edges if e.is_boundary]; HALQA[n] = halqa(ch)
-        for dpt, dy in ((tirqish, 0), (.0008, .0010), (.0002, .0022), (0, ich)):
-            vs = {q for e in ch for q in e.verts}; yo = {}
-            for q in vs:
-                t = V()
-                for e in q.link_edges:
-                    if e.is_boundary:
-                        fc = e.link_faces[0]; d = (e.verts[1].co - e.verts[0].co).normalized(); w = d.cross(fc.normal); w = w if w.dot(fc.calc_center_median() - e.verts[0].co) > 0 else -w; t += w
-                yo[q] = t.normalized() if t.length > 1e-6 else V()
+        for dpt, dy in ((tirqish, 0), (-.0007, .0004), (-.0005, .0010), (-.0001, .0016), (0, ich)):
             if dpt == tirqish:
+                vs = {q for e in ch for q in e.verts}; yo = {}
+                for q in vs:
+                    t = V()
+                    for e in q.link_edges:
+                        if e.is_boundary:
+                            fc = e.link_faces[0]; d = (e.verts[1].co - e.verts[0].co).normalized(); w = d.cross(fc.normal); w = w if w.dot(fc.calc_center_median() - e.verts[0].co) > 0 else -w; t += w
+                    yo[q] = t.normalized() if t.length > 1e-6 else V()
+                from mathutils.kdtree import KDTree
+                vl = list(vs); kd = KDTree(len(vl)); [kd.insert(q.co, k) for k, q in enumerate(vl)]; kd.balance(); D = .012; sur = {}
+                for q in bm.verts:                                                               # yonidagi zich qatorlar ham mutanosib suriladi, yuza buklanmaydi
+                    if q in vs: continue
+                    _, k, l = kd.find(q.co)
+                    if l < D: sur[q] = yo[vl[k]] * dpt * (1 - l / D)
+                for q, w in sur.items(): q.co += w
                 for q in vs: q.co += yo[q] * dpt
-                s = {q: nr[q] for q in vs}; iy = yo; continue
-            g = bmesh.ops.extrude_edge_only(bm, edges=ch)['geom']; nv = [q for q in g if isinstance(q, bmesh.types.BMVert)]; es = [e for e in g if isinstance(e, bmesh.types.BMEdge) and e.is_boundary]; s2 = {}
+                s = {q: nr[q] for q in vs}
+                for q in vs:                                                                     # gʻildirak kamari: lab faqat ichkariga (y) kiradi
+                    if min(abs(math.hypot(q.co.x - c, q.co.z - WZ) - RA) for c in (AF, AR)) < .025 and q.co.z > .18: s[q] = V((0, math.copysign(1, q.co.y), 0))
+                continue
+            g = bmesh.ops.extrude_edge_only(bm, edges=ch)['geom']; nv = [q for q in g if isinstance(q, bmesh.types.BMVert)]; es = [e for e in g if isinstance(e, bmesh.types.BMEdge) and e.is_boundary]; s2, y2 = {}, {}
             for q in nv:
-                old = next(e.other_vert(q) for e in q.link_edges if e.other_vert(q) in s); s2[q] = s[old]; q.co -= s[old] * dy
-            s = s2; ch = [e for e in bm.edges if e.is_boundary]
-        m2 = bpy.data.meshes.new(n); bm.to_mesh(m2); bm.free(); m2.materials.clear(); m2.materials.append(bpy.data.materials[n]); m2.polygons.foreach_set('material_index', [0] * len(m2.polygons)); m2.polygons.foreach_set('use_smooth', [True] * len(m2.polygons)); p = bpy.data.objects.new(n, m2); bpy.context.collection.objects.link(p); R[n] = p
+                old = next(e.other_vert(q) for e in q.link_edges if e.other_vert(q) in s); s2[q] = s[old]; y2[q] = yo[old]; q.co += yo[old] * dpt - s[old] * dy
+            s, yo = s2, y2; ch = [e for e in bm.edges if e.is_boundary]
+        bm.normal_update(); m2 = bpy.data.meshes.new(n); bm.to_mesh(m2); bm.free(); m2.materials.clear(); m2.materials.append(bpy.data.materials[n]); m2.polygons.foreach_set('material_index', [0] * len(m2.polygons)); m2.polygons.foreach_set('use_smooth', [True] * len(m2.polygons)); p = bpy.data.objects.new(n, m2); bpy.context.collection.objects.link(p); R[n] = p
     b0.free(); return R
