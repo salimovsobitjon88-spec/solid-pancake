@@ -20,6 +20,21 @@ grey = mat("reflect", (.55, .57, .6), .3, .5); sweater = mat("sweater", (.008, .
 pants = mat("pants", (.115, .07, .035)); boot = mat("boot", (.014, .012, .011), .55)
 sole = mat("sole", (.05, .045, .04)); iris = mat("iris", (.18, .35, .5), .2); gold = mat("gold", (.5, .35, .08), .35, 1)
 
+def weave(m, scale, strength, dark=.6):
+    nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord"); no = nt.nodes.new("ShaderNodeTexNoise")
+    no.inputs["Scale"].default_value = scale; no.inputs["Detail"].default_value = 8
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = strength; bp.inputs["Distance"].default_value = .03
+    nt.links.new(tc.outputs["Object"], no.inputs["Vector"]); nt.links.new(no.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    n2 = nt.nodes.new("ShaderNodeTexNoise"); n2.inputs["Scale"].default_value = 4; n2.inputs["Detail"].default_value = 6
+    nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
+    rm = nt.nodes.new("ShaderNodeValToRGB"); col = tuple(b.inputs["Base Color"].default_value)
+    rm.color_ramp.elements[0].position = .35; rm.color_ramp.elements[0].color = (col[0]*dark, col[1]*dark, col[2]*dark, 1)
+    rm.color_ramp.elements[1].position = .65; rm.color_ramp.elements[1].color = col
+    nt.links.new(n2.outputs["Fac"], rm.inputs["Fac"]); nt.links.new(rm.outputs["Color"], b.inputs["Base Color"])
+for _m, _s, _k in ((navy, 55, .5), (pants, 45, .6), (orange, 40, .4), (boot, 30, .35), (sweater, 70, .8)): weave(_m, _s, _k)
+
 parts = []
 def done(o, m, smooth=True):
     o.data.materials.append(m)
@@ -42,7 +57,7 @@ def box(loc, size, m, bevel=.05, rot=(0, 0, 0)):
 def tube(a, b, r0, r1, m, caps=True):
     a, b = Vector(a), Vector(b); d = b - a
     bpy.ops.mesh.primitive_cone_add(vertices=40, radius1=r0, radius2=r1, depth=d.length,
-                                    location=(a + b) / 2, end_fill_type='NOTHING')
+                                    location=(a + b) / 2, end_fill_type='NGON')
     o = bpy.context.object; o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = d.to_track_quat('Z', 'Y')
     done(o, m)
     if caps: ball(a, (r0,) * 3, m); ball(b, (r1,) * 3, m)
@@ -60,7 +75,48 @@ def pivot(name, loc, parent=None):
         e.parent = parent; e.matrix_parent_inverse = parent.matrix_world.inverted()
     return e
 
+def fuzz(o, count, length, children, tag):
+    vg = o.vertex_groups.new(name="d")
+    for v in o.data.vertices:
+        c = o.matrix_world @ v.co; w = 1.0
+        if tag == "head":
+            for e in ((-.215, -.55, 3.355), (.215, -.55, 3.355)):
+                w = min(w, max(0, min(1, ((c - Vector(e)).length - .085) / .05)))
+            if (c - Vector((0, -.68, 3.17))).length < .15: w = 0
+            if c.z > 3.72: w = 0
+        vg.add([v.index], w, 'REPLACE')
+    o.modifiers.new("fur", 'PARTICLE_SYSTEM')
+    ps = o.particle_systems[-1]; st = ps.settings; st.type = 'HAIR'
+    st.count = count; st.hair_length = length; st.child_type = 'INTERPOLATED'
+    st.rendered_child_count = children; st.child_percent = 2
+    st.roughness_2 = .012; st.roughness_endpoint = .008; st.clump_factor = .25
+    st.root_radius = 1.0; st.tip_radius = 0.05; st.radius_scale = .0045
+    ps.vertex_group_density = "d"
+
+def fuse(start):
+    for m in (white, black, navy, pants, boot):
+        group = [o for o in parts[start:] if o.data.materials[0] == m and not o.modifiers
+                 and "Torus" not in o.name and max(o.dimensions) > .17]
+        if not group: continue
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in group: o.select_set(True)
+        bpy.context.view_layer.objects.active = group[0]
+        for o in group[1:]: parts.remove(o)
+        if len(group) > 1: bpy.ops.object.join()
+        o = group[0]
+        md = o.modifiers.new("r", 'REMESH'); md.mode = 'VOXEL'; md.voxel_size = .02; md.use_smooth_shade = True
+        bpy.ops.object.modifier_apply(modifier="r")
+        sm = o.modifiers.new("s", 'SMOOTH'); sm.factor = .6; sm.iterations = 4
+        bpy.ops.object.modifier_apply(modifier="s")
+        bpy.context.view_layer.update()
+        big = max(o.dimensions)
+        if m == white and big > .6: fuzz(o, 6000, .06, 14, "head")
+        elif m == white: fuzz(o, 1500, .04, 12, "muz")
+        elif m == black and .3 < big < 1.3 and o.location.z > 1: fuzz(o, 1800, .028 if big < .5 else .04, 12, "head")
+
 def attach(p, start):
+    bpy.context.view_layer.update()
+    fuse(start)
     bpy.context.view_layer.update()
     for o in parts[start:]:
         o.parent = p; o.matrix_parent_inverse = p.matrix_world.inverted()
@@ -200,6 +256,14 @@ for x in (-6, -3.6, -1.2, 1.2, 3.6, 6):
 for z in (1.6, 3.4, 5.2):
     box((0, 9, z), (12.6, 1.2, .22), concrete)
 for x, z in ((-4.8, 2.3), (0, 4.1), (4.8, 2.3)): ball((x, 8.6, z), (.13, .13, .13), warm)
+import random as _r; _r.seed(11)
+dim = mat("win", (1.0, .6, .22), .5, 0, 1.4); wall = mat("wall", (.03, .04, .07)); yel = mat("crane", (.5, .3, .02), .5)
+for bx, bz, bw in ((-7.5, 7.5, 4), (-2.6, 5.5, 3.4), (2.4, 8.5, 3.8), (7.6, 6.2, 4)):
+    box((bx, 17, bz/2), (bw, 1, bz), wall)
+    for i in range(int(bw/.7)):
+        for j in range(int(bz/.9)):
+            if _r.random() < .3: box((bx - bw/2 + .5 + i*.7, 16.45, .7 + j*.9), (.3, .05, .45), dim, .01)
+box((5.2, 12, 4.5), (.22, .22, 9), yel); box((2.4, 12, 8.6), (7, .18, .22), yel); box((2.0, 12, 7.5), (.03, .03, 2.2), concrete, .005)
 import random
 random.seed(2)
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=1)
@@ -224,7 +288,8 @@ area((3, 3, 5), 420, 2, (1, .55, .25))
 area((0, 2, 9), 500, 8, (.55, .68, 1), (0, 6, 0))
 cam = bpy.data.cameras.new("c"); cam.lens = 62
 c = bpy.data.objects.new("c", cam); sc.collection.objects.link(c); sc.camera = c
-c.location = (0, -11.8, 2.7); c.rotation_euler = (Vector((0, 0, 2.25)) - c.location).to_track_quat('-Z', 'Y').to_euler()
+c.location = (0, -11.8, 2.7); cam.dof.use_dof = True; cam.dof.focus_distance = 11.4; cam.dof.aperture_fstop = .35; c.rotation_euler = (Vector((0, 0, 2.25)) - c.location).to_track_quat('-Z', 'Y').to_euler()
+CLOSE = (len(sys.argv) > 99)
 
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
 sc.cycles.samples = 12 if FULL else 48; sc.cycles.use_denoising = True
@@ -235,5 +300,6 @@ sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality 
 if FULL:
     sc.render.filepath = "frames/f"; bpy.ops.render.render(animation=True)
 else:
-    for k, t in enumerate((1.0, 3.8, 5.95, 8.0)):
+    for k, t in enumerate((3.8, 5.95)):
         sc.frame_set(int(t * FPS) + 1); sc.render.filepath = f"out/still{k}.jpg"; bpy.ops.render.render(write_still=True)
+    sc.frame_set(int(3.8 * FPS) + 1); c.location = (.1, -5.2, 3.35); c.rotation_euler = (Vector((0, 0, 3.15)) - c.location).to_track_quat("-Z", "Y").to_euler(); cam.dof.focus_distance = 4.65; sc.render.filepath = "out/still2.jpg"; bpy.ops.render.render(write_still=True)
