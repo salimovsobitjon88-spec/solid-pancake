@@ -226,3 +226,10 @@ Amalda: teshikli disk, murvatlar, dasta qilindi va yaqindan tekshirildi. Dasta e
 - 53233, 53269 oʻzbekcha: demo fayllar, glTF import, Shadow Catcher; Asset Library (Preferences → File Paths → papka, Mark as Asset).
 - **Qovoq xatosi:** teri rasmiga ochiq koʻz chizilgan, qovoq yumilganda shu qora piksellar choʻziladi. `qovoq.py` ularni atrofdagi teri bilan toʻldiradi (garmonik).
 - **Oʻzbekcha gapni oʻqish:** omnilingual 1B, boʻlak 9 s dan oshmasin (22 s da oxiri buzuq).
+
+### HAMMA DARS TUGADI (1-yanvar 2027)
+- 53240 (uz) Geometry Nodes: input → amal → output; geometriya turlari (mesh, curve, point cloud, volume, instance); atribut (har nuqta/qirra/yuzaga biriktirilgan maʼlumot, Spreadsheet da koʻrinadi); dumaloq soket = maʼlumot, romb soket = field; Scene Time → Math → Combine XYZ → Transform Rotation = uzluksiz aylanish.
+- 53260 (uz) binolarni taqqoslash animatsiyasi: glTF binolar qator, bayroq Cloth (Pin Group + Force Field Wind, Self Collision, gravitatsiya past, kuch baland), bayroq rasmi UV bilan, matn Emission, kamera har 80 kadrda keyingi binoga, matn Scale 0 → sal katta → 1 (sakrab chiqish), DoF, chetlari shaffof yer. Cloth keshi har bayroq uchun kamera yetib kelishidan oldin boshlanadi.
+- 53276 (uz) animatsiya va riging asosi: 7 qadam (boshlanish vaqti, holati, kalit, tugash vaqti, holati, kalit, koʻrish), 24 kadr = 1 s; ota-bola bogʻlash, suyak (Armature), Automatic Weights, pivot boʻgʻimda.
+- 53211 dars emas: kurslar reklamasi.
+Tillar: «az/ar/fa/tr» deb belgilangan 6 video aslida oʻzbekcha (Baqzi/ImperiaCG).
