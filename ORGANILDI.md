@@ -219,3 +219,10 @@ Amalda: teshikli disk, murvatlar, dasta qilindi va yaqindan tekshirildi. Dasta e
 - Shina: bitta naqsh boʻlagi → Mirror → Array → Curve (aylana), keyin By Distance. Fara: qaytargich gʻildirak joyiga kirib ketmasin; silindr (8 qirra + Subdivision), ichida yarim shar linza. Mayda panjara modellanmaydi, bump yetadi (yaqin kadr boʻlmasa). Silliqlik Matcap bilan tekshiriladi.
 ### Amalda
 - Fara linzalari 54478 boʻyicha qayta qurildi. **Zebra sinovi** (zebra_sinov.py: Reflection Z → sinus): kapotdagi doʻmboqlar koʻrindi; yechim `tekisla()` (LOESS, sg .10, barcha nuqta bilan; nuqta tashlansa arra tish) + kapot egrilari Gauss 20 sm. 31 s, tayyori mashina.blend da.
+
+### Oxirgi darslar va topilmalar (1-yanvar)
+- 54564 rul (Torus + fotosurat ustidan kegaylar, ichki qismi E+S), 54605 dvigatel qopqogʻi (sim: egri chiziq + qalinlik; murvat: Bolt add-on), 54592 traktor shinasi (bitta tish → Mirror → Array 20 → Curve).
+- 52793 (hind): 3D dan daromad: model sotish (TurboSquid, Sketchfab, CGTrader), klip (Shutterstock, Adobe Stock), Fiverr, YouTube. 52833: kurs yakuni, har kuni amaliyot + 1 soat dars.
+- 53233, 53269 oʻzbekcha: demo fayllar, glTF import, Shadow Catcher; Asset Library (Preferences → File Paths → papka, Mark as Asset).
+- **Qovoq xatosi:** teri rasmiga ochiq koʻz chizilgan, qovoq yumilganda shu qora piksellar choʻziladi. `qovoq.py` ularni atrofdagi teri bilan toʻldiradi (garmonik).
+- **Oʻzbekcha gapni oʻqish:** omnilingual 1B, boʻlak 9 s dan oshmasin (22 s da oxiri buzuq).
