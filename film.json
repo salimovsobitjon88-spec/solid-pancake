@@ -1,11 +1,11 @@
 {
- "nom": "toster",
+ "nom": "muzlatkich",
  "size": 720,
- "namuna": 32,
+ "namuna": 28,
  "fps": 24,
  "mashina": 16,
  "daqiqa": 320,
  "kadrlar": [
-  {"id": "toster", "sahna": "sahnalar/toster.py", "dan": 1, "gacha": 576}
+  {"id": "muzlatkich", "sahna": "sahnalar/muzlatkich.py", "dan": 1, "gacha": 624}
  ]
 }
