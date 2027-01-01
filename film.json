@@ -1,11 +1,14 @@
 {
- "nom": "qorshar",
+ "nom": "muzlatkich2",
  "size": 720,
  "namuna": 28,
  "fps": 24,
  "mashina": 16,
  "daqiqa": 320,
  "kadrlar": [
-  {"id": "qorshar", "sahna": "sahnalar/qorshar.py", "dan": 1, "gacha": 408}
+  {"id": "a1", "sahna": "sahnalar/muzlatkich.py", "dan": 1, "gacha": 36},
+  {"id": "a2", "sahna": "sahnalar/muzlatkich.py", "dan": 181, "gacha": 228},
+  {"id": "a3", "sahna": "sahnalar/muzlatkich.py", "dan": 445, "gacha": 492},
+  {"id": "a4", "sahna": "sahnalar/muzlatkich.py", "dan": 541, "gacha": 588}
  ]
 }
