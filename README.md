@@ -4,3 +4,5 @@
 3. Ilova → «Tayyor ovozlarni qo'yish» → `ovoz-javob.json`.
 
 Faqat o'z ovozingiz yoki egasi rozi bo'lgan ovoz uchun. Model: k2-fsa/OmniVoice.
+
+Bir nechta ohang: so'rovda `namunalar` {nom: {namuna, matn}}, har gapda `ohang` nomi.

@@ -18,9 +18,10 @@ for _ in range(120):
     time.sleep(5)
 if not I: sys.exit("so'rov kelmadi")
 if I.get('rozilik') is not True: sys.exit("ovoz egasining roziligi yo'q")
-n = f'{TMP}/namuna.wav'; open(n, 'wb').write(base64.b64decode(I['namuna'])); out = []
+nam = I.get('namunalar') or {'': {'namuna': I['namuna'], 'matn': I['namuna_matn']}}; out = []  # bir nechta ohang: gapda 'ohang' nomi
+for j, (q, v) in enumerate(nam.items()): v['yol'] = f'{TMP}/namuna{j}.wav'; open(v['yol'], 'wb').write(base64.b64decode(v['namuna']))
 for i, g in enumerate(I['gaplar']):
-    t = time.time(); a = np.asarray(m.generate(text=g['t'], ref_audio=n, ref_text=I['namuna_matn'], num_step=int(I.get('qadam', 24)))[0]).squeeze(); w = f'{TMP}/{i}.wav'; sf.write(w, a, 24000)
+    t = time.time(); v = nam.get(g.get('ohang', '')) or next(iter(nam.values())); a = np.asarray(m.generate(text=g['t'], ref_audio=v['yol'], ref_text=v['matn'], num_step=int(I.get('qadam', 24)))[0]).squeeze(); w = f'{TMP}/{i}.wav'; sf.write(w, a, 24000)
     sh('ffmpeg', '-v', 'error', '-y', '-i', w, '-af', 'loudnorm=I=-18:TP=-2', '-ar', '44100', '-b:a', '96k', f'{TMP}/{i}.mp3'); out.append({**g, 'a': base64.b64encode(open(f'{TMP}/{i}.mp3', 'rb').read()).decode()}); print(i + 1, round(len(a) / 24000, 1), 's ovoz', round(time.time() - t), 's hisob', flush=True)
 if I.get('tekshir'):
     from transformers import pipeline
