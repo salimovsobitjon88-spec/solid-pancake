@@ -183,3 +183,13 @@ Jami: 61 ta. Navbatda: 182 ta.
 - **Audi R8 spliter, belgi va gʻildirak uyasi (54206, inglizcha):** tashqi lab ikki tomonda chiqib, oʻrtada ichkariga; belgi halqasi 32 nuqtali doira, F, inset, tashqi chet qalinroq, 3 boʻlakli bevel; egri kapotga Lattice bilan yopishtiriladi, soʻng Apply va Lattice oʻchiriladi; gʻildirak uyasi: yoy cheti nusxasi, markazga extrude, S X 0, F va inset; tagidagi ochiq joylar oddiy yuza bilan yopiladi, chunki kamera pastdan qarasa ichi koʻrinadi. Haqiqiy brend belgisi oʻrniga oʻz belgimiz ishlatiladi.
 - **Audi R8 kapoti, TASVIRIDAN (54065, 26 kadr):** kapot yarmi atigi 253 nuqta, 215 yuza, Subdivision 1; toʻr katta va tekis kataklardan, burun tomoni zichroq; bir oynada haqiqiy surat doim ochiq turadi; bosilgan tugma ekranda yoziladi (matndan yoʻqolgan qadamlarni shundan oʻqish mumkin). Tayyor kapot haqiqiy muhit (HDRI) aksida tekshiriladi. **Boʻyoq (ekrandagi qiymatlar):** Base Metallic 0.8, Specular 0.05, Roughness 0.3; lak Roughness 0, IOR 1.45; apelsin poʻsti kuchi 0.25, masshtab 215; uchqun masshtab 5000, gamma 20, tarqalish 0.05, masofa 2.
 - **QOIDA (2027-01-01):** har dars uchun ikki belgi: gapi oʻqildi, tasviri koʻrildi. "Amalda sinaldi" alohida, faqat natija haqiqiysi bilan solishtirilgach qoʻyiladi. Dars videosi: `vision.py varaq --soni 20`, keyin muhim joydan toʻliq kadr (ffmpeg -ss).
+
+## Mashina: kadrlardan koʻrilgani va amalda sinalgani (1-yanvar 2027)
+21 dars boʻyicha har biridan 8 kadr koʻrildi. Kadrlarda: chizma ustida nuqtalar, yonida doim haqiqiy foto; panel alohida obyekt; panel cheti ichkariga bukilgan; olti burchak toʻr tekis yasalib Lattice bilan egilgan.
+Kod: namunalar/mashina (kuzov.py, detal.py, yig.py, studiya.py). Original dizayn, brend belgisi yoʻq.
+- Bitta yarim toʻr (~330 nuqta) + Mirror + Subdivision, keyin material boʻyicha panellarga boʻlinadi: qoʻshni panellar yuzasi bir butun boʻlgani uchun aks uzilmaydi. Tirqish 2,2 mm, cheti dumaloqlanib 16 mm ichkariga.
+- Yon yuza eni faqat (x, balandlik) ga bogʻlansin. Nuqta tartibiga bogʻlansa gʻildirak kesigi yonida yuza eziladi.
+- Uzunlik egrilari Gauss bilan silliqlanadi (8,5 sm), aks toʻlqinlanmaydi.
+- Zarra kuchi .16 xira qildi, .07 yaxshi. Chiroqlar katta va choʻziq (softbox), pol qora yaltiroq, chetga qarab soʻnadi.
+Amalda sinalgan: kapot, old qanot, eshik, tom, panjara. Hali emas: orqa qism, diffuzor, fara ichi, orqa chiroq, koʻzgu darslaridagi darajada.
+Kamchilik: old gʻildirak kamari lab ustiga sal chiqadi, koʻzgu sodda, orqa bamper tekis, salon deyarli koʻrinmaydi.
