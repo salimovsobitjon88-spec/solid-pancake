@@ -195,3 +195,10 @@ Amalda sinalgan: kapot, old qanot, eshik, tom, panjara. Hali emas: orqa qism, di
 Kamchilik: old gʻildirak kamari lab ustiga sal chiqadi, koʻzgu sodda, orqa bamper tekis, salon deyarli koʻrinmaydi.
 - 2-bosqich (orqa bamper, diffuzor, quvur, orqa chiroq boʻlmalari, fara xonalari, koʻzgu): har teshik atrofida 3-5 mm dumaloq hoshiya haqiqiylikni eng koʻp oshirdi (`HALQA`). Quvur yuzadan nur otib topilgan joydan 6 mm tashqariga qoʻyiladi, aks holda kuzov ichida qoladi. Soddalashtirilgan, darsdagidek mayda emas.
 - Qolgan xato: old gʻildirak kamari chetida mayda nuqtali aks.
+
+### 54220 disk (gʻildirak) va 54225 eshik dastasi, tormoz diski, shina
+- Disk: faqat 1/5 boʻlak yasaladi, nuqtalar soni 5 ga karrali (60), keyin Spin 5 marta. Spin bitta ortiqcha nusxa qoldiradi: oʻchirib, Merge by Distance. 3D Cursor aynan markazda. Yon devor qiya (oldindan orqaga torayadi). Qirra: Bevel Weight 1, 2 segment, Profile 1.
+- Tormoz diski: ikki plastina, orasida 40 qanotcha (Spin), 10 qisqich murvat bilan, teshiklar Boolean bilan (kesuvchi silindrlar yopiq boʻlishi shart).
+- Dasta: knife bilan kontur, inset, ichkariga extrude; qirra Mark Sharp + Auto Smooth 180.
+- Shina: 64 nuqtali aylana, yon tomoni bevel bilan shishiriladi.
+Amalda: teshikli disk, murvatlar, dasta qilindi va yaqindan tekshirildi. Dasta eshikka oʻyilmagan, yuzaga qoʻyilgan ramka.

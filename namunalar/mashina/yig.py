@@ -69,7 +69,9 @@ def mashina(rang=(.34, .008, .006), sub=4, chiroq=1.):
     p = R.pop('yonhavo'); q = p.copy(); q.data = p.data.copy(); bpy.context.collection.objects.link(q); q.data.materials[0] = ich; q.scale.y = .94; bpy.data.objects.remove(p)
     for s in (1, -1):
         for i in range(4): z = .36 + i * .075; quti((.50, s * .885, z), (.69, s * .905, z + .012), ql, .004)
-        quti((-.02 + .25, s * .893, .705), (.40, s * .905, .722), b, .006)
+        E = BVHTree.FromObject(R['eshik'], dg); hx, hz = .318, .700; P0 = E.ray_cast(V((hx, s * 4, hz)), V((0, -s, 0))); dd = bpy.data.objects.new('dastak', None); bpy.context.collection.objects.link(dd); n1 = P0[1] if P0[1].y * s > 0 else -P0[1]; dd.location = P0[0]; yy = V((-1, 0, 0)) * s; yy = (yy - n1 * yy.dot(n1)).normalized(); zz = n1.cross(yy); dd.matrix_world = __import__('mathutils').Matrix([[n1[k], yy[k], zz[k], P0[0][k]] for k in range(3)] + [[0, 0, 0, 1]])
+        ramka('dastakramka', (0, 0, 0), .150, .032, .012, [(-.006, .0035), (.0016, .0026), (.0026, .0004), (.0016, -.0018), (-.002, -.003)], b, sl=.010, ota=dd); pl = yumaloq(.146, .029, .011, siljish=.010); mesh('dastaktag', [(.0008, a, c) for a, c in pl], [tuple(range(len(pl)))], ql, False, ota=dd)
+        o = ramka('dastaktil', (.0005, s * .012, .002), .104, .0145, .0065, [(0, 0), (.0042, 0), (.0058, -.0016), (.0062, -.0055)], b, sl=.005, ota=dd); o = charx('kalit', [(.0005, .0026), (.0030, .0026), (.0040, .0020), (.0045, .0)], al, 24, ota=dd); o.rotation_euler = 0, 0, -math.pi / 2; o.location = .0008, -s * .056, 0
     qv = M('quvurichi', (.02, .02, .02), .8, .45)
     for s in (1, -1):
         BB = BVHTree.FromObject(R['orqabamper'], dg); x0 = max((BB.ray_cast(V((4, s * yy, zz)), V((-1, 0, 0)))[0] or V((2.1, 0, 0))).x for yy in (.44, .575, .71) for zz in (.375, .40, .43)) + .006

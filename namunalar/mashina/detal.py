@@ -29,7 +29,24 @@ def gildirak(R=.345, en=.245, disk=.262):
     for y in (.062, .020): iz += [(R, y + .007), (R - .008, y + .005), (R - .008, y - .005), (R, y - .007)]
     pr = yon + iz + [(r, -y) for r, y in iz[::-1]] + [(r, -y) for r, y in yon[::-1]]; charx('shina', pr, rez, 160, ota=g)
     charx('gardish', [(disk + .004, h - .010), (disk + .006, h - .002), (disk - .004, h + .001), (disk - .010, h - .010), (disk - .016, h - .030), (disk - .030, -.02), (disk - .034, -h + .03), (disk, -h + .01)], al, 160, ota=g)
-    charx('tormoz', [(.09, .030), (.185, .030), (.186, .012), (.09, .012)], po, 96, ota=g); charx('ich', [(.001, -.04), (disk - .02, -.04)], qo, 48, ota=g)
+    # darsdagi disk: ikki plastina, orasida 40 qanotcha, teshiklar, 10 qisqich va murvat
+    def plast(y0, y1): return [(.112, y0), (.186, y0), (.188, y0 - .0015), (.188, y1 + .0015), (.186, y1), (.112, y1), (.112, y0)]
+    v, f = [], []
+    for k in range(60):
+        a = k * 2 * math.pi / 60; r = (.126, .144, .162, .176)[k % 4]; a += (k % 4) * .012; n0 = len(v)
+        for y in (.07, -.02): v += [(r * math.cos(a) + .0032 * math.cos(t), y, r * math.sin(a) + .0032 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 10, endpoint=False)]
+        f += [(n0 + q, n0 + (q + 1) % 10, n0 + 10 + (q + 1) % 10, n0 + 10 + q) for q in range(10)] + [tuple(n0 + q for q in range(9, -1, -1)), tuple(n0 + 10 + q for q in range(10))]
+    kes = mesh('kes', v, f, qo, False); bm = bmesh.new(); bm.from_mesh(kes.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(kes.data); bm.free()
+    for y0, y1 in ((.040, .032), (.020, .012)):
+        o = charx('tormoz', plast(y0, y1), po, 120, ota=g); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free(); q = o.modifiers.new('b', 'BOOLEAN'); q.operation = 'DIFFERENCE'; q.object = kes; q.solver = 'EXACT'
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me; burchak(o, 30)
+    bpy.data.objects.remove(kes); v, f = [], []
+    for k in range(40):
+        a = k * math.pi / 20; c, s = math.cos(a), math.sin(a); n0 = len(v); v += [(r * c - t * s, y, r * s + t * c) for r in (.116, .184) for t in (-.0016, .0016) for y in (.0325, .0195)]; f += [(n0, n0 + 1, n0 + 5, n0 + 4), (n0 + 2, n0 + 6, n0 + 7, n0 + 3), (n0 + 4, n0 + 5, n0 + 7, n0 + 6)]
+    mesh('qanot', v, f, po, False, ota=g); charx('markaz', [(.001, .052), (.088, .052), (.092, .048), (.092, .038), (.106, .036), (.106, .016), (.001, .016)], qo, 64, ota=g)
+    for k in range(10):
+        a = k * math.pi / 5; o = charx('murvat', [(.0005, .0475), (.0042, .0475), (.0052, .045), (.0052, .040), (.0078, .039), (.0078, .034)], al, 12, ota=g); o.location = .1085 * math.cos(a), 0, .1085 * math.sin(a)
+    charx('ich', [(.001, -.04), (disk - .02, -.04)], qo, 48, ota=g)
     K = []                                                                                   # kegay: uzunligi boʻylab 7 kesim, uchi ikkiga ajraladi
     for i in range(5):
         for t in (-1, 1):
@@ -44,7 +61,7 @@ def gildirak(R=.345, en=.245, disk=.262):
     v, f = [], []; N = 14
     for j in range(N + 1):
         a = math.radians(-35 + 70 * j / N); e = 1 if 0 < j < N else .93
-        for r, y in ((.120, .052), (.120 / e, .062), (.196 * e, .062), (.204 * e, .050), (.204 * e, -.01), (.120, -.01)): v.append((r * math.cos(a), y, r * math.sin(a)))
+        for r, y in ((.120, .056), (.120 / e, .066), (.196 * e, .066), (.204 * e, .054), (.204 * e, -.01), (.120, -.01)): v.append((r * math.cos(a), y, r * math.sin(a)))
     f = [(j * 6 + k, j * 6 + (k + 1) % 6, j * 6 + 6 + (k + 1) % 6, j * 6 + 6 + k) for j in range(N) for k in range(6)] + [tuple(range(6)), tuple(N * 6 + k for k in range(5, -1, -1))]; o = burchak(mesh('qisqich', v, f, qi, ota=g)); o['turgun'] = 1
     return g
 def panjara(p, m, orqa, R=.021, qal=.0036, ich=.012, chuq=.022, oq=-1):
