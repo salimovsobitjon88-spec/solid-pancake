@@ -1,11 +1,11 @@
 {
- "nom": "muzlatkich",
+ "nom": "qorshar",
  "size": 720,
  "namuna": 28,
  "fps": 24,
  "mashina": 16,
  "daqiqa": 320,
  "kadrlar": [
-  {"id": "muzlatkich", "sahna": "sahnalar/muzlatkich.py", "dan": 1, "gacha": 624}
+  {"id": "qorshar", "sahna": "sahnalar/qorshar.py", "dan": 1, "gacha": 408}
  ]
 }
