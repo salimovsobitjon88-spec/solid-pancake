@@ -253,3 +253,6 @@ Tillar: «az/ar/fa/tr» deb belgilangan 6 video aslida oʻzbekcha (Baqzi/Imperia
 ### Eng zoʻr sahnalar (1-yanvar 2027, saralandi va qayta sinaldi)
 `namunalar/eng_zor/`: haydovchi_film, bugdoyzor, divan (A); suhbat, kocha (B+); yolak (B); shahar_uchish (B, 8 GB xotiraga sigʻmaydi, faqat serverda). Sinov: `python3 namunalar/eng_zor/_sinov.py divan 90`.
 Chalalari (ishlatilmaydi): tog-kol dagi togʻlar, quyun, besh-qahramon, odam-salom, eski piyodalar yaqin planda.
+
+## Anime uslubi (2027-01-02, rasmda sinaldi)
+`namunalar/anime/`: `python3 anime.py 3240 4320 && python3 boya.py 1.5 chiqish.png` (taxminan 1-2 daqiqa). Bosh kesimlardan, soch yirik tutamlardan; yuz alohida chiziladi va old tomondan yopishtiriladi; Blender faqat qatlam beradi (rang, soya, normal, obyekt raqami), 2 pogʻona soya va kontur numpy'da. Videoda hali sinalmagan: burmalar ekranga chizilgan, gavda qimirlasa ularni modelga bogʻlash kerak.
