@@ -14,7 +14,7 @@ def mat(name, col, rough=0.75, metal=0.0, emit=0.0):
         b.inputs["Emission Color"].default_value = (*col, 1)
         b.inputs["Emission Strength"].default_value = emit
     return m
-white = mat("white", (.82, .80, .76), .95); black = mat("black", (.012, .011, .012), .9)
+white = mat("white", (.97, .95, .90), .95, 0, .09); black = mat("black", (.012, .011, .012), .9)
 navy = mat("navy", (.022, .032, .085)); orange = mat("orange", (.85, .17, .005), .5)
 grey = mat("reflect", (.55, .57, .6), .3, .5); sweater = mat("sweater", (.008, .008, .01), .95)
 pants = mat("pants", (.115, .07, .035)); boot = mat("boot", (.014, .012, .011), .55)
