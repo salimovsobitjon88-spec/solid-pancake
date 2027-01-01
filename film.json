@@ -1,14 +1,2 @@
-{
- "nom": "muzlatkich2",
- "size": 720,
- "namuna": 28,
- "fps": 24,
- "mashina": 16,
- "daqiqa": 320,
- "kadrlar": [
-  {"id": "a1", "sahna": "sahnalar/muzlatkich.py", "dan": 1, "gacha": 36},
-  {"id": "a2", "sahna": "sahnalar/muzlatkich.py", "dan": 181, "gacha": 228},
-  {"id": "a3", "sahna": "sahnalar/muzlatkich.py", "dan": 445, "gacha": 492},
-  {"id": "a4", "sahna": "sahnalar/muzlatkich.py", "dan": 541, "gacha": 588}
- ]
-}
+{"nom": "gulxan", "size": 720, "namuna": 32, "fps": 24, "mashina": 16, "daqiqa": 320,
+ "kadrlar": [{"id": "gulxan", "sahna": "sahnalar/gulxan.py", "dan": 1, "gacha": 312}]}
