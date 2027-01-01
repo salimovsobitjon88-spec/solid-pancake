@@ -38,7 +38,7 @@ def tor():
             z = zt + (b - zt) * f; h = (zt - z) / (zt - .18); y = _sp([0, .2, .46, .78, 1.05], [y5, .45 * y5 + .55 * y7 + .004, y7, .5 * (y7 + y9) - .006, y9], np.array([h]))[0]; d = min(abs(math.hypot(x - c, z - WZ) - RA) for c in (AF, AR)); P[s, r] = x, y + .012 * max(0, 1 - d / .09) ** 2, z
     return P
 OLD_X = lambda c, l: -2.06 - .175 * (1 - (c / 5) ** 2.4) - .045 * math.sin(math.pi * l / 5) + (.035 if l == 4 and c > 3 else 0) - (.05 if l == 5 else 0)
-ORQ_X = lambda c, l: 2.10 + .085 * (1 - (c / 5) ** 2.2) + [.060, -.015, -.010, .040, -.010, -.16][l]
+ORQ_X = lambda c, l: 2.10 + .085 * (1 - (c / 5) ** 2.2) + [.060, -.012, -.016, .050, .030, -.15][l]
 def yasa():
     P = tor(); v, f, mt, cr = [], [], [], {}; I = {}
     def nu(k, p):
@@ -68,7 +68,7 @@ def yasa():
         for c in range(5):
             i = I[(s0, c)]; v[i] = (FX(c, 0), v[i][1], v[i][2])
             for l in range(5):
-                q = (k(c, l), k(c, l + 1), k(c + 1, l + 1), k(c + 1, l)); m = ('panjara' if c < 2 and l in (1, 2, 3) else 'fara' if c >= 3 and l == 1 else 'havo' if c >= 3 and l in (2, 3) else 'oldbamper') if uch == 'F' else ('orqachiroq' if l == 1 else 'orqapanjara' if l == 2 else 'diffuzor' if l >= 3 and c < 4 else 'orqabamper'); yuz(q, m)
+                q = (k(c, l), k(c, l + 1), k(c + 1, l + 1), k(c + 1, l)); m = ('panjara' if c < 2 and l in (1, 2, 3) else 'fara' if c >= 3 and l == 1 else 'havo' if c >= 3 and l in (2, 3) else 'oldbamper') if uch == 'F' else ('orqachiroq' if l == 1 else 'orqapanjara' if l == 2 else 'diffuzor' if l == 4 and c < 4 else 'orqabamper'); yuz(q, m)
     Q = [tuple(I[k] for k in a) for a in f]
     def qir(a, b, w): cr[tuple(sorted((I[a], I[b])))] = w
     for s in range(NS - 1):
@@ -84,14 +84,26 @@ def quyish(nom, v, f, mt, cr, sub=4):
     mi = o.modifiers.new('k', 'MIRROR'); mi.use_axis = False, True, False; mi.use_clip = True; mi.merge_threshold = .002
     if sub: q = o.modifiers.new('s', 'SUBSURF'); q.levels = q.render_levels = sub
     return o, nn
+def halqa(ch):
+    nb = {}
+    for e in ch:
+        for a, b in (tuple(e.verts), tuple(e.verts)[::-1]): nb.setdefault(a, []).append(b)
+    K, R = set(), []
+    for q in nb:
+        if q in K: continue
+        L, p = [], q
+        while p and p not in K: K.add(p); L.append((p.co.copy(), p.normal.copy())); p = next((w for w in nb[p] if w not in K), None)
+        R.append(L)
+    return R
 def panellar(o, nn, tirqish=.0022, ich=.016):
     """silliq yuzani panellarga bo'ladi: chet tirqish yarmicha ichkariga suriladi, yumaloq bukilib ichkariga kiradi"""
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); R = {}
+    global HALQA; HALQA = {}
     b0 = bmesh.new(); b0.from_mesh(me); b0.normal_update(); c = b0.calc_volume(signed=True)
     for i, n in enumerate(nn):
         bm = b0.copy(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index != i], context='FACES')
         if not bm.faces: continue
-        bm.normal_update(); nr = {q: q.normal.copy() for q in bm.verts}; ch = [e for e in bm.edges if e.is_boundary]
+        bm.normal_update(); nr = {q: q.normal.copy() for q in bm.verts}; ch = [e for e in bm.edges if e.is_boundary]; HALQA[n] = halqa(ch)
         for dpt, dy in ((tirqish, 0), (.0008, .0010), (.0002, .0022), (0, ich)):
             vs = {q for e in ch for q in e.verts}; yo = {}
             for q in vs:

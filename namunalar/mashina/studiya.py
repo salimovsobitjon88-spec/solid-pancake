@@ -1,10 +1,10 @@
 from yig import *
-def studiya(W=1600, H=840, sam=64, yer=.03, fon=.02):
+def studiya(W=1600, H=840, sam=64, yer=.03, fon=.02, orqa=False):
     sc = bpy.context.scene; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (fon, fon * 1.05, fon * 1.15, 1)
     def L(loc, tgt, e, a, b, k=(1, 1, 1)):
         d = bpy.data.lights.new('a', 'AREA'); d.shape = 'RECTANGLE'; d.size = a; d.size_y = b; d.energy = e; d.color = k; o = bpy.data.objects.new('a', d); o.location = loc; o.rotation_euler = (V(tgt) - V(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(o); return o
     o = L((0, 0, 4.2), (0, 0, 0), 420, 5.5, 2.4); L((-1, 6.5, 2.2), (0, 0, .7), 330, 7, .8, (1, .97, .93)); L((-7.5, -2.5, 2.4), (-1, 0, .6), 190, .9, 3.2, (.9, .95, 1)); L((7, 3.5, 2.6), (1, 0, .6), 200, 1, 3, (.92, .96, 1)); L((0, -6.5, 2.6), (0, 0, .8), 260, 7, .7, (.85, .92, 1))
-    v, f = [], []; N = 24
+    if orqa: L((8.5, -1.5, 1.0), (2, 0, .45), 130, 3.2, .7)
     bpy.ops.mesh.primitive_plane_add(size=80); p = bpy.context.object; m = M('yer', (yer, yer, yer * 1.05), 0, .22, Specular_IOR_Level=.5); p.data.materials.append(m)
     t = m.node_tree; K = t.links.new; g = t.nodes.new('ShaderNodeNewGeometry'); l = t.nodes.new('ShaderNodeVectorMath'); l.operation = 'LENGTH'; r = t.nodes.new('ShaderNodeMapRange'); r.inputs[1].default_value = 4.; r.inputs[2].default_value = 13.; r.interpolation_type = 'SMOOTHSTEP'; x = t.nodes.new('ShaderNodeMixShader'); a = t.nodes.new('ShaderNodeBsdfTransparent'); o = t.nodes['Material Output']; K(g.outputs['Position'], l.inputs[0]); K(l.outputs['Value'], r.inputs[0]); K(r.outputs[0], x.inputs[0]); K(t.nodes['Principled BSDF'].outputs[0], x.inputs[1]); K(a.outputs[0], x.inputs[2]); K(x.outputs[0], o.inputs[0])
     c = bpy.data.objects.new('c', bpy.data.cameras.new('c')); sc.collection.objects.link(c); sc.camera = c; c.data.lens = 70; sc.render.engine = 'CYCLES'; sc.cycles.samples = sam; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 16; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.render.resolution_x, sc.render.resolution_y = W, H; return sc, c

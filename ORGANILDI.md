@@ -193,3 +193,5 @@ Kod: namunalar/mashina (kuzov.py, detal.py, yig.py, studiya.py). Original dizayn
 - Zarra kuchi .16 xira qildi, .07 yaxshi. Chiroqlar katta va choʻziq (softbox), pol qora yaltiroq, chetga qarab soʻnadi.
 Amalda sinalgan: kapot, old qanot, eshik, tom, panjara. Hali emas: orqa qism, diffuzor, fara ichi, orqa chiroq, koʻzgu darslaridagi darajada.
 Kamchilik: old gʻildirak kamari lab ustiga sal chiqadi, koʻzgu sodda, orqa bamper tekis, salon deyarli koʻrinmaydi.
+- 2-bosqich (orqa bamper, diffuzor, quvur, orqa chiroq boʻlmalari, fara xonalari, koʻzgu): har teshik atrofida 3-5 mm dumaloq hoshiya haqiqiylikni eng koʻp oshirdi (`HALQA`). Quvur yuzadan nur otib topilgan joydan 6 mm tashqariga qoʻyiladi, aks holda kuzov ichida qoladi. Soddalashtirilgan, darsdagidek mayda emas.
+- Qolgan xato: old gʻildirak kamari chetida mayda nuqtali aks.
