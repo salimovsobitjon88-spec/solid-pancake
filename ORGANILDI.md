@@ -233,3 +233,11 @@ Amalda: teshikli disk, murvatlar, dasta qilindi va yaqindan tekshirildi. Dasta e
 - 53276 (uz) animatsiya va riging asosi: 7 qadam (boshlanish vaqti, holati, kalit, tugash vaqti, holati, kalit, koʻrish), 24 kadr = 1 s; ota-bola bogʻlash, suyak (Armature), Automatic Weights, pivot boʻgʻimda.
 - 53211 dars emas: kurslar reklamasi.
 Tillar: «az/ar/fa/tr» deb belgilangan 6 video aslida oʻzbekcha (Baqzi/ImperiaCG).
+
+### Film: haydovchi va salon (1-yanvar 2027)
+- `salon.py` rul, panel, ekran, oʻrindiq, eshik ichi; `haydovchi.py` odamni oʻtqazish, IK qoʻllar rulda, barmoq chambarni ushlaydi, kamar koʻylakka yotadi; `scene.py` 7 kadr, 25 s; `namunalar/film_ovoz.py` ovoz.
+- XATO va sabab: yupqa oyna materialidagi Fresnel ichki tomonda toʻliq qaytaruvchi boʻlib qolgan (Blender orqa yuzada IOR ni teskari oladi) → Backfacing boʻyicha 1/1.5 beriladi. Oldingi mashina videosida salon shu sabab qorongʻi edi.
+- Oldingi videoda mashina chap qatorda yurgan, rul oʻngda edi; Amerika uchun toʻgʻrilandi.
+- Odam 10 sm birlikda: metr sahnasida ildiz obyekt 0.1, bump va SSS masofasi ham 0.1 ga koʻpaytiriladi.
+- Yuz kadri: fokus aniq koʻz nuqtasiga; quyosh yondan (kamera soya tomonda) yuzga hajm beradi, toʻgʻridan nur yassi qiladi; oʻlchov: 1080p 24 namuna yaqin yuz kadri mahalliy 2 yadroda 13 daqiqa.
+- Kadrlari koʻrildi: 51739 (mimika tayyor boshda shape key + driver), 51746, 51753 (yuz halqalari sxemasi: yuz, koʻz, ogʻiz, burun, yonoq, iyak alohida inset), 53283, 52975 (HDRI ni burish, yonuvchi yuza, rangli aks), 52981, 53005 (samolyot, hajmli bulut), 53254 (portlash rasmlari ketma-ketligi yonuvchi tekislikda).
