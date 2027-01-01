@@ -1,16 +1,16 @@
 {
- "nom": "suhbat",
- "size": 1080,
- "namuna": 64,
- "fps": 24,
- "mashina": 8,
+ "nom": "qulf",
+ "size": 720,
+ "namuna": 28,
+ "fps": 30,
+ "mashina": 16,
  "daqiqa": 320,
  "kadrlar": [
   {
-   "id": "suhbat",
-   "sahna": "sahnalar/suhbat.py",
+   "id": "qulf",
+   "sahna": "sahnalar/qulf.py",
    "dan": 1,
-   "gacha": 107
+   "gacha": 720
   }
  ]
 }
