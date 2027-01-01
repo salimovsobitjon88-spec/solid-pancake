@@ -211,3 +211,11 @@ Amalda: teshikli disk, murvatlar, dasta qilindi va yaqindan tekshirildi. Dasta e
 ### Amalda (54278 asosida, kod bilan): qoplama.py
 - Shina relyefi haqiqiy geometriya (720x93), karbon 2x2 twill tasviri numpy bilan yasalib Box projection qilinadi, usti lak.
 - XATO VA SABAB: panel chetidagi oq nuqtalar. Chet 2,2 mm surilganda zich qatordan oʻtib yuza buklangan (466 qirra). Yechim: 12 mm atrofidagi nuqtalarni ham mutanosib surish. Tekshiruv: `e.calc_face_angle() > 2.5` soni 0 boʻlishi kerak.
+
+### Ruscha boshlangʻich seriya davomi: 54326 54334 54340 54368 54376 54378 54392 54390 54408 54404 54418 54422 54443 54450 54464 54478; 54497 (jip oldi), 54515 (shtamplangan disk)
+- Oʻtkir qirra: Ctrl+B keng, ichiga Ctrl+R, yana Ctrl+B tor. Panel: avval umumiy toʻr, keyin chok bilan ajratish. Uch koʻrinishda ham koʻrinadigan nuqtadan boshlanadi. Uchburchak toʻrtburchakka aylantiriladi (Merge at Last). Toʻr avval siyrak, zichlash oxirida.
+- Orqa oyna, fara, lab oyna chetidan E+S, Shift+D, P bilan ajratiladi: tirqish tayyor. Lobovoy: cheti tom va kapotga face/edge snap.
+- Disk: aylana 5 ga karrali (30), har kegay markazida va oralarida nuqta; kursor markazda; Shift+D R 72, Shift+R; Merge by Distance. Jamlab Empty ga bogʻlash (aylantirish oson).
+- Shina: bitta naqsh boʻlagi → Mirror → Array → Curve (aylana), keyin By Distance. Fara: qaytargich gʻildirak joyiga kirib ketmasin; silindr (8 qirra + Subdivision), ichida yarim shar linza. Mayda panjara modellanmaydi, bump yetadi (yaqin kadr boʻlmasa). Silliqlik Matcap bilan tekshiriladi.
+### Amalda
+- Fara linzalari 54478 boʻyicha qayta qurildi. **Zebra sinovi** (zebra_sinov.py: Reflection Z → sinus): kapotdagi doʻmboqlar koʻrindi; yechim `tekisla()` (LOESS, sg .10, barcha nuqta bilan; nuqta tashlansa arra tish) + kapot egrilari Gauss 20 sm. 31 s, tayyori mashina.blend da.

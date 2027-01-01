@@ -22,14 +22,14 @@ K = dict(
 def silliq(kv, x, sg=.085):
     t = np.linspace(-2.6, 2.6, 1041); k, v = kv; y = _sp(k, v, t); a = (v[1] - v[0]) / (k[1] - k[0]); b = (v[-1] - v[-2]) / (k[-1] - k[-2]); y = np.where(t < k[0], v[0] + a * (t - k[0]), np.where(t > k[-1], v[-1] + b * (t - k[-1]), y)); w = np.exp(-.5 * ((np.arange(-60, 61) * .005) / sg) ** 2); return np.interp(x, t, np.convolve(np.pad(y, 60, 'edge'), w / w.sum(), 'valid'))
 def tor():
-    P = np.zeros((NS, NR, 3)); g = {k: silliq(v, X) for k, v in K.items()}
+    P = np.zeros((NS, NR, 3)); g = {k: silliq(v, X) + (silliq(v, X, .20) - silliq(v, X)) * np.clip((-.80 - X) / .25, 0, 1) for k, v in K.items()}
     for s, x in enumerate(X):
         b = .165
         for c in (AF, AR):
             d = abs(x - c)
             if d <= RA + .001: b = WZ + math.sqrt(max(RA**2 - d * d, 0))
         b = b if b > .17 else (.190 if x < -1.72 else .250 if x > 1.74 else .165); q = .09 * max(0, 1 - abs(x + .6) / .55)
-        ku = .016 * max(0, 1 - ((x + 1.35) / .72) ** 2)                                         # kapot qirrasi
+        ku = .010 * max(0, 1 - ((x + 1.35) / .80) ** 2) ** 2                                         # kapot qirrasi
         for r, f in ((0, 0), (1, .36), (2, .72), (3, 1.)): P[s, r] = x - q * (1 - f * f), g['y3'][s] * f, g['z0'][s] + (g['z3'][s] - g['z0'][s]) * f ** 2.2 + (ku if r == 2 else -ku * .5 if r < 2 else 0)
         t = .30; P[s, 4] = x, g['y3'][s] + (g['y4'][s] - g['y3'][s]) * t * .62, g['z3'][s] + (g['z4'][s] - g['z3'][s]) * t * .42      # tom qirrasi (ustun)
         P[s, 5] = x, g['y4'][s], g['z4'][s]; P[s, 6] = x, g['y5'][s], g['z5'][s]
@@ -84,6 +84,19 @@ def quyish(nom, v, f, mt, cr, sub=4):
     mi = o.modifiers.new('k', 'MIRROR'); mi.use_axis = False, True, False; mi.use_clip = True; mi.merge_threshold = .002
     if sub: q = o.modifiers.new('s', 'SUBSURF'); q.levels = q.render_levels = sub
     return o, nn
+def tekisla(me, nn, panel, sg=.10, chet=.10, marta=2):
+    """notekis toʻrdan qolgan doʻmboqlar: har nuqta atrofiga kvadratik yuza moslanadi (LOESS), panel chetida taʼsir 0"""
+    from scipy.spatial import cKDTree
+    n = len(me.vertices); P = np.empty(n * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3); ids = {nn.index(q) for q in panel if q in nn}; ic, ta = set(), set()
+    for f in me.polygons: (ic if f.material_index in ids else ta).update(f.vertices)
+    ich = np.array(sorted(ic)); bo = np.array(sorted(ic & ta)); w = np.clip(cKDTree(P[bo]).query(P[ich])[0] / chet, 0, 1); w = w * w * (3 - 2 * w)
+    for _ in range(marta):
+        Q = P[ich]; T = cKDTree(Q[:, :2]); yangi = Q[:, 2].copy()
+        for k, nb in enumerate(T.query_ball_point(Q[:, :2], sg * 2.2)):
+            if w[k] < .01: continue
+            nb = np.array(nb); d = Q[nb, :2] - Q[k, :2]; g = np.exp(-.5 * (d ** 2).sum(1) / sg ** 2); A = np.stack([np.ones(len(nb)), d[:, 0], d[:, 1], d[:, 0] ** 2, d[:, 0] * d[:, 1], d[:, 1] ** 2], 1) ; B = A.T * g; yangi[k] = np.linalg.solve(B @ A + 1e-9 * np.eye(6), B @ Q[nb, 2])[0]
+        P[ich, 2] += w * (yangi - Q[:, 2])
+    me.vertices.foreach_set('co', P.ravel()); me.update()
 def halqa(ch):
     nb = {}
     for e in ch:
@@ -99,6 +112,7 @@ def panellar(o, nn, tirqish=.0022, ich=.016):
     """silliq yuzani panellarga bo'ladi: chet tirqish yarmicha ichkariga suriladi, yumaloq bukilib ichkariga kiradi"""
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); R = {}
     global HALQA; HALQA = {}
+    tekisla(me, nn, ('kapot',)); tekisla(me, nn, ('yukxona',)); tekisla(me, nn, ('tom', 'oldoyna', 'orqaoyna'), .12)
     b0 = bmesh.new(); b0.from_mesh(me); b0.normal_update(); c = b0.calc_volume(signed=True)
     for i, n in enumerate(nn):
         bm = b0.copy(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index != i], context='FACES')

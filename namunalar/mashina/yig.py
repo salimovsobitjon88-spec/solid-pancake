@@ -47,10 +47,6 @@ def mashina(rang=(.34, .008, .006), sub=4, chiroq=1.):
     ys = [y for y in np.linspace(C[:, 1].min() + .02, .80, 24) if che(y, .5)]
     for s in (1, -1):
         L = chiziq(F, [(s * y, che(y, .20)) for y in ys], -1, .014, 60); L and naycha('led', L, .0038, oqn)
-        for i, y in enumerate((.60, .665, .725)):
-            z = che(y, .60); h = F.ray_cast(V((-4, s * y, z)), V((1, 0, 0)))[0]
-            if h:
-                l = charx('linza', [(.0005, .012), (.010, .010), (.016, .004), (.018, -.004), (.022, -.004), (.023, -.02)], M('linza', (.5, .55, .6), 1, .05), 48); l.rotation_euler = 0, 0, math.pi / 2; l.location = h + V((.040, 0, 0))
     C2 = np.array([q.co for q in R['orqachiroq'].data.vertices]); zo = lambda y, t: (lambda q: q[:, 2].min() * (1 - t) + q[:, 2].max() * t)(C2[(abs(abs(C2[:, 1]) - y) < .03) & (C2[:, 0] > 2.0)])
     for t in (.28, .72): L = chiziq(B, [(y, zo(abs(y), t)) for y in np.linspace(-.80, .80, 41)], 1, .014, 120); naycha('stop', L, .0045, qn)
     G = gildirak(); W = []
@@ -96,7 +92,14 @@ def mashina(rang=(.34, .008, .006), sub=4, chiroq=1.):
             if zz is None: continue
             h = F.ray_cast(V((-4, s * yy, zz)), V((1, 0, 0)))[0]
             if h: a, bb = che(yy, .06), che(yy, .30); quti((h.x + .016, s * yy - .0018, a), (h.x + .055, s * yy + .0018, a + (bb - a) * .45), fq, .0006)
-        for yy in (.60, .665, .725):
-            z = che(yy, .60); h = F.ray_cast(V((-4, s * yy, z)), V((1, 0, 0)))[0]
-            if h: ramka('xona', (h.x + .020, s * yy, z), .054, .050, .012, [(.03, -.001), (.0, .001), (-.002, -.001), (.0, -.003), (.04, -.008)], fr)
+        # 54478: qaytargich chuqurchasi, silindr halqalari, yarim shar linza, ichida lampa
+        lz = shisha('linzashisha', (.96, .97, .98)); qt = M('qaytargich', (.80, .81, .83), 1, .07); hl = M('halqa', (.05, .05, .055), .8, .18); lam = nurli('lampa', (.86, .93, 1.), 9 * chiroq)
+        for yy in (.598, .664, .728):
+            z = che(yy, .62); h = F.ray_cast(V((-4, s * yy, z)), V((1, 0, 0)))[0]
+            if not h: continue
+            g = bpy.data.objects.new('farako', None); bpy.context.collection.objects.link(g); g.location = h + V((.016, 0, 0)); g.rotation_euler = 0, 0, math.pi / 2
+            charx('halqa', [(.0225, -.045), (.0270, -.045), (.0275, -.002), (.0268, 0), (.0250, .0008), (.0238, -.001), (.0234, -.006), (.0215, -.0075), (.0205, -.0065), (.0200, -.009)], hl, 64, ota=g)
+            charx('chuqur', [(.0200, -.009)] + [(.0200 * math.cos(a), -.009 - .022 * math.sin(a)) for a in np.linspace(.1, 1.5, 12)], qt, 64, ota=g)
+            charx('linza', [(.0178 * math.cos(a), -.0125 + .0105 * math.sin(a)) for a in np.linspace(0, 1.56, 14)], lz, 64, ota=g); charx('linzahalqa', [(.0178, -.016), (.0200, -.016), (.0200, -.0118), (.0180, -.0112), (.0178, -.0125)], qt, 64, ota=g)
+            charx('lampa', [(.0042 * math.cos(a), -.026 + .0050 * math.sin(a)) for a in np.linspace(0, 1.55, 8)], lam, 24, ota=g)
     return R, W
