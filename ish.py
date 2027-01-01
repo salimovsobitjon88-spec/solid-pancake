@@ -28,6 +28,12 @@ for q in I['qadamlar']:
             if q.get('ref'): kw = dict(ref_audio=W(q['ref']), ref_text=M[q['ref']])
             elif q.get('ovoz'): kw = dict(instruct=q['ovoz'])
             a = m.generate(text=q['t'], language=q.get('til', 'uz'), num_step=q.get('qadam', 32), **kw)[0]; sf.write(W(n), np.asarray(a).squeeze(), 24000); M[n] = q['t']
+        elif q['tur'] == 'fleurs':  # google/fleurs (CC-BY 4.0), adabiy o'zbekcha o'qilgan gap: faqat talaffuz manbai
+            import csv, tarfile; from huggingface_hub import hf_hub_download as H
+            f = lambda p: H('google/fleurs', p, repo_type='dataset')
+            R = [x for x in csv.reader(open(f('data/uz_uz/dev.tsv'), encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if len(x) > 6 and x[6].strip().lower() == 'male' and 6.5 < int(x[5]) / 16000 < 10 and not any(c.isdigit() for c in x[2])]
+            x = R[q['i'] * 7 % len(R)]; T = tarfile.open(f('data/uz_uz/audio/dev.tar.gz')); z = next(y for y in T if y.name.endswith(x[1])); open(f'{TMP}/f.wav', 'wb').write(T.extractfile(z).read())
+            sh('ffmpeg', '-v', 'error', '-y', '-i', f'{TMP}/f.wav', '-af', 'highpass=f=70,loudnorm=I=-20:TP=-2', '-ar', '24000', '-ac', '1', W(n)); M[n] = x[2]; print(len(R), 'ta gap')
         else:
             r = sh(f'{os.environ["HOME"]}/vc/bin/python', 'vc.py', W(q['manba']), W(q['ref']), W(n))
             if r.returncode: raise RuntimeError(r.stderr[-700:])
