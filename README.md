@@ -27,3 +27,8 @@ Kalitlar faqat telefonning o'zida (WebView localStorage) saqlanadi, bu omborga y
 
 ## Claude boshqaruvi
 `boshqar.js` ilova ochiq turganda `public.multfilm_sync` (Supabase, `server/multfilm/sxema.sql`) orqali `multfilm.buyruq` navbatidan amallarni olib bajaradi, natija, `multfilm.holat` va surat (JPEG base64) qaytaradi. Telefon ulash: ilovadagi kodni egasi Claude'ga yozadi, `multfilm.qurilma` da `ok = true` qilinadi. Obyektni `"id":"@Nomi"` bilan ham ko'rsatsa bo'ladi. Joylash (`joyla`) faqat egasi suhbatda aniq aytganda.
+
+## Oynalar va Avto video
+- `oyna.css`, `oyna.js`: bosh oyna, pastki bo'limlar, har bo'limga tegishli varaqlar (`Oyna.TB`). Uslub asosiy `<style>` dan keyin yuklanadi.
+- `avto.js`: Avto video. Buyurtma `yoqlama` omborining `zavod` shoxidagi `ish.json` ga yoziladi, tayyor video `avto` relizidan `Tarmoq.java` `olib` bilan yuklab olinadi. GitHub kaliti faqat telefonda (`localStorage` `avto_v1`).
+- Claude amallari: `avtovideo`, `avtoroyxat`, `avtotayyor`, `avtomontaj`, `bosh`.

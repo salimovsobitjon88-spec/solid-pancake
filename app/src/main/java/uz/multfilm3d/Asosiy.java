@@ -21,7 +21,7 @@ public class Asosiy extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         w = new WebView(this); setContentView(w);
-        w.setBackgroundColor(0xFF1D1D1D);
+        w.setBackgroundColor(0xFF15181F);
         w.setOnApplyWindowInsetsListener((v, i) -> {
             if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout()); v.setPadding(0, 0, 0, 0); ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) v.getLayoutParams(); p.setMargins(s.left, s.top, s.right, s.bottom); v.setLayoutParams(p); return WindowInsets.CONSUMED; }
             return v.onApplyWindowInsets(i);

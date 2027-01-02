@@ -40,6 +40,11 @@
     mediaqosh: async (a) => { const f = await olibKel(a); await window.__t.addMedia(f); const m = (window.__t.S.media || []).slice(-1)[0]; window.__t.mui(); return { media: m && m.id, uzunlik: m && m.dur }; },
     modelqosh: async (a) => { const f = await olibKel(a, "model/gltf-binary"); await window.__t.addGlb(f); const o = window.__t.S.objs.slice(-1)[0]; return { id: o.id, nom: o.name }; },
     joyla: async (a) => { joylashmi(); return await Tarmoq.joyla(a); },
+    avtovideo: async (a) => { if (a.ig) joylashmi(); return { id: await Avto.buyurtma(a) }; },
+    avtoroyxat: async () => (await Avto.yangila()).slice(0, 20).map(({ id, nom, holat, xato, uzunlik, hajm }) => ({ id, nom, holat, xato: holat === "xato" ? xato : undefined, uzunlik, hajm })),
+    avtomontaj: async (a) => ({ media: await Avto.montajga(a.id) }),
+    avtotayyor: async (a) => ({ video: await Avto.tayyorla(a.id) }),
+    bosh: async () => { Oyna.bosh(); return "bosh oyna ochildi"; },
     izohlar: async () => { joylashmi(); return await Tarmoq.izohlar(); },
     izohjavob: async (a) => { joylashmi(); return await Tarmoq.izohJavob(a.k, a.matn); },
     shaxmat: async (a) => { if (!window.Shaxmat) throw Error("shaxmat yo'q"); return Shaxmat.boshqar(a); },
@@ -49,6 +54,7 @@
     xabar: async (a) => { S.tarix.unshift([Date.now(), "Claude: " + String(a.matn || "").slice(0, 300)]); chiz(); return "ko'rsatildi"; },
   };
   async function bajar(b) {
+    if (window.Oyna && (b.amallar || []).some((x) => x && window.__t.CMDS[x.amal])) Oyna.yop();
     const j = { id: b.id, ok: true, natija: [] };
     for (const a of (Array.isArray(b.amallar) ? b.amallar : []).slice(0, 1000)) {
       try {

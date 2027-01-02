@@ -86,6 +86,25 @@ public class Tarmoq {
         }).start();
     }
 
+    // ---- HTTP: faylni chiqish papkasiga yuklab olish (Avto video natijasi) ----
+    @JavascriptInterface public void olib(String id, String url, String nom) {
+        new Thread(() -> {
+            HttpURLConnection c = null; File t = new File(chiqish(), new File(nom).getName()), v = new File(chiqish(), t.getName() + ".qism");
+            try {
+                c = ulan("GET", url, "{}"); int k = c.getResponseCode(); if (k != 200) throw new IOException("Server javobi: " + k);
+                long jami = c.getContentLengthLong(), n = 0, oxirgi = 0; int b;
+                try (InputStream i = c.getInputStream(); OutputStream o = new FileOutputStream(v)) {
+                    byte[] buf = new byte[1 << 16];
+                    while ((b = i.read(buf)) > 0) { o.write(buf, 0, b); n += b; if (n - oxirgi > 512 * 1024) { oxirgi = n; js("_jarayon", id, (double) n); } }
+                }
+                if (jami > 0 && n != jami) throw new IOException("Yuklab olish uzilib qoldi");
+                t.delete(); if (!v.renameTo(t)) throw new IOException("Fayl saqlanmadi");
+                js("_j", id, new JSONObject().put("s", 200).put("b", "").toString());
+            } catch (Exception e) { v.delete(); js("_j", id, xato(e)); }
+            finally { if (c != null) c.disconnect(); }
+        }).start();
+    }
+
     // ---- HTTP: videoning bir bo'lagini (yoki hammasini) tana qilib yuborish ----
     @JavascriptInterface public void yukla(String id, String usul, String url, String sarlavha, String manba, double boshi, double uzunlik) {
         new Thread(() -> {

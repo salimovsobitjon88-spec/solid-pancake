@@ -197,9 +197,11 @@
       try {
         if (tur === "ig") { let m = await IG.api("GET", "me", { fields: "user_id,username" }); if (Array.isArray(m.data)) m = m.data[0]; qoy((s) => { s.ig.id = String(m.user_id || m.id); s.ig.nom = m.username; }); }
         else {
-          const m = await IG.api("GET", "me/accounts", { fields: "name,instagram_business_account{id,username}" });
-          const a = (m.data || []).map((p) => p.instagram_business_account).filter(Boolean);
-          if (!a.length) throw Error("Bu Facebook kalitida Instagram Professional akkauntga bog'langan sahifa topilmadi");
+          // Yangi Meta ilovalari «Unified login» kalitini beradi: akkaunt me/assigned_instagram_accounts da turadi. Eski Facebook kalitida esa sahifa orqali topiladi
+          let a = [], xato;
+          try { a = ((await IG.api("GET", "me/assigned_instagram_accounts", { fields: "id,username" })).data || []).filter((x) => x.id && x.username); } catch (e) { xato = e; }
+          if (!a.length) try { a = ((await IG.api("GET", "me/accounts", { fields: "name,instagram_business_account{id,username}" })).data || []).map((p) => p.instagram_business_account).filter(Boolean); } catch (e) { xato = xato || e; }
+          if (!a.length) throw xato || Error("Bu kalitda Instagram akkaunt topilmadi. Meta'da akkauntga «Instagram Tester» berilib, taklif qabul qilinganini tekshiring");
           qoy((s) => { s.ig.id = a[0].id; s.ig.nom = a[0].username; s.ig.boshqa = a.map((x) => [x.id, x.username]); });
         }
       } catch (e) { qoy((s) => { if (oldingi?.nom) s.ig = oldingi; else delete s.ig; }); throw e; }
@@ -216,7 +218,7 @@
       return [bosh(s0.igQosh ? "Yana bir akkauntni ulash" : "Instagram'ni ulash"), matn("Bir marta ulanadi. Keyin ilova videoni Instagram'ga o'zi joylaydi: Claude ham, pullik xizmat ham kerak emas. Kalit faqat shu telefonda saqlanadi va o'zi yangilanib turadi."), s0.igQosh ? matn("2-qadam qayta kerak emas: bitta Meta ilovasi hamma akkauntingizga yetadi. 1, 3 va 4-qadamni bajaring.") : null, ortga,
         qadam(1, "Akkauntni Professional qiling", ["Instagram ilovasida: Sozlamalar → «Akkaunt turi va vositalar» → «Professional akkauntga o'tish» → Creator. Bepul. Akkaunt ochiq (public) bo'lsin."], "Instagram'ni ochish", "https://www.instagram.com/accounts/convert_to_professional_account/"),
         qadam(2, "Meta'da ilova oching", ["Facebook akkaunt bilan kiring. «Create app» → nom va email → «Manage messaging & content on Instagram» → «Next» → «Create app». Biznes so'rasa, hozircha ulamaslikni tanlang.", "Sahifa kichik ko'rinsa, brauzer menyusida «Kompyuter versiyasi»ni yoqing."], "Meta sahifasini ochish", "https://developers.facebook.com/apps/creation/"),
-        qadam(3, "Kalit oling", ["Ilovangizda «Use cases» → «Customize» → «API setup with Instagram login».", "«Add all required permissions» bosing va ro'yxatda instagram_business_content_publish borligini tekshiring.", "«Generate access tokens» → «Add account» → Instagram'ga kiring. Keyin «Generate token» → «Copy». Kalit bir marta ko'rsatiladi."], "Ilovalarim sahifasini ochish", "https://developers.facebook.com/apps/"),
+        qadam(3, "Kalit oling", ["Ilovangizda «Use cases» → «Customize» → «API setup with Unified login» (eski ilovalarda «API setup with Instagram login»).", "«Generate access tokens» → «Add account» → akkaunt nomini yozib, Instagram Tester qilib taklif qiling. Taklifni pastdagi «Taklifni qabul qilish sahifasi»da qabul qiling.", "Meta sahifasini yangilang, akkaunt yonidagi «Generate token» → «Copy». Kalit bir marta ko'rsatiladi."], "Ilovalarim sahifasini ochish", "https://developers.facebook.com/apps/"),
         E("div", { style: "border:1px solid var(--fld);border-radius:10px;padding:10px;margin-top:10px" }, E("div", { textContent: "4. Kalitni qo'ying", style: "font-weight:700" }),
           tug("Nusxalangan kalit bilan ulash", async () => { let k = t.value; if (!k.trim()) k = D.bufer ? D.bufer() : ""; if (!k.trim()) throw Error("Nusxalangan kalit topilmadi. Uni maydonga barmoq bilan bosib turib qo'ying"); xabar("Tekshirilmoqda..."); await IG.ula(k); }), t),
         E("details", { style: "margin-top:12px" }, E("summary", { textContent: "Akkaunt qo'shilmayaptimi?", style: "font-weight:600;padding:6px 0" }),
@@ -255,7 +257,7 @@
       const akkTanlov = g.boshqa && g.boshqa.length > 1 ? tanlov(g.boshqa.map(([i, n]) => [i, "@" + n])) : null;
       if (akkTanlov) { akkTanlov.value = g.id; akkTanlov.onchange = () => qoy((s) => { s.ig.id = akkTanlov.value; s.ig.nom = (s.ig.boshqa.find((x) => x[0] === akkTanlov.value) || [])[1]; }); }
       const hamma = IG.akkauntlar().length > 1 ? IG.akkauntlar().map((n) => { const [c, l] = belgi("@" + n, n === g.nom); return [n, c, l]; }) : [];
-      return [IG.akkPanel(), hamma.length ? E("div", { style: "margin:8px 0" }, matn("Qaysi akkauntlarga joylansin?"), hamma.map((x) => x[2])) : matn("Akkaunt: @" + g.nom + (g.tur === "fb" ? " (Facebook kaliti orqali)" : "")), hamma.length ? null : akkTanlov, izoh, lentaL, ch,
+      return [IG.akkPanel(), hamma.length ? E("div", { style: "margin:8px 0" }, matn("Qaysi akkauntlarga joylansin?"), hamma.map((x) => x[2])) : matn("Akkaunt: @" + g.nom + (g.tur === "fb" ? " (Meta kaliti orqali)" : "")), hamma.length ? null : akkTanlov, izoh, lentaL, ch,
         ikkiBos("Instagram'ga joylash", "Joylaymi? Darrov hammaga ko'rinadi", async (b) => {
           if (!V) throw Error("Avval videoni tanlang");
           if ((izoh.value.match(/#[^\s#]+/g) || []).length > 30) throw Error("Heshteg 30 tadan oshmasin");
@@ -644,7 +646,7 @@
       "Kuniga 100 tagacha video yuklash mumkin, pul olinmaydi."],
     ig: ["Instagram'da: Sozlamalar → «Akkaunt turi va vositalar» → «Professional akkauntga o'tish» (Creator yoki Business). Bepul.",
       "developers.facebook.com ga kiring (Facebook akkaunt kerak), «Create app» → «Manage messaging & content on Instagram» (Instagram API) ni tanlang.",
-      "«API setup with Instagram login» → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering: instagram_business_content_publish va izohlarga javob uchun instagram_business_manage_comments.",
+      "«API setup with Unified login» (eski ilovalarda «API setup with Instagram login») → «Generate access tokens» qismida «Add account» bilan Instagram akkauntingizni qo'shing va ruxsat bering: instagram_business_content_publish va izohlarga javob uchun instagram_business_manage_comments.",
       "Akkaunt yonidagi «Generate token»ni bosing, chiqqan uzun kalitni nusxalab, shu yerga qo'ying. Ilova ishlab chiqish rejimida qolsa ham o'z akkauntingizga joylash ishlaydi.",
       "Ilova kalitni o'zi yangilab turadi (60 kunlik). Instagram kalitida video Instagram olishi uchun vaqtinchalik havolaga (litterbox.catbox.moe, tmpfiles.org yoki uguu.se, ko'pi bilan 12 soat) qo'yiladi. Facebook kaliti (EAA… bilan boshlanadi, sahifaga bog'langan akkaunt) bo'lsa, video to'g'ridan-to'g'ri Meta'ga ketadi.",
       "Kuniga 50 tagacha post mumkin (har bir akkauntga alohida).",
@@ -690,7 +692,7 @@
 
   setTimeout(() => IG.yangilaHamma().catch(() => {}), 6000);
   window.Tarmoq = {
-    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, ytToken: () => YT.token(), igApi: (u, y, p) => IG.api(u, y, p), ol, efirId: () => ol().efir?.id },
+    _j, _jarayon, _tanlandi, _qaytdi: (u) => (u.includes("/google/") ? YT.qaytdi(u) : TT.qaytdi(u)), _xabar: (t) => xabar(t), _efir: (h, m) => EF._efir(h, m), api: { so, olib: async (url, nom, jarayon) => { const [id, p] = yangiId(jarayon); D.olib(id, url, nom); return tahlil(await p); }, ytToken: () => YT.token(), igApi: (u, y, p) => IG.api(u, y, p), ol, efirId: () => ol().efir?.id },
     // ---- Claude boshqaruvi uchun ----
     holat: () => { const s = ol(); return { instagram: IG.akkauntlar(), instagram_faol: s.ig?.nom || "", youtube: s.yt?.rt ? s.yt.kanal || "ulangan" : "", tiktok: s.tt?.rt ? s.tt.nom || "ulangan" : "", oxirgi: (s.tarix || []).slice(0, 5) }; },
     async izohlar() { if (!D) throw Error("faqat Android ilovada"); const xatolar = await IZ.yukla(); return { izohlar: IZ.royxat.map(({ k, p, kim, matn, video, vaqt }) => ({ k, p, kim, matn, video, vaqt })), xatolar }; },
