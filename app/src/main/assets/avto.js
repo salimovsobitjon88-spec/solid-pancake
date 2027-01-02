@@ -20,7 +20,9 @@
 
   // ---- Buyurtma ----
   async function buyurtma({ mavzu, daqiqa = 1, tik = true, matn = "", ig = false, izoh = "" }) {
-    mavzu = String(mavzu || "").trim(); matn = String(matn || "").trim(); if (!mavzu && !/^\s*\[/.test(matn)) throw Error("Mavzuni yozing"); if (!ol().kalit) throw Error("Avval GitHub kalitini qo'ying");
+    mavzu = String(mavzu || "").trim(); matn = String(matn || "").trim();
+    if (!matn && (/^\s*\[/m.test(mavzu) || mavzu.length > 160)) { matn = mavzu; mavzu = ""; } // mavzu o'rniga tayyor matn qo'yilgan
+    if (!mavzu) mavzu = [...new Set([...matn.matchAll(/^\s*\[([^\]]+)\]/gm)].map((x) => x[1].trim()))].join(", "); if (!mavzu) throw Error(matn ? "Mavzuni ham yozing: klip shu so'zlar bo'yicha qidiriladi" : "Mavzuni yozing"); if (!ol().kalit) throw Error("Avval GitHub kalitini qo'ying");
     const d = new Date(), id = "avto-" + d.toISOString().slice(0, 19).replace(/\D/g, "") + "-" + Math.random().toString(36).slice(2, 5);
     const ish = { id, mavzu: mavzu.slice(0, 300), daqiqa: Math.max(1, Math.min(10, +daqiqa || 1)), tik: !!tik, ig: !!ig }; if (matn) ish.matn = matn.slice(0, 12000); if (izoh) ish.izoh = izoh;
     const b = btoa(unescape(encodeURIComponent(JSON.stringify(ish))));
@@ -70,11 +72,13 @@
   }
   function formaQismi() {
     if (forma) return forma.el; const s = { daqiqa: 1, tik: true, ...(ol().tanlov || {}) };
-    const mav = E("textarea", { className: "tx", rows: 2, maxLength: 300, id: "avmav", placeholder: "sher, fil, jirafa" }), mat = E("textarea", { className: "tx", rows: 5, maxLength: 12000, ariaLabel: "O'z matningiz", placeholder: "Inglizcha matn. Har qator alohida sahna.\n[lion] This roar can be heard 8 km away." }), ig = E("input", { type: "checkbox", style: "width:22px;height:22px;flex:none" });
+    const mav = E("textarea", { className: "tx", rows: 2, maxLength: 12000, id: "avmav", placeholder: "sher, fil, jirafa" }), mat = E("textarea", { className: "tx", rows: 5, maxLength: 12000, ariaLabel: "O'z matningiz", placeholder: "Inglizcha matn. Har qator alohida sahna.\n[lion] This roar can be heard 8 km away." }), ig = E("input", { type: "checkbox", style: "width:22px;height:22px;flex:none" });
     const seg = (k, V) => { const q = E("div", { className: "sg" }, V.map(([v, t]) => { const b = E("button", { textContent: t, className: s[k] === v ? "on" : "", onclick: () => { s[k] = v; qoy({ tanlov: { daqiqa: s.daqiqa, tik: s.tik } }); [...q.children].forEach((c) => c.classList.toggle("on", c === b)); } }); b.setAttribute("aria-label", t); return b; })); return q; };
+    let qosh; // mavzuga tayyor matn qo'yilsa, o'z maydoniga o'tkaziladi
+    mav.addEventListener("input", () => { const q = mav.value; if (mat.value || !(/^\s*\[/m.test(q) || q.length > 160)) return; mat.value = q; mav.value = [...new Set([...q.matchAll(/^\s*\[([^\]]+)\]/gm)].map((x) => x[1].trim()))].join(", "); qosh.parentNode.open = true; window.__t.toast("Matn «O'z matningiz» maydoniga o'tkazildi"); });
     const el = E("div", {}, E("label", { className: "nm2", htmlFor: "avmav", textContent: "Video nima haqida?" }), mav, p("O'zbekcha yoki inglizcha, vergul bilan bir nechta. Hayvon va tabiat mavzulari eng yaxshi chiqadi."),
       E("label", { className: "nm2", textContent: "Uzunligi" }), seg("daqiqa", [[1, "1 daq"], [3, "3 daq"], [5, "5 daq"], [10, "10 daq"]]), E("label", { className: "nm2", textContent: "Shakli" }), seg("tik", [[true, "Tik 9:16"], [false, "Yotiq 16:9"]]),
-      E("details", {}, E("summary", { textContent: "Qo'shimcha" }), E("label", { className: "nm2", style: "margin-top:4px", textContent: "O'z matningiz" }), mat, p("Bo'sh qolsa, matn Vikipediyadan olinadi. Yozilsa, video uzunligi matnga qarab chiqadi."),
+      E("details", {}, (qosh = E("summary", { textContent: "O'z matningiz va qo'shimcha" })), E("label", { className: "nm2", style: "margin-top:4px", textContent: "O'z matningiz" }), mat, p("Bo'sh qolsa, matn Vikipediyadan olinadi. Yozilsa, video uzunligi matnga qarab chiqadi."),
         E("label", { style: "display:flex;gap:10px;align-items:center;min-height:44px" }, ig, "Tayyor bo'lgach Instagram'ga o'zi joylasin"), p("Video sizga ko'rsatilmasdan chiqadi. Buning uchun GitHub sirlariga IG_TOKEN qo'shilgan bo'lishi kerak."), chip("GitHub sirlarini ochish", () => (D ? D.brauzer : window.open)("https://github.com/" + OMBOR + "/settings/secrets/actions"))),
       E("button", { className: "big asos", textContent: "Videoni tayyorlash", onclick: ish(async () => { await buyurtma({ mavzu: mav.value, matn: mat.value, ig: ig.checked, ...s }); mav.value = mat.value = ""; ig.checked = false; xab = "Buyurtma ketdi. Ilovani yopsangiz ham server ishlayveradi"; rejala(8000); }) }));
     forma = { el }; return el;
