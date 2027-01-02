@@ -31,7 +31,9 @@ for q in I['qadamlar']:
         elif q['tur'] == 'fleurs':  # google/fleurs (CC-BY 4.0), adabiy o'zbekcha o'qilgan gap: faqat talaffuz manbai
             import csv, tarfile; from huggingface_hub import hf_hub_download as H
             f = lambda p: H('google/fleurs', p, repo_type='dataset')
-            R = [x for x in csv.reader(open(f('data/uz_uz/dev.tsv'), encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if len(x) > 6 and x[6].strip().lower() == 'male' and 6.5 < int(x[5]) / 16000 < 10 and not any(c.isdigit() for c in x[2])]
+            A = [x for x in csv.reader(open(f('data/uz_uz/dev.tsv'), encoding='utf-8'), delimiter='\t', quoting=csv.QUOTE_NONE) if len(x) > 6]
+            from collections import Counter; print(len(A), Counter(x[6] for x in A), A[0][1:3] + A[0][5:], flush=True)
+            R = [x for x in A if 6 < int(x[5]) / 16000 < 10.5 and not any(c.isdigit() for c in x[2])]; E = [x for x in R if x[6].strip().lower() == 'male']; R = E or R
             x = R[q['i'] * 7 % len(R)]; T = tarfile.open(f('data/uz_uz/audio/dev.tar.gz')); z = next(y for y in T if y.name.endswith(x[1])); open(f'{TMP}/f.wav', 'wb').write(T.extractfile(z).read())
             sh('ffmpeg', '-v', 'error', '-y', '-i', f'{TMP}/f.wav', '-af', 'highpass=f=70,loudnorm=I=-20:TP=-2', '-ar', '24000', '-ac', '1', W(n)); M[n] = x[2]; print(len(R), 'ta gap')
         else:
