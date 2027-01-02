@@ -58,7 +58,8 @@ def yer(ax, ay, n_, mm): v = [(x, y, bal(x, y)) for x in ax for y in ay]; q = le
 m, t, b = mat('tuproq', r=.95); L = t.links.new; n = t.nodes.new; co = n('ShaderNodeTexCoord'); a1 = n('ShaderNodeTexNoise'); a1.inputs['Scale'].default_value = .35; a1.inputs['Detail'].default_value = 12; a1.inputs['Roughness'].default_value = .68; L(co.outputs['Object'], a1.inputs[0]); c1 = n('ShaderNodeValToRGB'); c1.color_ramp.elements[0].position = .33; c1.color_ramp.elements[1].position = .68; c1.color_ramp.elements[0].color = (.16, .105, .060, 1); c1.color_ramp.elements[1].color = (.42, .30, .18, 1); L(a1.outputs[0], c1.inputs[0])
 g = n('ShaderNodeNewGeometry'); s2 = n('ShaderNodeSeparateXYZ'); L(g.outputs['Normal'], s2.inputs[0]); q2 = n('ShaderNodeMapRange'); q2.inputs[1].default_value = .62; q2.inputs[2].default_value = .88; L(s2.outputs['Z'], q2.inputs[0]); mx = n('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[6].default_value = (.17, .12, .085, 1); L(q2.outputs[0], mx.inputs[0]); L(c1.outputs[0], mx.inputs[7]); L(mx.outputs[2], b.inputs['Base Color']); a2 = n('ShaderNodeTexNoise'); a2.inputs['Scale'].default_value = 7; a2.inputs['Detail'].default_value = 10; L(co.outputs['Object'], a2.inputs[0]); bu = n('ShaderNodeBump'); bu.inputs['Strength'].default_value = .8; bu.inputs['Distance'].default_value = .09; L(a2.outputs[0], bu.inputs['Height']); L(bu.outputs[0], b.inputs['Normal'])
 ya = lambda s: [YM + s * (YA - .25 + d) for d in np.r_[0, .5, np.linspace(1, 30, 60)]]
-for s in (1, -1): yer(np.arange(X1, X2, 1.1), sorted(ya(s)), 'yaqin', m); yer(np.arange(-1500, 700, 14.), sorted(YM + s * (YA + 29.5 + d) for d in np.r_[np.linspace(0, 120, 26), np.linspace(130, 900, 90)]), 'uzoq', m)
+for s in (1, -1): yer(np.arange(X1, X2, 1.1), sorted(ya(s)), 'yaqin', m)
+import togchol; TOGLAR, TOGM = togchol.tog(sc, bal, YM, YA + 29.0)
 # ---- toʻsiq, ustuncha, buta, tosh
 mt, _, _ = mat('rux', (.52, .53, .54), .38, .9); YT = YM - YA - .5; pr = [(0, .48), (.045, .52), (.045, .58), (0, .62), (0, .66), (.045, .70), (.045, .76), (0, .80)]; yangi('tosiq', [(x, YT + y, z - .05) for x in (X1, X2) for y, z in pr], [(i, i + 1, 9 + i, 8 + i) for i in range(7)], mt, True)
 def kop(n_, me, J):                                                                          # nusxalar bitta mesh bilan
@@ -135,3 +136,6 @@ for la in sc.animation_data.action.layers:
             for fc in cb.fcurves:
                 for k in fc.keyframe_points: k.interpolation = 'CONSTANT'
 sc.render.engine = 'CYCLES'; sc.cycles.samples = 40; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 7; sc.cycles.diffuse_bounces = 3; sc.cycles.transparent_max_bounces = 16; sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False; sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = N; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5; sc.render.resolution_x, sc.render.resolution_y = 1920, 1080; sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
+
+togchol.tuman(TOGM, dict(zip(KES, ((.62, .56, .55), (.50, .47, .46), (.45, .44, .46), (.45, .44, .46), (.55, .52, .52), (.50, .46, .45), (2.1, 1.65, 1.2)))))
+togchol.nur(sc)
