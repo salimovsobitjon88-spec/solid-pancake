@@ -32,3 +32,4 @@ Kalitlar faqat telefonning o'zida (WebView localStorage) saqlanadi, bu omborga y
 - `oyna.css`, `oyna.js`: bosh oyna, pastki bo'limlar, har bo'limga tegishli varaqlar (`Oyna.TB`). Uslub asosiy `<style>` dan keyin yuklanadi.
 - `avto.js`: Avto video. Buyurtma `yoqlama` omborining `zavod` shoxidagi `ish.json` ga yoziladi, tayyor video `avto` relizidan `Tarmoq.java` `olib` bilan yuklab olinadi. GitHub kaliti faqat telefonda (`localStorage` `avto_v1`).
 - Claude amallari: `avtovideo`, `avtoroyxat`, `avtotayyor`, `avtomontaj`, `bosh`.
+- Mening ovozim: namuna telefonda (`avto_ovoz`). Server (`yoqlama`/`zavod`, `kalit.py`) bir martalik RSA kalit beradi, ilova namunani AES-GCM bilan shifrlab `ovoz-sir` shoxiga qo'yadi. Talaffuz Kokoro'dan, tus namunadan (Chatterbox VC).
